@@ -54,7 +54,7 @@ test('pets: its own stats grow with Level and form, Linh Mẫn has a ceiling', (
 });
 
 test('pets: each skill acts after won fights, about as often as its Linh Mẫn says', () => {
-  const said: Record<string, RegExp> = { tho: /Thỏ Ngọc hồi/, meo: /Mèo Mây ngộ đạo/, ca: /Cá Chép Vàng chiêu tài/ };
+  const said: Record<string, RegExp> = { tho: /Ngọc Thố hồi/, meo: /Vân Miêu ngộ đạo/, ca: /Kim Lý chiêu tài/ };
   for (const sp of PB.PET_SPECIES) {
     const st = fresh(11);
     st.starter = { done: ['tame'] }; Object.assign(st.set, { autoFight: true, autoBreak: true }); st.inv.trib = 10;   // let the journey run on its own

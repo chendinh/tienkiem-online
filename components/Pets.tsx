@@ -121,7 +121,7 @@ export function PetPopup({ st, eqx }: { st: GS; eqx: Eqx }) {
             <i style={{ width: `${Math.min(100, (p.xp / need) * 100)}%` }} />
             <span>{capped ? 'Đã ngang cấp chủ: ngươi đột phá thì nó lớn tiếp' : `${p.xp.toLocaleString('vi-VN')} / ${need.toLocaleString('vi-VN')}`}</span>
           </div>
-          <p className="petNote">{next ? `Hóa ${next.name} ở Lv${next.from}, chỉ số mạnh hơn.` : 'Đã ở dạng cao nhất.'} Chỉ con đang đi theo mới lớn lên sau mỗi trận thắng. Linh Sủng không cộng vào chỉ số của ngươi, nó giúp bằng kỹ năng.</p>
+          {next && <p className="petNote">Cấp {next.from} hóa {next.name}</p>}
           <Toast msg={eqx.msg} />
         </div>
         <div className="eqAct">

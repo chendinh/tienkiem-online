@@ -1,7 +1,7 @@
 // Linh Sủng: a small spirit pet that follows the cultivator (2026-11-28). A branch of its own, apart from the Linh Thú that are tamed and fight in the Party.
 // A Linh Sủng never adds to its master's stats and never deals damage (2026-11-29, for balance): it has its OWN stats, and they only make its own support
-// skill stronger. Linh Lực is how much the skill gives, Linh Mẫn is the chance it acts after a won fight. Each species helps in its own way (Thỏ Ngọc heals,
-// Mèo Mây adds Tu Vi, Cá Chép Vàng adds Linh Thạch). One follows at a time; it sits in the "Linh Sủng" slot of the equipment screen, and the bag has a
+// skill stronger. Linh Lực is how much the skill gives, Linh Mẫn is the chance it acts after a won fight. Each species helps in its own way (Ngọc Thố heals,
+// Vân Miêu adds Tu Vi, Kim Lý adds Linh Thạch). One follows at a time; it sits in the "Linh Sủng" slot of the equipment screen, and the bag has a
 // "Linh Sủng" tab next to "Vật phẩm" listing them all.
 //
 // Kept deliberately simple so a casual ("chill") player has nothing to manage:
@@ -30,11 +30,11 @@ export interface PetSpecies {
   hue: string;             // its colour in the interface
 }
 export const PET_SPECIES: PetSpecies[] = [
-  { id: 'tho', name: 'Thỏ Ngọc', skill: 'Hồi Xuân', kind: 'heal', luc: [4, 0.2], man: [25, 0.5], hue: '#9fe0d0',
+  { id: 'tho', name: 'Ngọc Thố', skill: 'Hồi Xuân', kind: 'heal', luc: [4, 0.2], man: [25, 0.5], hue: '#9fe0d0',
     en: 'a jade rabbit spirit with soft white fur touched with pale jade green, long ears, a tiny crescent moon on its forehead' },
-  { id: 'meo', name: 'Mèo Mây', skill: 'Ngộ Đạo', kind: 'cult', luc: [15, 0.4], man: [25, 0.5], hue: '#b9c8ff',
+  { id: 'meo', name: 'Vân Miêu', skill: 'Ngộ Đạo', kind: 'cult', luc: [15, 0.4], man: [25, 0.5], hue: '#b9c8ff',
     en: 'a cloud cat spirit with soft silver-blue fur whose tail and paws dissolve into wisps of cloud, calm golden eyes' },
-  { id: 'ca', name: 'Cá Chép Vàng', skill: 'Chiêu Tài', kind: 'stones', luc: [15, 0.4], man: [22, 0.5], hue: '#ffcf6e',
+  { id: 'ca', name: 'Kim Lý', skill: 'Chiêu Tài', kind: 'stones', luc: [15, 0.4], man: [22, 0.5], hue: '#ffcf6e',
     en: 'a golden koi carp spirit floating in the air, gold and vermilion scales, long flowing fins like silk ribbons' },
 ];
 export const PET = {

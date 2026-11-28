@@ -5,7 +5,7 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 ## Chơi thế nào
 - Ô **Linh Sủng** trong màn Trang bị (chỗ ô "Cơ duyên" cũ). Chỉ 1 con đi theo mỗi lúc. Chạm ô để mở con đang đi theo; khi chưa có con nào đi theo, chạm ô sẽ mở tab Linh Sủng.
 - **Túi Càn Khôn có 2 tab** dưới hình nhân: **Vật phẩm** (túi đồ như cũ, có nút Dọn túi) và **Linh Sủng** (ổ ấp và các thẻ Linh Sủng). Kéo một món đang mặc về túi thì luôn hiện tab Vật phẩm để thả vào.
-- Tab Linh Sủng: ổ ấp ở trên cùng, rồi các thẻ (tranh, tên, cấp, dạng, tên kỹ năng, Linh Lực, Linh Mẫn); con đang đi theo đứng đầu. Chạm thẻ để mở popup: chỉ số, kỹ năng ghi rõ số, kinh nghiệm, dạng kế tiếp, nút **Cho đi theo** / **Cho nghỉ**. Đổi con hiện ngay, không có thông báo.
+- Tab Linh Sủng: ổ ấp ở trên cùng, rồi các thẻ (tranh, tên, cấp, dạng, tên kỹ năng, Linh Lực, Linh Mẫn); con đang đi theo đứng đầu. Chạm thẻ để mở popup: chỉ số, kỹ năng ghi rõ số, kinh nghiệm, một dòng dạng kế tiếp (vd "Cấp 9 hóa Thành Thể"), nút **Cho đi theo** / **Cho nghỉ**. Đổi con hiện ngay, không có thông báo.
 - **Linh Noãn**: mỗi nhân vật (cả nhân vật cũ) được tặng 1 quả. **Mỗi lần chỉ ấp 1 quả**: khi ổ đang có trứng thì không nhặt thêm. Ổ trống thì thắng trận có lúc nhặt được. Ấp 2 giờ thời gian game thì nở; con đầu tiên tự đi theo.
 - Nở ra loài đã có thì không thêm bản sao: linh khí của nó cộng kinh nghiệm cho con cùng loài.
 - **Lớn lên**: con đang đi theo nhận kinh nghiệm sau mỗi trận thắng, không bao giờ vượt cấp chủ ("thú không vượt chủ").
@@ -18,15 +18,17 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 Cả hai chỉ đến từ loài, cấp và dạng, không có số ngẫu nhiên trên con vật.
 
 ## Loài và kỹ năng
+Tên theo lối Hán Việt cho hợp tu tiên: Ngọc Thố (thỏ ngọc cung trăng), Vân Miêu (mèo mây), Kim Lý (cá chép vàng).
+
 | Loài | Kỹ năng | Sau một trận thắng, với cơ hội = Linh Mẫn | Lv1 (Lực / Mẫn) |
 |---|---|---|---|
-| Thỏ Ngọc | Hồi Xuân | hồi cho chủ Linh Lực % Sinh Lực tối đa | 4 / 25% |
-| Mèo Mây | Ngộ Đạo | thêm Linh Lực % Tu Vi của trận đó | 15 / 25% |
-| Cá Chép Vàng | Chiêu Tài | thêm Linh Lực % Linh Thạch của trận đó | 15 / 22% |
+| Ngọc Thố | Hồi Xuân | hồi cho chủ Linh Lực % Sinh Lực tối đa | 4 / 25% |
+| Vân Miêu | Ngộ Đạo | thêm Linh Lực % Tu Vi của trận đó | 15 / 25% |
+| Kim Lý | Chiêu Tài | thêm Linh Lực % Linh Thạch của trận đó | 15 / 22% |
 
-Mỗi lần kỹ năng ra tay có một dòng nhỏ trong nhật ký trận (vd "Mèo Mây ngộ đạo +1.200 Tu Vi"). Linh Thạch từ Chiêu Tài nằm ở mục `pet` của báo cáo.
+Mỗi lần kỹ năng ra tay có một dòng nhỏ trong nhật ký trận (vd "Vân Miêu ngộ đạo +1.200 Tu Vi"). Linh Thạch từ Chiêu Tài nằm ở mục `pet` của báo cáo.
 
-**Cân bằng** (giả lập 10 nhân vật, mỗi nhân vật chơi 1 ngày, Linh Sủng Lv7): mỗi con giúp khoảng 3–4% ở mảng của nó. Thỏ Ngọc thêm khoảng 4% số trận thắng vì chủ ít phải Bế Quan dưỡng thương, Mèo Mây thêm khoảng 3% Tu Vi, Cá Chép Vàng thêm khoảng 3% Linh Thạch. Lên Linh Thể thì mạnh hơn rõ.
+**Cân bằng** (giả lập 10 nhân vật, mỗi nhân vật chơi 1 ngày, Linh Sủng Lv7): mỗi con giúp khoảng 3–4% ở mảng của nó. Ngọc Thố thêm khoảng 4% số trận thắng vì chủ ít phải Bế Quan dưỡng thương, Vân Miêu thêm khoảng 3% Tu Vi, Kim Lý thêm khoảng 3% Linh Thạch. Lên Linh Thể thì mạnh hơn rõ.
 
 Số liệu ở `lib/pets.ts` (`PET_SPECIES`, `PET`, `STAGES`, `petStats`). Thêm loài: thêm một dòng vào `PET_SPECIES` (kiểu kỹ năng `heal`, `cult` hoặc `stones`) rồi vẽ ảnh.
 
