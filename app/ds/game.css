@@ -939,14 +939,14 @@
   @keyframes egg-rock { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
   @media (prefers-reduced-motion: reduce) { .petSlot.hatching .petPic, .petNest.on .petPic { animation: none; } }
   /* the story (Tâm Họa Ký): ink on paper. Folded in the bag's Linh Sủng tab, open in the Sưu Tập */
-  .petLore { border-radius: var(--r-md); padding: 10px 12px; color: #2b2219; background: radial-gradient(120% 140% at 50% 0%, #f7f0df, #efe5cf 55%, #dccca8); box-shadow: inset 0 0 18px rgb(110 85 45 / 0.28), 0 2px 10px rgb(0 0 0 / 0.35); font-family: var(--font-serif, serif); }
-  .petLore p { margin: 6px 0 0; font-size: var(--fs-sm); line-height: 1.6; }
+  .petLore { border-radius: var(--r-md); padding: 10px 12px; color: #120c06; background: radial-gradient(120% 140% at 50% 0%, #f7f0df, #efe5cf 55%, #dccca8); box-shadow: inset 0 0 18px rgb(110 85 45 / 0.28), 0 2px 10px rgb(0 0 0 / 0.35); font-family: var(--font-text); }   /* near-black, heavy ink on the paper: easy to read */
+  .petLore p { margin: 8px 0 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.6; }
   .petLore summary { display: flex; flex-direction: column; gap: 2px; cursor: pointer; list-style: none; }
   .petLore summary::-webkit-details-marker { display: none; }
-  .petLore summary span { font-size: var(--fs-sm); line-height: 1.5; }
-  .petLore summary em { font-style: normal; font-size: 12px; color: #7a5a2e; text-decoration: underline dotted; }
+  .petLore summary span { font-size: var(--fs-md); font-weight: 500; line-height: 1.5; }
+  .petLore summary em { font-style: normal; font-size: var(--fs-sm); font-weight: 600; color: #5e4320; text-decoration: underline dotted; }
   .petLore[open] summary em { display: none; }
-  .petLore h3 { margin: 0 0 2px; font-size: var(--fs-md); letter-spacing: 0.12em; color: #3a2a18; }
+  .petLore h3 { margin: 0 0 2px; font-size: var(--fs-lg); letter-spacing: 0.12em; color: #120c06; }
   .petLoreLine { margin: 6px 0 0; font-size: 12px; line-height: 1.5; font-style: italic; color: var(--text-2); }
   /* Tâm Họa Lục: one page per species */
   .petAlbum { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -963,7 +963,7 @@
   .petPic.blank { box-shadow: inset 0 0 14px rgb(110 85 45 / 0.3); }
   .enso { display: block; width: 62%; height: 62%; border-radius: 50%; border: 3px solid rgb(43 34 25 / 0.35); -webkit-mask: conic-gradient(#000 0 320deg, transparent 320deg 360deg); mask: conic-gradient(#000 0 320deg, transparent 320deg 360deg); transform: rotate(-30deg); }
   /* the hatching scene (PetHatch): egg, what came out of it, the ink circle of the heart, the painting */
-  .phPaper { --pc: var(--gold-300); width: min(340px, 92vw); padding: 18px 18px 16px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #2b2219; font-family: var(--font-serif, serif);
+  .phPaper { --pc: var(--gold-300); width: min(340px, 92vw); padding: 18px 18px 16px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #120c06; font-family: var(--font-text);
     background: radial-gradient(120% 120% at 50% 20%, #f8f2e3, #efe5cf 55%, #d9c9a6); box-shadow: inset 0 0 26px rgb(110 85 45 / 0.35), 0 20px 50px rgb(0 0 0 / 0.6); animation: ph-unroll 700ms var(--ease-out) both; }
   @keyframes ph-unroll { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
   .phScene { position: relative; width: 240px; height: 300px; transition: height 700ms var(--ease-out); }
@@ -985,8 +985,8 @@
   .phWisp i:nth-child(1) { --dx: -14px; } .phWisp i:nth-child(2) { --dx: 12px; animation-delay: 120ms !important; } .phWisp i:nth-child(3) { --dx: -2px; animation-delay: 240ms !important; }
   @keyframes ph-rise { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 15% { opacity: 1; } 50% { transform: translate(var(--dx), -90px) scale(1.1) rotate(90deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -178px) scale(0.5) rotate(200deg); } }
   .phText { min-height: 96px; width: 100%; text-align: center; }
-  .phText p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.55; animation: ph-line 600ms var(--ease-out) both; }
-  .phText p.last { font-size: var(--fs-md); font-weight: 600; color: color-mix(in srgb, var(--pc) 35%, #2b2219); }
+  .phText p { margin: 4px 0 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.55; animation: ph-line 600ms var(--ease-out) both; }
+  .phText p.last { font-size: var(--fs-lg); font-weight: 500; color: color-mix(in srgb, var(--pc) 25%, #120c06); }   /* 500 is the heaviest Spectral loaded (no faux bold) */
   @keyframes ph-line { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
   /* the beats */
   .phPaper:not(.b0) .phEgg { animation: none; opacity: 0; transform: scale(1.25); }
