@@ -1,6 +1,6 @@
 // Linh Sủng: a small spirit pet that follows the cultivator (2026-11-28). A branch of its own, apart from the Linh Thú that are tamed and fight in the Party.
 // A Linh Sủng never adds to its master's stats and never deals damage (2026-11-29, for balance): it has its OWN stats, and they only make its own support
-// skill stronger. Linh Lực is how much the skill gives, Linh Mẫn is the chance it acts after a won fight. Each species helps in its own way (Ngọc Thố heals,
+// skill stronger. In every journey fight it also heals its master a little after each round (Hộ Chủ, 1-2% by form). Linh Lực is how much the skill gives, Linh Mẫn is the chance it acts after a won fight. Each species helps in its own way (Ngọc Thố heals,
 // Vân Miêu adds Tu Vi, Kim Lý adds Linh Thạch). One follows at a time; it sits in the "Linh Sủng" slot of the equipment screen, and the bag has a
 // "Linh Sủng" tab next to "Vật phẩm" listing them all.
 //
@@ -52,6 +52,8 @@ export const PET = {
   xpPerWin: 1,
   xpPerLevel: 120,         // experience from Level n to n+1 is xpPerLevel * n: Thành Thể (Lv9) after about 4300 wins, Linh Thể (Lv17) after about 16000. A new one needs a few days to catch up with its master
   manCap: 75,              // Linh Mẫn never passes this (a skill never acts after every fight)
+  guardPct: [1, 1.5, 2],   // Hộ Chủ: in a journey fight, at the end of every round, it heals its master this % of the maximum Sinh Lực (by form: Ấu Thể, Thành Thể, Linh Thể).
+                           // A fight lasts about 12 rounds. 10 characters x 1 day: Linh Thạch +15% / +36% / +58% against none (2-5% doubled it)
 };
 export const STAGES = [
   { name: 'Ấu Thể', from: 1, mult: 1 },
@@ -75,6 +77,10 @@ export function petStats(p: Pet): { luc: number; man: number } {
   const l0 = p.luc ?? mid(s.luc), m0 = p.man ?? mid(s.man);
   return { luc: Math.round((l0 + s.luc[2] * (p.lv - 1)) * m), man: Math.min(PET.manCap, Math.round((m0 + s.man[2] * (p.lv - 1)) * m)) };
 }
+// Hộ Chủ, what every Linh Sủng does in a fight (2026-11-29): its share of the master's Sinh Lực healed after each round.
+export const guardPct = (lv: number) => PET.guardPct[stageOf(lv)];
+export const GUARD = 'Hộ Chủ';
+export const guardText = (lv: number) => `Mỗi hiệp trong trận, hồi ${String(guardPct(lv)).replace('.', ',')}% Sinh Lực cho chủ.`;
 // What its skill does, with its numbers, in the player's words.
 export const skillText = (p: Pet): string => { const { luc, man } = petStats(p); return skillLine(p.sp, luc, man); };
 export function skillLine(sp: string, luc: number, man: number): string {

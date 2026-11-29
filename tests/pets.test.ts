@@ -94,6 +94,32 @@ test('pets: a fight without a Linh Sủng that follows records none', () => {
   assert.ok(fights.every((f) => !('pet' in f)));
 });
 
+test('pets: Hộ Chủ heals its master after each round of a journey fight, by form, and only with one that follows', () => {
+  const run = (lv: number | null) => {
+    const st = fresh(31);
+    st.starter = { done: ['tame'] }; Object.assign(st.set, { autoFight: true, autoBreak: true }); st.inv.trib = 10;
+    st.pets!.eggs = [];
+    if (lv !== null) { st.pets!.list.push({ id: 900, sp: 'meo', lv, xp: 0, luc: 1, man: 0 }); st.pets!.on = 900; }
+    const lines: { r: number; w: string; a?: number; hm: number; n: string; k: string }[] = [];
+    for (let i = 0; i < 20; i++) {
+      G.settle(st, 20);
+      for (const f of st.feed) if ((f.kind === 'monster' || f.kind === 'npc') && f.log && !(f as any).seen) { (f as any).seen = 1; for (const l of f.log) if (l[0] === '~') { const j = JSON.parse(l.slice(1)); if (j.w === 'q') lines.push(j); } }
+    }
+    return lines;
+  };
+  assert.equal(run(null).length, 0);
+  for (const [lv, st] of [[1, 0], [9, 1], [17, 2]]) {
+    const q = run(lv);
+    assert.ok(q.length > 5, `heals at Lv${lv}`);
+    const pct = PB.PET.guardPct[st];
+    for (const j of q) {
+      assert.equal(j.n, 'Vân Miêu'); assert.equal(j.k, PB.GUARD);
+      assert.ok(j.a! >= 1 && j.a! <= Math.max(1, Math.round(j.hm * pct / 100)), `${j.a} of ${j.hm} at ${pct}%`);
+    }
+    assert.ok(q.some((j) => j.a === Math.max(1, Math.round(j.hm * pct / 100))), 'a full heal when hurt enough');
+  }
+});
+
 test('pets: one egg at a time; none is found while one is in the nest', () => {
   const keep = PB.PET.eggDropP;
   try {

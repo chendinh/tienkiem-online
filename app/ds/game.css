@@ -196,6 +196,9 @@
   .brole { margin: 0 4px 0 6px; padding: 1px 6px; font-size: 10px; letter-spacing: 0.06em; border-radius: var(--r-pill); color: var(--text-3); border: 1px solid var(--line-strong); vertical-align: 1px; }
   .bact.m .brole { color: var(--cinnabar-300); border-color: color-mix(in srgb, var(--cinnabar-400) 50%, transparent); }
   .bact.b .brole { color: var(--jade-300); border-color: color-mix(in srgb, var(--jade-400) 45%, transparent); }
+  /* the Linh Sủng's heal after a round: a line of ink on paper */
+  .bact.q { border-left-color: rgb(239 229 207 / 0.7); background: linear-gradient(90deg, rgb(239 229 207 / 0.08), transparent 70%); }
+  .bact.q .brole { color: #efe5cf; border-color: rgb(239 229 207 / 0.4); }
   .bskill { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.03em; color: var(--el, var(--gold-300)); text-shadow: 0 0 10px color-mix(in srgb, var(--el, transparent) 45%, transparent); }
   .btags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .btag { font-style: normal; font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: var(--r-pill); border: 1px solid currentColor; cursor: help; }

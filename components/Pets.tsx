@@ -116,6 +116,7 @@ export function PetPopup({ st, eqx }: { st: GS; eqx: Eqx }) {
             {on && <span className="chip gold">Đang đi theo</span>}
           </div>
           <PetStats p={p} big />
+          <p className="petTalent"><b>{PB.GUARD}:</b> {PB.guardText(p.lv)}</p>
           <p className="petTalent"><b>{s.skill}:</b> {PB.skillText(p)}</p>
           <div className="petXp" aria-label={`Kinh nghiệm ${p.xp}/${need}`}>
             <i style={{ width: `${Math.min(100, (p.xp / need) * 100)}%` }} />

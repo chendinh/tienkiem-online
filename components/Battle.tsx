@@ -8,8 +8,8 @@ import { ElIcon } from './Icons';
 // The server writes each action as a '~{json}' line (see `rec` in lib/game.ts). Older saves hold plain lines such as
 // "H1 Ngươi · Kim Quang Trảm: 66 bạo kích (x1.00, cùng hệ)"; those are read back into the same shape, minus what they never recorded.
 type Open = { t: 'open'; f: string; fe: string[]; fh: number; ph: number; pm: number; ar?: string };
-// w: p = you, b = your Linh Thú, m = the foe, u = unknown (old save)
-type Act = { r: number; w: 'p' | 'b' | 'm' | 'u'; sp?: string; mu?: number; u?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; to?: string; d: number; c: number; x: number; am?: number; s: number; h?: number; hm?: number };
+// w: p = you, b = your Linh Thú, m = the foe, q = your Linh Sủng (Hộ Chủ: it heals you after a round), u = unknown (old save)
+type Act = { r: number; w: 'p' | 'b' | 'm' | 'q' | 'u'; sp?: string; mu?: number; u?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; to?: string; d: number; c: number; x: number; am?: number; s: number; h?: number; hm?: number };
 type Line = { kind: 'open'; o: Open } | { kind: 'act'; a: Act } | { kind: 'text'; text: string };
 
 const SKILL_EL: Record<string, string> = {};
@@ -42,10 +42,10 @@ const num = (n: number) => n.toLocaleString('vi-VN');
 
 // One line for the closed feed row: "3 hiệp · ngươi gây 450 · nhận 120"
 export function battleSummary(log: string[], foe?: string): string {
-  let rounds = 0, dealt = 0, taken = 0, structured = false;
-  for (const l of parseLog(log, foe)) if (l.kind === 'act') { structured = true; rounds = Math.max(rounds, l.a.r); if (l.a.w === 'm') taken += l.a.d; else if (l.a.w !== 'u') dealt += l.a.d; }
+  let rounds = 0, dealt = 0, taken = 0, pet = 0, structured = false;
+  for (const l of parseLog(log, foe)) if (l.kind === 'act') { structured = true; rounds = Math.max(rounds, l.a.r); if (l.a.w === 'm') taken += l.a.d; else if (l.a.w === 'q') pet += l.a.a || 0; else if (l.a.w !== 'u') dealt += l.a.d; }
   if (!structured) return log.slice(0, 2).join(' · ');
-  return `${rounds} hiệp · ngươi gây ${num(dealt)} · nhận ${num(taken)}`;
+  return `${rounds} hiệp · ngươi gây ${num(dealt)} · nhận ${num(taken)}${pet > 0 ? ` · Linh Sủng hồi ${num(pet)}` : ''}`;
 }
 
 function Hp({ now, max, side }: { now: number; max: number; side: 'you' | 'foe' }) {
@@ -75,7 +75,7 @@ const FX_TIP: Record<string, string> = {
   heal: 'Hồi sinh lực cho bản thân.', guard: 'Giảm sát thương nhận vào trong vài hiệp.', atkUp: 'Tăng công kích trong vài hiệp.', critUp: 'Tăng tỉ lệ bạo kích trong vài hiệp.',
   atkDown: 'Làm địch đánh yếu đi trong vài hiệp.', defDown: 'Làm giáp của địch mỏng đi trong vài hiệp.', stun: 'Địch bị choáng, mất lượt đánh.', skip: 'Bị choáng nên mất lượt này.',
 };
-const ROLE = { p: 'Ngươi', b: 'Linh Thú', m: 'Đối thủ', u: '' } as const;
+const ROLE = { p: 'Ngươi', b: 'Linh Thú', m: 'Đối thủ', q: 'Linh Sủng', u: '' } as const;
 
 export function BattleLog({ log, foe }: { log: string[]; foe?: string }) {
   const lines = parseLog(log, foe);
@@ -105,13 +105,14 @@ export function BattleLog({ log, foe }: { log: string[]; foe?: string }) {
           return <div key={i} className={`bres ${win ? 'win' : lose ? 'lose' : ''}`}>{win ? 'Đại thắng' : lose ? 'Thua trận' : l.text}</div>;
         }
         const a = l.a, head = a.r !== round; round = a.r;
-        const tags = why(a), me = a.w === 'p', foeSide = a.w === 'm';
-        const target = a.to || (foeSide ? 'Ngươi' : a.w === 'u' ? '' : foeName || 'đối thủ');
+        const tags = why(a), me = a.w === 'p', foeSide = a.w === 'm', pet = a.w === 'q';
+        const target = a.to || (foeSide || pet ? 'Ngươi' : a.w === 'u' ? '' : foeName || 'đối thủ');
+        const tip = pet ? 'Linh Sủng hồi sinh lực cho ngươi sau mỗi hiệp.' : a.f ? FX_TIP[a.f] : undefined;
         return (
           <div key={i}>
             {head && <div className="bround"><span>Hiệp {ROMAN[a.r] || a.r}</span></div>}
             <div className={`bact ${a.w} ${a.c ? 'crit' : ''}`} style={{ '--el': elColor(a.e) } as CSSProperties}>
-              <span className="bseal" title={a.e ? `Hệ ${a.e}` : 'Không thuộc hệ nào'}>{a.e ? <ElIcon el={a.e} size={18} /> : <Icon name={a.f ? (a.f === 'heal' ? 'lotus' : 'sparkle') : me ? 'atk' : a.w === 'b' ? 'paw' : 'flame'} size={18} />}</span>
+              <span className="bseal" title={a.e ? `Hệ ${a.e}` : 'Không thuộc hệ nào'}>{a.e ? <ElIcon el={a.e} size={18} /> : <Icon name={pet ? 'paw' : a.f ? (a.f === 'heal' ? 'lotus' : 'sparkle') : me ? 'atk' : a.w === 'b' ? 'paw' : 'flame'} size={18} />}</span>
               <div className="bmain">
                 <div className="bsay">
                   <b className="bname">{a.n}</b>
@@ -119,11 +120,11 @@ export function BattleLog({ log, foe }: { log: string[]; foe?: string }) {
                   {a.f === 'skip' ? <> bị choáng, mất lượt</> : a.k ? <> thi triển <span className="bskill">«{a.k}»</span></> : ' ra đòn'}
                   {a.f && a.f !== 'skip' ? (target && target !== a.n ? <> lên <b className="bname">{target}</b></> : null) : target && <> trúng <b className="bname">{target}</b></>}
                 </div>
-                {a.f && FX_TIP[a.f] && <div className="btags"><em className={`btag ${a.f === 'heal' || a.f === 'guard' || a.f === 'atkUp' || a.f === 'critUp' ? 'strong' : 'weak'}`} title={FX_TIP[a.f]}>{FX_TIP[a.f]}</em></div>}
+                {a.f && tip && <div className="btags"><em className={`btag ${a.f === 'heal' || a.f === 'guard' || a.f === 'atkUp' || a.f === 'critUp' ? 'strong' : 'weak'}`} title={tip}>{tip}</em></div>}
                 {tags.length > 0 && <div className="btags">{tags.map((t) => <em key={t.cls} className={`btag ${t.cls}`} title={t.tip}>{t.text}</em>)}</div>}
                 {a.h != null && a.hm ? (() => { const sideYou = a.ts ? a.ts === 'p' : foeSide, who = a.ts ? (a.ts === 'p' ? 'Ngươi' : foeName || 'đối thủ') : target; return <div className="bleft"><Hp now={a.h} max={a.hm} side={sideYou ? 'you' : 'foe'} /><small>{a.h > 0 ? `${who} còn ${num(a.h)}/${num(a.hm)}` : `${who} gục ngã`}</small></div>; })() : null}
               </div>
-              {a.f ? <span className="bdmg fx" title={FX_TIP[a.f]}>{(FX_LABEL[a.f] || (() => ''))(a.a ?? 0)}</span> : <span className="bdmg" title={`Sát thương gây ra${a.x !== 1 ? ` (đã nhân ×${a.x.toFixed(2)} theo hệ)` : ''}`}>{a.c ? <i className="bstamp">Bạo</i> : null}−{num(a.d)}</span>}
+              {a.f ? <span className="bdmg fx" title={tip}>{(FX_LABEL[a.f] || (() => ''))(a.a ?? 0)}</span> : <span className="bdmg" title={`Sát thương gây ra${a.x !== 1 ? ` (đã nhân ×${a.x.toFixed(2)} theo hệ)` : ''}`}>{a.c ? <i className="bstamp">Bạo</i> : null}−{num(a.d)}</span>}
             </div>
           </div>
         );

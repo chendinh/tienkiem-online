@@ -72,7 +72,7 @@ export const BALANCE = {
   offElementPenalty: 0.7,      // Off_Element_Penalty (Requirement 18.2): a skill of an element the user does not have
   foeCoefScale: 0.85, beastCoefScale: 0.65,   // keep the damage of foes and Linh Thú near what they did before skills had power, cost and cooldown
   strongMult: 1.5, neutralMult: 1, weakMult: 0.67, sameElementBonus: 1.2,
-  combatLogLines: 56,
+  combatLogLines: 76,   // room for the Linh Sủng's heal after each round (2026-11-29)
   // taming (Requirement 9)
   tameBase: 0.35,
   tameGradeMult: [1, 1.5, 2.2, 3],

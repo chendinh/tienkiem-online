@@ -1,12 +1,12 @@
 # Linh Sủng
 
-Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục và xuất trận như cũ). Linh Sủng đi theo chủ, **không gây sát thương và không cộng vào chỉ số của chủ**. Nó có **chỉ số riêng**, và chỉ số đó chỉ làm **kỹ năng hỗ trợ** của nó mạnh lên. Hướng dễ thương, nhẹ đầu, cân bằng.
+Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục và xuất trận như cũ). Linh Sủng đi theo chủ, **không gây sát thương và không cộng vào chỉ số của chủ**. Trong trận hành trình nó hồi một chút máu cho chủ sau mỗi hiệp (**Hộ Chủ**). Nó có **chỉ số riêng**, và chỉ số đó chỉ làm **kỹ năng hỗ trợ** của nó mạnh lên. Hướng dễ thương, nhẹ đầu, cân bằng.
 
 ## Chơi thế nào
 - Ô **Linh Sủng** trong màn Trang bị (chỗ ô "Cơ duyên" cũ). Chỉ 1 con đi theo mỗi lúc. Chạm ô để mở con đang đi theo; khi chưa có con nào đi theo, chạm ô sẽ mở tab Linh Sủng.
 - **Túi Càn Khôn có 2 tab** dưới hình nhân: **Vật phẩm** (túi đồ như cũ, có nút Dọn túi) và **Linh Sủng** (ổ ấp và các thẻ Linh Sủng). Kéo một món đang mặc về túi thì luôn hiện tab Vật phẩm để thả vào.
 - Tab Linh Sủng: ổ ấp ở trên cùng, rồi các thẻ (tranh, tên, cấp, dạng, tên kỹ năng, Linh Lực, Linh Mẫn); con đang đi theo đứng đầu. Chạm thẻ để mở popup: chỉ số, kỹ năng ghi rõ số, kinh nghiệm, một dòng dạng kế tiếp (vd "Cấp 9 hóa Thành Thể"), nút **Cho đi theo** / **Cho nghỉ**. Đổi con hiện ngay, không có thông báo.
-- **Trong trận hành trình**: con đang đi theo lơ lửng cạnh vai nhân vật như một vòng tranh thủy mặc nhỏ (một "tâm niệm", không đánh). Khi thắng trận mà kỹ năng ra tay, sau chữ "Đại thắng" nó bay lên và tỏa sáng màu riêng, hiện tên kỹ năng (vd "Vân Miêu · «Ngộ Đạo»") và con số: Ngọc Thố làm thanh Sinh Lực đầy lên ("+1.234 Sinh Lực"), Vân Miêu hiện linh khí "+Tu Vi", Kim Lý hiện ánh vàng "+Linh Thạch". Trong nhật ký hành trình, dòng kỹ năng của nó có màu riêng.
+- **Trong trận hành trình**: con đang đi theo lơ lửng cạnh vai nhân vật như một vòng tranh thủy mặc nhỏ (một "tâm niệm", không đánh). **Hộ Chủ**: cuối mỗi hiệp, nếu chủ bị thương và trận chưa xong, nó hồi **1% / 1,5% / 2%** Sinh Lực tối đa (Ấu Thể / Thành Thể / Linh Thể). Mỗi lần hồi: vòng tranh nảy lên, hiện "Vân Miêu · «Hộ Chủ»" và "+38 sinh lực" trên nhân vật, thanh máu đầy lên. Trong biên bản trận là một dòng "Linh Sủng" riêng; dòng tóm tắt của trận có thêm "Linh Sủng hồi …". Chỉ trận hành trình (quái, Tu Sĩ), không có trong Thiên Kiếp. Khi thắng trận mà kỹ năng ra tay, sau chữ "Đại thắng" nó bay lên và tỏa sáng màu riêng, hiện tên kỹ năng (vd "Vân Miêu · «Ngộ Đạo»") và con số: Ngọc Thố làm thanh Sinh Lực đầy lên ("+1.234 Sinh Lực"), Vân Miêu hiện linh khí "+Tu Vi", Kim Lý hiện ánh vàng "+Linh Thạch". Trong nhật ký hành trình, dòng kỹ năng của nó có màu riêng.
 - **Bảng xếp hạng**: trang nhân vật có thêm ô Linh Sủng ngay sau các món trong "Trang bị đang mặc": tranh, tên, dạng, cấp, Linh Lực và Linh Mẫn của con đang đi theo (chưa có thì ô trống hình trứng). Chạm để xem tranh lớn và kỹ năng.
 - **Linh Noãn**: mỗi nhân vật (cả nhân vật cũ) được tặng 1 quả. **Mỗi lần chỉ ấp 1 quả**: khi ổ đang có trứng thì không nhặt thêm. Ổ trống thì thắng trận có lúc nhặt được. Ấp 2 giờ thời gian game thì nở; con đầu tiên tự đi theo.
 - Nở ra loài đã có thì không thêm bản sao: linh khí của nó hòa vào con cùng loài, cộng kinh nghiệm, và con đó **giữ số cao hơn** của mỗi chỉ số (vd "Linh Lực 14 → 18"). Trứng nào cũng có ích.
@@ -18,6 +18,17 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 - **Linh Lực**: kỹ năng mạnh cỡ nào.
 - **Linh Mẫn**: % cơ hội kỹ năng ra tay sau mỗi trận thắng (tối đa 75%).
 Cả hai được **random một lần lúc nở**, trong khoảng của loài (bảng dưới). Không có hạng hay tư chất, chỉ có hai con số. Sau đó chúng lên đều như nhau theo cấp và dạng. Linh Sủng nở trước ngày 29/11 được random bù một lần khi tải lưu.
+
+## Hộ Chủ: cân bằng
+Một trận hành trình thường kéo dài khoảng 12 hiệp (10% số trận tới 17 hiệp), nên hồi theo hiệp cộng dồn rất nhanh. Giả lập 10 nhân vật × 1 ngày, so với không có Linh Sủng (Linh Thạch kiếm được):
+
+| Mức hồi mỗi hiệp | Ấu Thể | Thành Thể | Linh Thể |
+|---|---|---|---|
+| 0,5 / 0,75 / 1% | +5% | +6% | +21% |
+| **1 / 1,5 / 2% (đang dùng)** | **+15%** | **+36%** | **+58%** |
+| 2 / 3,5 / 5% | +53% | ×2,1 | ×2,3 |
+
+Mức 2–5% gần như xóa thời gian dưỡng thương và làm Linh Thạch tăng gấp đôi, nên chọn 1–2%. Số ở `PET.guardPct` (lib/pets.ts).
 
 ## Loài và kỹ năng
 Tên theo lối Hán Việt cho hợp tu tiên: Ngọc Thố (thỏ ngọc cung trăng), Vân Miêu (mèo mây), Kim Lý (cá chép vàng).
@@ -43,6 +54,7 @@ Bộ cố định, mọi người chơi dùng chung, không tốn tiền theo t�
 - Dữ liệu: `GameState.pets` (`list`, `on`, `eggs`). Chỉ quả đầu của `eggs` nằm trong ổ; lưu cũ có nhiều quả thì nở lần lượt, mỗi quả đủ 2 giờ. Lưu cũ được tặng trứng trong `upgrade()` (lib/server/service.ts).
 - Kỹ năng chạy trong `petAfterWin` (lib/game.ts), sau phần thưởng của trận. `Pet.luc`/`Pet.man` là số random lúc nở (Lv1); `rollOldPets` random bù cho lưu cũ trong `upgrade()`. Ra tay hay không, trứng rơi, loài nở và số random đều dùng `hash01` theo seed, không rút số từ các luồng ngẫu nhiên của hành trình: lưu không có Linh Sủng chơi y như trước.
 - `pstats` không đọc Linh Sủng.
+- Hộ Chủ chạy trong `fightCore` (tham số `pet`, chỉ truyền ở `runMonster` và `fightNpc`): dòng log `w: 'q'`, `f: 'heal'`, không rút số ngẫu nhiên. `combatLogLines` tăng từ 56 lên 76 để đủ chỗ.
 - Mỗi dòng trận (`monster`, `npc`) ghi `FeedEntry.pet` = `{ sp, st, k?, n? }`: con đã đi theo, dạng của nó, và nếu kỹ năng ra tay thì loại kỹ năng và lượng đã cho. Màn giao chiến (components/BattleStage.tsx) đọc từ đây.
 - Hành động `petOn`, `petOff` là pure intents (lib/intents.ts): màn hình đổi ngay.
 - Test: `tests/pets.test.ts`.

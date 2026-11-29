@@ -33,7 +33,7 @@ function RkPet({ pet }: { pet?: Profile['pet'] }) {
   const zoom = useZoom();
   if (!pet) return <div className="rkSlot rkPet"><div className="mold"><i className="eggShape ghost" /></div><span className="rkSlotName">Linh Sủng</span></div>;
   const s = PB.PSP(pet.sp), stage = PB.stageOf(pet.lv), form = PB.STAGES[stage].name;
-  const open = () => zoom({ kind: 'prop', src: PB.petArt(pet.sp, stage), name: s.name, text: `${form} · Lv${pet.lv} · Linh Lực ${pet.luc} · Linh Mẫn ${pet.man}%. ${s.skill}: ${PB.skillLine(pet.sp, pet.luc, pet.man)}` });
+  const open = () => zoom({ kind: 'prop', src: PB.petArt(pet.sp, stage), name: s.name, text: `${form} · Lv${pet.lv} · Linh Lực ${pet.luc} · Linh Mẫn ${pet.man}%. ${PB.GUARD}: ${PB.guardText(pet.lv)} ${s.skill}: ${PB.skillLine(pet.sp, pet.luc, pet.man)}` });
   return (
     <button type="button" className="rkSlot rkPet zoomable" style={{ '--rc': s.hue } as CSSProperties} onClick={open} title="Bấm để xem ảnh lớn">
       <PetPic sp={pet.sp} stage={stage} size={54} />

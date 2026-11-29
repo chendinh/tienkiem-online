@@ -899,7 +899,8 @@ export function playerSkills(st: Pick<GameState, 'eq' | 'arts'>): string[] {
 }
 // The arena of a fight: one of the two of the zone, picked from the tick so the server and the browser agree without storing anything.
 export const arenaFor = (zoneId: string, tick: number): C.Arena | null => { const l = C.ARENAS.filter((a) => a.zone === zoneId); return l.length ? l[Math.floor(hash01(`arena|${zoneId}|${tick}`) * l.length)] : null; };
-function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null) {
+// `pet`: the Linh Sủng that follows, in a journey fight only: after every round that leaves both standing it heals its master (Hộ Chủ). No random draw.
+function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null, pet: { n: string; pct: number } | null = null) {
   const g = st.streams, p = st.player, log: string[] = [];
   const am = (el?: string) => C.arenaMult(arena, el);
   const push = (s: string) => { if (log.length < B.combatLogLines) log.push(s); };
@@ -980,6 +981,12 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
           push(rec({ r, w: 'm', n: m.name, k: def.name, e: def.el || m.el[0], to: 'Ngươi', d: dmg, c: h.c ? 1 : 0, x: +em.toFixed(2), ...(fw !== 1 ? { am: fw } : {}), s: 0, u: def.hits && def.hits > 1 ? def.hits : undefined, h: Math.max(0, p.hp), hm: S.maxHp }));
         }
       }
+    }
+    // the Linh Sủng (w: q) at the end of the round, while the fight goes on and its master is hurt
+    if (pet && mhp > 0 && p.hp > 0 && p.hp < S.maxHp) {
+      const a = Math.min(S.maxHp - p.hp, Math.max(1, Math.round(S.maxHp * pet.pct / 100)));
+      p.hp += a;
+      push(rec({ r, w: 'q', n: pet.n, k: PB.GUARD, d: 0, c: 0, x: 1, s: 0, f: 'heal', a, ts: 'p', h: p.hp, hm: S.maxHp }));
     }
   }
   const outcome = mhp <= 0 ? 'win' : p.hp <= 0 ? 'lose' : 'draw';
@@ -1578,7 +1585,7 @@ function runMonster(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, rep?: 
   const S = pstats(st), L = levelOf(st.player);
   const m = genBeast(st, zone, ph, L, rep), sp = SP(m.sp);
   if (rep) { rep.encounters++; rep.enc.monster++; if (m.mut) rep.highlights.push({ prio: 90, kind: 'mutation', text: `Gặp ${m.name} Dị Biến!`, beast: m }); }
-  const r = fightCore(st, S, { name: m.name, stats: m.stats, el: sp.el, skills: m.skills, level: m.level }, bestParty(st), 1, arenaFor(zone.id, st.tick));
+  const r = fightCore(st, S, { name: m.name, stats: m.stats, el: sp.el, skills: m.skills, level: m.level }, bestParty(st), 1, arenaFor(zone.id, st.tick), petGuard(st));
   const chips: string[] = [];
   let tn: TameNote | null = null, pet = petSeen(st);
   if (r.outcome === 'win') { pet = victory(st, zone, ph, m.level, rep, chips, m.elite ? B.eliteRewardMult : 1, { el: sp.el[0], boost: m.elite || m.mut ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'win', el: sp.el, elite: !!m.elite }, rep); tn = tryTame(st, m, sp, chips, rep, r.log); }
@@ -1603,7 +1610,7 @@ export function makeNpc(st: GameState, zone: C.Zone): NpcFoe {
 function fightNpc(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, npc: NpcFoe, rep?: Report) {
   const S = pstats(st);
   if (rep) { rep.encounters++; rep.enc.npc++; }
-  const r = fightCore(st, S, { name: npc.name, stats: npc.stats, el: npc.el, level: npc.level, skills: A.npcSkills(npc.name, npc.el) }, bestParty(st), 1, arenaFor(zone.id, st.tick));
+  const r = fightCore(st, S, { name: npc.name, stats: npc.stats, el: npc.el, level: npc.level, skills: A.npcSkills(npc.name, npc.el) }, bestParty(st), 1, arenaFor(zone.id, st.tick), petGuard(st));
   const chips: string[] = [];
   let pet = petSeen(st);
   if (r.outcome === 'win') { pet = victory(st, zone, ph, npc.level, rep, chips, B.npcRewardMult * (npc.elite ? 1.3 : 1), { cls: A.npcClass(npc.name), boost: npc.elite ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'npc' }, rep); }
@@ -1772,6 +1779,11 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
     if (rep) rep.highlights.push({ prio: 60, kind: 'pet', text: 'Nhặt được một Linh Noãn. Ấp xong sẽ nở ra Linh Sủng.' });
   }
   return seen;
+}
+// What the Linh Sủng that follows brings into a journey fight (Hộ Chủ): its name and the share of Sinh Lực it heals after each round.
+function petGuard(st: GameState): { n: string; pct: number } | null {
+  const p = PB.following(st.pets);
+  return p ? { n: PB.PSP(p.sp).name, pct: PB.guardPct(p.lv) } : null;
 }
 // The Linh Sủng that follows, for a fight row that was not won (it was there, its skill did not act).
 function petSeen(st: GameState): PB.PetSeen | undefined {

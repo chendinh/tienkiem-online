@@ -18,8 +18,9 @@ import { PetPic } from './Pets';
 // A short staged replay of the fight that was just written to the journey: both fighters face each other, whoever acts gathers and lunges,
 // the technique plays its own effect (lib/skillfx.ts, drawn by components/fx/SkillFx.ts), the target flinches and the number rises from whoever was hit.
 // It only reads the log (the result was decided by the server), costs nothing at fx=off, and cannot be skipped.
-// The Linh Sủng that followed (FeedEntry.pet) floats beside the hero as a small round ink painting, a thought rather than a fighter: it never acts
-// during the fight. When its skill acted after the win, it plays once the verdict is up: its name and skill, a ripple in its colour, and what it gave
+// The Linh Sủng that followed (FeedEntry.pet) floats beside the hero as a small round ink painting, a thought rather than a fighter: it never strikes.
+// After a round it may heal its master (Hộ Chủ, log lines w: q): a short pulse of the painting and the number on the hero, quicker than a blow.
+// When its skill acted after the win, it plays once the verdict is up: its name and skill, a ripple in its colour, and what it gave
 // (Sinh Lực rising on the hero's bar, Tu Vi as rising qi, Linh Thạch as gold).
 const SLOW = 1.32;   // the whole replay plays this much slower (32%): less to draw per second, easier to follow
 const MAX_MS = 16000 * SLOW;   // the longest a replay plays (a new fight replaces it at once)
@@ -28,7 +29,7 @@ const slotOf = (n: number) => Math.max(360 * SLOW, Math.min(680 * SLOW, MAX_MS /
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void };
-type Act = { w: 'p' | 'b' | 'm'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; h?: number; hm?: number };
+type Act = { w: 'p' | 'b' | 'm' | 'q'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; h?: number; hm?: number };
 
 // A Tu Sĩ has no portrait of its own: it borrows one of the two pre-drawn cultivators, chosen from its name so the same person always looks the same.
 const npcArt = (name: string) => C.introArt([...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 2 ? 'f' : 'm');
@@ -76,7 +77,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
     const low = fx.level === 'low';
     // slot of every action; the whole replay never runs past MAX_MS
     const base = slotOf(acts.length);
-    const raw = acts.map((a) => base * (a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
+    const raw = acts.map((a) => base * (a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
     const squeeze = Math.min(1, MAX_MS / raw.reduce((s, x) => s + x, 0));
     const slots = raw.map((x) => Math.max(300 * SLOW, x * squeeze));
 
@@ -105,7 +106,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
     const pop = (a: Act, color: string, target: HTMLElement | null, toFoe: boolean) => {
       const layer = layerRef.current; if (!layer || !target) return;
       const p = point(target, layer.getBoundingClientRect()), el = document.createElement('span');
-      el.className = `stNum ${toFoe ? 'foe' : 'you'}${a.c ? ' crit' : ''}${a.f ? ' fx' : ''}`;
+      el.className = `stNum ${toFoe ? 'foe' : 'you'}${a.c ? ' crit' : ''}${a.f ? ' fx' : ''}${a.w === 'q' ? ' pet' : ''}`;
       el.style.setProperty('--el', color); el.style.left = `${p.x}px`; el.style.top = `${p.y - 10}px`;
       el.textContent = a.f ? (FX_LABEL[a.f] || (() => ''))(a.a ?? 0) : `${a.c ? 'Bạo kích! ' : ''}−${a.d.toLocaleString('vi-VN')}`;
       layer.appendChild(el);
@@ -163,6 +164,22 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
         timers.push(setTimeout(end, petAct ? 1400 + 2500 * SLOW : 900 * SLOW));
         return;
       }
+      // the Linh Sủng heals its master after a round: its painting pulses, a soft bloom on the hero, the number, the bar refills
+      if (acts[k].w === 'q') {
+        const a = acts[k], hue = pet ? PB.PSP(pet.sp).hue : '#efe5cf', slot = slots[k], pe = petRef.current;
+        beat.current = { own: true, slot };
+        setI(k);
+        pe?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520 * SLOW, easing: 'ease-out' });
+        timers.push(setTimeout(() => {
+          if (dead) return;
+          pop(a, hue, youRef.current, false);
+          setHp((h) => ({ ...h, you: a.h ?? h.you }));
+          const r = youRef.current?.getBoundingClientRect();
+          if (r && !low) fx.burst({ x: r.left + r.width / 2, y: r.top + r.height * 0.45, kind: 'petals', color: hue, count: 4 });
+        }, 180 * SLOW));
+        timers.push(setTimeout(() => play(k + 1), slot));
+        return;
+      }
       const a = acts[k], foeActs = a.w === 'm', toFoe = recipientIsFoe(a), dirC: 1 | -1 = foeActs ? -1 : 1, dirT: 1 | -1 = toFoe ? 1 : -1;
       const caster = foeActs ? foeRef.current : youRef.current, target = toFoe ? foeRef.current : youRef.current, layer = layerRef.current;
       const rec = fxOf(a.k, a.f, a.e), color = colorOf(a), slot = slots[k], kk = Math.max(0.6, Math.min(1, slot / (640 * SLOW))) * SLOW;
@@ -196,7 +213,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
 
     // the technique pictures are tinted once, then the replay starts (a picture that is not ready in time falls back to the plain icon)
     acts.forEach((a) => { if (a.w === 'b' && a.sp) { const im = new Image(); im.src = C.monsterArt(a.sp, !!a.mu, true); } });   // the portraits are ready when the swap happens
-    const need = acts.filter((a) => a.f !== 'skip').map((a) => warmFx(fxOf(a.k, a.f, a.e), colorOf(a)));
+    const need = acts.filter((a) => a.f !== 'skip' && a.w !== 'q').map((a) => warmFx(fxOf(a.k, a.f, a.e), colorOf(a)));
     Promise.race([Promise.all(need), sleep(2500)]).then(() => { if (!dead) timers.push(setTimeout(() => play(0), 250)); });
     return () => { dead = true; timers.forEach(clearTimeout); };
   }, [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -216,7 +233,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
       <div className="stSky" style={arena ? { backgroundImage: `linear-gradient(180deg, rgb(4 10 16 / 0.02), rgb(4 10 16 / 0.5)), url(${C.arenaArt(arena.id)})` } : undefined} /><div className="stGround" />
       {arena && <button type="button" className="stArena" aria-haspopup="dialog" aria-label={`Chiến trường ${arena.name}: xem chi tiết`} onClick={() => setArenaOpen(true)}><b>{arena.name}</b><span className="up">{arena.boost.map((el) => <ElIcon key={el} el={el} size={12} />)}</span><span className="down">{arena.weaken.map((el) => <ElIcon key={el} el={el} size={12} />)}</span></button>}
       {arena && arenaOpen && createPortal(<ArenaPopup arena={arena} close={() => setArenaOpen(false)} />, document.body)}
-      {cur && <div key={`k${i}`} className={`stSkill ${foeActs ? 'foe' : ''}`} style={{ '--el': col } as CSSProperties}>{cur.e ? <ElIcon el={cur.e} size={14} /> : <Icon name="atk" size={14} />}<span>{cur.w === 'b' ? `${cur.n} · ` : ''}«{cur.k || 'Đòn đánh'}»</span></div>}
+      {cur && <div key={`k${i}`} className={`stSkill ${foeActs ? 'foe' : ''} ${cur.w === 'q' ? 'pet' : ''}`} style={{ '--el': cur.w === 'q' && pet ? PB.PSP(pet.sp).hue : col } as CSSProperties}>{cur.w === 'q' ? <Icon name="paw" size={14} /> : cur.e ? <ElIcon el={cur.e} size={14} /> : <Icon name="atk" size={14} />}<span>{cur.w === 'b' || cur.w === 'q' ? `${cur.n} · ` : ''}«{cur.k || 'Đòn đánh'}»</span></div>}
 
       <div className="stSide you">
         <div className="stBar you"><i className="lag" style={{ width: `${youPct}%` }} /><i className="cur" style={{ width: `${youPct}%` }} /></div>
