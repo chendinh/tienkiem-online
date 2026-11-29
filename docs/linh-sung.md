@@ -7,7 +7,7 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 - **Túi Càn Khôn có 2 tab** dưới hình nhân: **Vật phẩm** (túi đồ như cũ, có nút Dọn túi) và **Linh Sủng** (ổ ấp và các thẻ Linh Sủng). Kéo một món đang mặc về túi thì luôn hiện tab Vật phẩm để thả vào.
 - Tab Linh Sủng: ổ ấp ở trên cùng, rồi các thẻ (tranh, tên, cấp, dạng, tên kỹ năng, Linh Lực, Linh Mẫn); con đang đi theo đứng đầu. Chạm thẻ để mở popup: chỉ số, kỹ năng ghi rõ số, kinh nghiệm, một dòng dạng kế tiếp (vd "Cấp 9 hóa Thành Thể"), nút **Cho đi theo** / **Cho nghỉ**. Đổi con hiện ngay, không có thông báo.
 - **Linh Noãn**: mỗi nhân vật (cả nhân vật cũ) được tặng 1 quả. **Mỗi lần chỉ ấp 1 quả**: khi ổ đang có trứng thì không nhặt thêm. Ổ trống thì thắng trận có lúc nhặt được. Ấp 2 giờ thời gian game thì nở; con đầu tiên tự đi theo.
-- Nở ra loài đã có thì không thêm bản sao: linh khí của nó cộng kinh nghiệm cho con cùng loài.
+- Nở ra loài đã có thì không thêm bản sao: linh khí của nó hòa vào con cùng loài, cộng kinh nghiệm, và con đó **giữ số cao hơn** của mỗi chỉ số (vd "Linh Lực 14 → 18"). Trứng nào cũng có ích.
 - **Lớn lên**: con đang đi theo nhận kinh nghiệm sau mỗi trận thắng, không bao giờ vượt cấp chủ ("thú không vượt chủ").
 - **3 dạng**: Ấu Thể (Lv1), Thành Thể (Lv9, chủ Kim Đan), Linh Thể (Lv17, chủ Hóa Thần). Mỗi dạng nhân chỉ số lên (x1, x1.2, x1.45).
 - Không đói, không mất gì khi vắng mặt.
@@ -15,20 +15,20 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 ## Chỉ số riêng
 - **Linh Lực**: kỹ năng mạnh cỡ nào.
 - **Linh Mẫn**: % cơ hội kỹ năng ra tay sau mỗi trận thắng (tối đa 75%).
-Cả hai chỉ đến từ loài, cấp và dạng, không có số ngẫu nhiên trên con vật.
+Cả hai được **random một lần lúc nở**, trong khoảng của loài (bảng dưới). Không có hạng hay tư chất, chỉ có hai con số. Sau đó chúng lên đều như nhau theo cấp và dạng. Linh Sủng nở trước ngày 29/11 được random bù một lần khi tải lưu.
 
 ## Loài và kỹ năng
 Tên theo lối Hán Việt cho hợp tu tiên: Ngọc Thố (thỏ ngọc cung trăng), Vân Miêu (mèo mây), Kim Lý (cá chép vàng).
 
-| Loài | Kỹ năng | Sau một trận thắng, với cơ hội = Linh Mẫn | Lv1 (Lực / Mẫn) |
+| Loài | Kỹ năng | Sau một trận thắng, với cơ hội = Linh Mẫn | Lúc nở (Lực / Mẫn) |
 |---|---|---|---|
-| Ngọc Thố | Hồi Xuân | hồi cho chủ Linh Lực % Sinh Lực tối đa | 4 / 25% |
-| Vân Miêu | Ngộ Đạo | thêm Linh Lực % Tu Vi của trận đó | 15 / 25% |
-| Kim Lý | Chiêu Tài | thêm Linh Lực % Linh Thạch của trận đó | 15 / 22% |
+| Ngọc Thố | Hồi Xuân | hồi cho chủ Linh Lực % Sinh Lực tối đa | 3–5 / 18–32% |
+| Vân Miêu | Ngộ Đạo | thêm Linh Lực % Tu Vi của trận đó | 10–20 / 18–32% |
+| Kim Lý | Chiêu Tài | thêm Linh Lực % Linh Thạch của trận đó | 10–20 / 15–29% |
 
 Mỗi lần kỹ năng ra tay có một dòng nhỏ trong nhật ký trận (vd "Vân Miêu ngộ đạo +1.200 Tu Vi"). Linh Thạch từ Chiêu Tài nằm ở mục `pet` của báo cáo.
 
-**Cân bằng** (giả lập 10 nhân vật, mỗi nhân vật chơi 1 ngày, Linh Sủng Lv7): mỗi con giúp khoảng 3–4% ở mảng của nó. Ngọc Thố thêm khoảng 4% số trận thắng vì chủ ít phải Bế Quan dưỡng thương, Vân Miêu thêm khoảng 3% Tu Vi, Kim Lý thêm khoảng 3% Linh Thạch. Lên Linh Thể thì mạnh hơn rõ.
+**Cân bằng** (giả lập 10 nhân vật, mỗi nhân vật chơi 1 ngày, Linh Sủng Lv7 với chỉ số giữa khoảng): mỗi con giúp khoảng 3–4% ở mảng của nó. Ngọc Thố thêm khoảng 4% số trận thắng vì chủ ít phải Bế Quan dưỡng thương, Vân Miêu thêm khoảng 3% Tu Vi, Kim Lý thêm khoảng 3% Linh Thạch. Lên Linh Thể thì mạnh hơn rõ.
 
 Số liệu ở `lib/pets.ts` (`PET_SPECIES`, `PET`, `STAGES`, `petStats`). Thêm loài: thêm một dòng vào `PET_SPECIES` (kiểu kỹ năng `heal`, `cult` hoặc `stones`) rồi vẽ ảnh.
 
@@ -39,7 +39,7 @@ Bộ cố định, mọi người chơi dùng chung, không tốn tiền theo t�
 
 ## Kỹ thuật
 - Dữ liệu: `GameState.pets` (`list`, `on`, `eggs`). Chỉ quả đầu của `eggs` nằm trong ổ; lưu cũ có nhiều quả thì nở lần lượt, mỗi quả đủ 2 giờ. Lưu cũ được tặng trứng trong `upgrade()` (lib/server/service.ts).
-- Kỹ năng chạy trong `petAfterWin` (lib/game.ts), sau phần thưởng của trận. Ra tay hay không, trứng rơi và loài nở đều dùng `hash01` theo seed, không rút số từ các luồng ngẫu nhiên của hành trình: lưu không có Linh Sủng chơi y như trước.
+- Kỹ năng chạy trong `petAfterWin` (lib/game.ts), sau phần thưởng của trận. `Pet.luc`/`Pet.man` là số random lúc nở (Lv1); `rollOldPets` random bù cho lưu cũ trong `upgrade()`. Ra tay hay không, trứng rơi, loài nở và số random đều dùng `hash01` theo seed, không rút số từ các luồng ngẫu nhiên của hành trình: lưu không có Linh Sủng chơi y như trước.
 - `pstats` không đọc Linh Sủng.
 - Hành động `petOn`, `petOff` là pure intents (lib/intents.ts): màn hình đổi ngay.
 - Test: `tests/pets.test.ts`.

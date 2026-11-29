@@ -1767,6 +1767,12 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
     if (rep) rep.highlights.push({ prio: 60, kind: 'pet', text: 'Nhặt được một Linh Noãn. Ấp xong sẽ nở ra Linh Sủng.' });
   }
 }
+// The Level 1 Linh Lực and Linh Mẫn of what an egg opens into: from the seed and the egg's id, like the species.
+const petRoll = (st: GameState, sp: string, egg: number) => PB.rollBase(sp, hash01(`${st.seed}|petroll|${egg}|luc`), hash01(`${st.seed}|petroll|${egg}|man`));
+// A save from before the rolls (2026-11-29): each Linh Sủng it holds gets its own, once.
+export function rollOldPets(st: GameState) {
+  for (const p of st.pets?.list || []) if (p.luc === undefined || p.man === undefined) Object.assign(p, petRoll(st, p.sp, p.id));
+}
 // Only the first egg of the list is in the nest. When it opens, the next one (a save from before the one-egg rule may hold a few) goes in and starts its time.
 function hatchEggs(st: GameState, rep?: Report) {
   const box = st.pets;
@@ -1774,15 +1780,25 @@ function hatchEggs(st: GameState, rep?: Report) {
     const e = box.eggs.shift()!;
     if (box.eggs.length) box.eggs[0].hatch = Math.max(box.eggs[0].hatch, st.tick + PB.PET.hatchTicks);
     const sp = PB.hatchSpecies(hash01(`${st.seed}|pethatch|${e.id}`)), name = PB.PSP(sp).name;
+    const roll = petRoll(st, sp, e.id);
     const same = box.list.find((p) => p.sp === sp);
     let t: string;
     if (same || box.list.length >= PB.PET.listMax) {
-      // a species already owned (or a full home): the egg's spirit goes into the one of that species instead of a second copy
+      // a species already owned (or a full home): the egg's spirit goes into the one of that species instead of a second copy.
+      // That one keeps the better of each roll, so a second egg is never wasted.
       const into = same || box.list[0];
       PB.addXp(into, PB.PET.dupXp, levelOf(st.player));
-      t = `Linh Noãn nở ra một ${name} nữa. Nó hòa linh khí vào ${PB.PSP(into.sp).name} của ngươi.`;
+      const better: string[] = [];
+      if (same) {
+        const a = PB.petStats(into);
+        into.luc = Math.max(into.luc ?? 0, roll.luc); into.man = Math.max(into.man ?? 0, roll.man);
+        const b = PB.petStats(into);
+        if (b.luc > a.luc) better.push(`Linh Lực ${a.luc} → ${b.luc}`);
+        if (b.man > a.man) better.push(`Linh Mẫn ${a.man}% → ${b.man}%`);
+      }
+      t = `Linh Noãn nở ra một ${name} nữa. Nó hòa linh khí vào ${PB.PSP(into.sp).name} của ngươi${better.length ? ` (${better.join(', ')})` : ''}.`;
     } else {
-      const p: PB.Pet = { id: ++st.uid, sp, lv: 1, xp: 0 };
+      const p: PB.Pet = { id: ++st.uid, sp, lv: 1, xp: 0, ...roll };
       box.list.push(p);
       if (box.on === null) box.on = p.id;   // the first one follows at once
       t = `Linh Noãn đã nở! ${name} ${box.on === p.id ? 'đi theo ngươi' : 'về Sủng Các'}.`;

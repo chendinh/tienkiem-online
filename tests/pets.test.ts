@@ -120,16 +120,52 @@ test('pets: choosing and resting are pure intents; an unknown one is refused and
   assert.equal(PURE_INTENTS.petOff(st, {}).ok, false);
 });
 
+test('pets: Linh Lực and Linh Mẫn are rolled once at hatching, within the species\' range, the same for the same seed', () => {
+  const seen = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const st = fresh(seed);
+    G.settle(st, PB.PET.hatchTicks);
+    const p = st.pets!.list[0], s = PB.PSP(p.sp);
+    assert.ok(Number.isInteger(p.luc) && p.luc! >= s.luc[0] && p.luc! <= s.luc[1], `luc ${p.luc}`);
+    assert.ok(Number.isInteger(p.man) && p.man! >= s.man[0] && p.man! <= s.man[1], `man ${p.man}`);
+    seen.add(`${p.sp}|${p.luc}|${p.man}`);
+    const again = fresh(seed); G.settle(again, PB.PET.hatchTicks);
+    assert.deepEqual(again.pets!.list[0], p);
+  }
+  assert.ok(seen.size > 20, 'the rolls differ from one character to another');
+  // the whole range can come out, and nothing outside it
+  for (const sp of PB.PET_SPECIES) {
+    assert.deepEqual(PB.rollBase(sp.id, 0, 0), { luc: sp.luc[0], man: sp.man[0] });
+    assert.deepEqual(PB.rollBase(sp.id, 0.999999, 0.999999), { luc: sp.luc[1], man: sp.man[1] });
+  }
+  // a higher roll is a higher stat at every Level
+  for (const lv of [1, 9, 17, 30]) assert.ok(PB.petStats({ id: 1, sp: 'meo', lv, xp: 0, luc: 20, man: 32 }).luc > PB.petStats({ id: 1, sp: 'meo', lv, xp: 0, luc: 10, man: 18 }).luc);
+});
+
+test('pets: a Linh Sủng from before the rolls gets its own, once', () => {
+  const st = fresh(12);
+  st.pets!.list.push({ id: 600, sp: 'ca', lv: 4, xp: 0 }, { id: 601, sp: 'tho', lv: 2, xp: 0, luc: 5, man: 18 });
+  G.rollOldPets(st);
+  const [a, b] = st.pets!.list;
+  assert.ok(a.luc !== undefined && a.man !== undefined);
+  assert.deepEqual([b.luc, b.man], [5, 18], 'a rolled one is never rolled again');
+  const keep = { ...a }; G.rollOldPets(st); assert.deepEqual(st.pets!.list[0], keep);
+});
+
 test('pets: a second egg of a species already owned feeds that one instead of a copy', () => {
   const st = fresh(8);
   G.settle(st, PB.PET.hatchTicks);
   const first = st.pets!.list[0];
   // eggs until one opens into the same species
   for (let k = 0; k < 40 && st.pets!.list.length === 1; k++) {
-    const xp = first.xp, lv = first.lv;
+    const xp = first.xp, lv = first.lv, luc = first.luc!, man = first.man!;
     st.pets!.eggs.push({ id: 10_000 + k, hatch: st.tick + 1 });
     G.settle(st, 1);
-    if (st.pets!.list.length === 1) { assert.ok(first.xp > xp || first.lv > lv || first.lv >= G.levelOf(st.player)); break; }
+    if (st.pets!.list.length === 1) {
+      assert.ok(first.xp > xp || first.lv > lv || first.lv >= G.levelOf(st.player));
+      assert.ok(first.luc! >= luc && first.man! >= man, 'it keeps the better of each roll');
+      break;
+    }
   }
   assert.ok(new Set(st.pets!.list.map((p) => p.sp)).size === st.pets!.list.length, 'never two of one species');
 });

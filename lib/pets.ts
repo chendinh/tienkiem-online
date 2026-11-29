@@ -8,14 +8,17 @@
 //   - it hatches from a Linh Noãn (an egg). Only ONE egg is hatched at a time: while one is in the nest no other is found. Every character gets the first;
 //   - the one that follows gains experience from every won fight, and never climbs above its master's Level ("thú không vượt chủ");
 //   - three forms (Ấu Thể, Thành Thể, Linh Thể), reached at fixed Levels; each form makes its stats stronger;
-//   - no hunger, nothing lost while away, no random numbers on the pet itself (its stats come from its species, Level and form).
-// The egg drop, the species an egg opens into and whether a skill acts all use hash01 of the save's seed (never the journey's random streams),
+//   - its Linh Lực and Linh Mẫn at Level 1 are rolled once when it hatches, within its species' range (2026-11-29). No grades or aptitude to read:
+//     just the two numbers. After that they grow the same way for everyone with Level and form. A second egg of the same species is not kept as a
+//     copy: its spirit goes into the one owned (experience, and that one keeps the better of each roll), so every egg is worth something;
+//   - no hunger, nothing lost while away.
+// The egg drop, the species, the rolls and whether a skill acts all use hash01 of the save's seed (never the journey's random streams),
 // so a save without a Linh Sủng plays exactly as before.
 // A Linh Sủng lives in its master's mind (tâm niệm), not in the world: its picture is an ink wash painting (thủy mặc), the opposite of the realistic Linh Thú,
 // and the painting grows fuller with each form. It is drawn on its own (never from the character or an item) and the character's portrait never shows it.
 // The pictures are a fixed set (species x form, drawn once by `npm run pregen -- --only pets`), so a player never costs a new picture.
 
-export interface Pet { id: number; sp: string; lv: number; xp: number }
+export interface Pet { id: number; sp: string; lv: number; xp: number; luc?: number; man?: number }   // luc, man: its Linh Lực and Linh Mẫn at Level 1, rolled when it hatched (missing: the middle of the range)
 export interface Egg { id: number; hatch: number }   // hatch: the tick it opens on (only the first egg of the list is in the nest)
 export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[] }
 
@@ -24,17 +27,17 @@ export interface PetSpecies {
   id: string; name: string;
   skill: string;           // the name of its support skill
   kind: PetSkill;          // what the skill does after a won fight: heal its master (Linh Lực = % of the maximum Sinh Lực), or add Linh Lực % to the Tu Vi / Linh Thạch of that fight
-  luc: [number, number];   // Linh Lực at Level 1, and what each Level adds (before the form's multiplier)
-  man: [number, number];   // Linh Mẫn (chance in %, see PET.manCap), the same way
+  luc: [number, number, number];   // Linh Lực at Level 1 is rolled from the first to the second number when it hatches; the third is what each Level adds (before the form's multiplier)
+  man: [number, number, number];   // Linh Mẫn (chance in %, see PET.manCap), the same way
   en: string;              // what it looks like, for the painting
   hue: string;             // its colour in the interface
 }
 export const PET_SPECIES: PetSpecies[] = [
-  { id: 'tho', name: 'Ngọc Thố', skill: 'Hồi Xuân', kind: 'heal', luc: [4, 0.2], man: [25, 0.5], hue: '#9fe0d0',
+  { id: 'tho', name: 'Ngọc Thố', skill: 'Hồi Xuân', kind: 'heal', luc: [3, 5, 0.2], man: [18, 32, 0.5], hue: '#9fe0d0',
     en: 'a jade rabbit spirit with soft white fur touched with pale jade green, long ears, a tiny crescent moon on its forehead' },
-  { id: 'meo', name: 'Vân Miêu', skill: 'Ngộ Đạo', kind: 'cult', luc: [15, 0.4], man: [25, 0.5], hue: '#b9c8ff',
+  { id: 'meo', name: 'Vân Miêu', skill: 'Ngộ Đạo', kind: 'cult', luc: [10, 20, 0.4], man: [18, 32, 0.5], hue: '#b9c8ff',
     en: 'a cloud cat spirit with soft silver-blue fur whose tail and paws dissolve into wisps of cloud, calm golden eyes' },
-  { id: 'ca', name: 'Kim Lý', skill: 'Chiêu Tài', kind: 'stones', luc: [15, 0.4], man: [22, 0.5], hue: '#ffcf6e',
+  { id: 'ca', name: 'Kim Lý', skill: 'Chiêu Tài', kind: 'stones', luc: [10, 20, 0.4], man: [15, 29, 0.5], hue: '#ffcf6e',
     en: 'a golden koi carp spirit floating in the air, gold and vermilion scales, long flowing fins like silk ribbons' },
 ];
 export const PET = {
@@ -56,10 +59,18 @@ export const STAGES = [
 export const PSP = (id: string) => PET_SPECIES.find((s) => s.id === id) || PET_SPECIES[0];
 export const stageOf = (lv: number) => (lv >= STAGES[2].from ? 2 : lv >= STAGES[1].from ? 1 : 0);
 export const xpNeed = (lv: number) => PET.xpPerLevel * lv;
-// Its own stats: from its species, Level and form only.
+// The rolls of a new one (r1, r2 in [0, 1)): whole numbers, every value of the range as likely.
+const pick = (r: [number, number, number], x: number) => r[0] + Math.min(r[1] - r[0], Math.floor(x * (r[1] - r[0] + 1)));
+export function rollBase(sp: string, r1: number, r2: number): { luc: number; man: number } {
+  const s = PSP(sp);
+  return { luc: pick(s.luc, r1), man: pick(s.man, r2) };
+}
+const mid = (r: [number, number, number]) => Math.round((r[0] + r[1]) / 2);
+// Its own stats: its rolls, then Level and form.
 export function petStats(p: Pet): { luc: number; man: number } {
   const s = PSP(p.sp), m = STAGES[stageOf(p.lv)].mult;
-  return { luc: Math.round((s.luc[0] + s.luc[1] * (p.lv - 1)) * m), man: Math.min(PET.manCap, Math.round((s.man[0] + s.man[1] * (p.lv - 1)) * m)) };
+  const l0 = p.luc ?? mid(s.luc), m0 = p.man ?? mid(s.man);
+  return { luc: Math.round((l0 + s.luc[2] * (p.lv - 1)) * m), man: Math.min(PET.manCap, Math.round((m0 + s.man[2] * (p.lv - 1)) * m)) };
 }
 // What its skill does, with its numbers, in the player's words.
 export function skillText(p: Pet): string {
