@@ -12,10 +12,15 @@ import { useFx } from './fx/FxProvider';
 import { playSkill, warmFx } from './fx/SkillFx';
 import { parseLog, FX_LABEL } from './Battle';
 import { SP } from '@/lib/game';
+import * as PB from '@/lib/pets';
+import { PetPic } from './Pets';
 
 // A short staged replay of the fight that was just written to the journey: both fighters face each other, whoever acts gathers and lunges,
 // the technique plays its own effect (lib/skillfx.ts, drawn by components/fx/SkillFx.ts), the target flinches and the number rises from whoever was hit.
 // It only reads the log (the result was decided by the server), costs nothing at fx=off, and cannot be skipped.
+// The Linh Sủng that followed (FeedEntry.pet) floats beside the hero as a small round ink painting, a thought rather than a fighter: it never acts
+// during the fight. When its skill acted after the win, it plays once the verdict is up: its name and skill, a ripple in its colour, and what it gave
+// (Sinh Lực rising on the hero's bar, Tu Vi as rising qi, Linh Thạch as gold).
 const SLOW = 1.32;   // the whole replay plays this much slower (32%): less to draw per second, easier to follow
 const MAX_MS = 16000 * SLOW;   // the longest a replay plays (a new fight replaces it at once)
 // Every action gets about the same time slot; a critical hit and the blow that ends the fight get longer, so the rhythm is not flat.
@@ -40,6 +45,10 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
   const acts = useMemo(() => parsed.flatMap((l) => (l.kind === 'act' && l.a.w !== 'u' ? [l.a as Act] : [])), [parsed]);
   const verdict = (parsed.find((l) => l.kind === 'text') as { kind: 'text'; text: string } | undefined)?.text;
   const [i, setI] = useState(-1);
+  const pet = e.pet && PB.PET_SPECIES.some((x) => x.id === e.pet!.sp) ? e.pet : null;
+  const petAct = pet && pet.k && pet.n && verdict === 'Thắng' ? pet : null;   // its skill acted after this win
+  const [petOn, setPetOn] = useState(false);
+  const petRef = useRef<HTMLDivElement>(null);
   const [arenaOpen, setArenaOpen] = useState(false);
   useEffect(() => {
     if (!arenaOpen) return;
@@ -110,9 +119,50 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
       run.onfinish = () => el.remove();
     };
 
+    // The Linh Sủng's turn, after the verdict: it rises and glows, a ripple of its colour spreads, and what it gave floats up.
+    const PET_WORD: Record<PB.PetSkill, string> = { heal: 'Sinh Lực', cult: 'Tu Vi', stones: 'Linh Thạch' };
+    const playPet = () => {
+      const pe = petRef.current, layer = layerRef.current;
+      if (dead || !petAct || !pe || !layer) return;
+      const s = PB.PSP(petAct.sp), k = petAct.k!, n = petAct.n!;
+      setPetOn(true);
+      pe.animate([
+        { transform: 'translateY(0) scale(1)' },
+        { transform: 'translateY(-10px) scale(1.28)', offset: 0.3, easing: 'cubic-bezier(.2,.9,.2,1)' },
+        { transform: 'translateY(-6px) scale(1.18)', offset: 0.75 },
+        { transform: 'translateY(0) scale(1)' },
+      ], { duration: 1500 * SLOW, easing: 'ease-out' });
+      const r = pe.getBoundingClientRect();
+      fx.ring({ x: r.left + r.width / 2, y: r.top + r.height / 2, color: s.hue, size: low ? 80 : 130 });
+      timers.push(setTimeout(() => {
+        if (dead) return;
+        const target = k === 'heal' ? youRef.current : pe, tr = target?.getBoundingClientRect();
+        if (tr && !low) fx.burst({ x: tr.left + tr.width / 2, y: tr.top + tr.height * 0.45, kind: k === 'stones' ? 'gold' : k === 'heal' ? 'petals' : 'qi', color: s.hue, count: 12 });
+        if (k === 'heal') setHp((h) => ({ ...h, you: Math.min(open!.o.pm, h.you + n) }));
+        const lr = layer.getBoundingClientRect(), p = point(target, lr), el = document.createElement('span');
+        el.className = 'stNum pet';
+        el.style.setProperty('--el', s.hue); el.style.left = `${p.x}px`; el.style.top = `${p.y - 14}px`;
+        el.textContent = `+${n.toLocaleString('vi-VN')} ${PET_WORD[k]}`;
+        layer.appendChild(el);
+        const run = el.animate([
+          { opacity: 0, transform: 'translate(-50%, 10px) scale(0.6)' },
+          { opacity: 1, transform: 'translate(-50%, -8px) scale(1.15)', offset: 0.16 },
+          { opacity: 1, transform: 'translate(-50%, -24px) scale(1)', offset: 0.7 },   // a short rise: it stays clear of the skill's name at the top
+          { opacity: 0, transform: 'translate(-50%, -34px) scale(0.95)' },
+        ], { duration: 1700 * SLOW, easing: 'ease-out' });
+        run.onfinish = () => el.remove();
+      }, 380 * SLOW));
+    };
+
     const play = (k: number) => {
       if (dead) return;
-      if (k >= acts.length) { setI(acts.length); timers.push(setTimeout(end, 900 * SLOW)); return; }
+      if (k >= acts.length) {
+        setI(acts.length);
+        // the Linh Sủng waits until the verdict has settled (its animation: 250 ms + 1100 ms), then the verdict steps back for it
+        if (petAct) timers.push(setTimeout(playPet, 1400));
+        timers.push(setTimeout(end, petAct ? 1400 + 2500 * SLOW : 900 * SLOW));
+        return;
+      }
       const a = acts[k], foeActs = a.w === 'm', toFoe = recipientIsFoe(a), dirC: 1 | -1 = foeActs ? -1 : 1, dirT: 1 | -1 = toFoe ? 1 : -1;
       const caster = foeActs ? foeRef.current : youRef.current, target = toFoe ? foeRef.current : youRef.current, layer = layerRef.current;
       const rec = fxOf(a.k, a.f, a.e), color = colorOf(a), slot = slots[k], kk = Math.max(0.6, Math.min(1, slot / (640 * SLOW))) * SLOW;
@@ -162,7 +212,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
   const youPct = Math.max(0, Math.min(100, (hp.you / Math.max(1, open.o.pm)) * 100)), foePct = Math.max(0, Math.min(100, (hp.foe / Math.max(1, open.o.fh)) * 100));
 
   return (
-    <div className={`stage ${wide ? 'wide' : ''}`} ref={stageRef} role="img" aria-label={`Giao chiến với ${open.o.f}: ${verdict || ''}`}>
+    <div className={`stage ${wide ? 'wide' : ''} ${petOn ? 'petTime' : ''}`} ref={stageRef} role="img" aria-label={`Giao chiến với ${open.o.f}: ${verdict || ''}`}>
       <div className="stSky" style={arena ? { backgroundImage: `linear-gradient(180deg, rgb(4 10 16 / 0.02), rgb(4 10 16 / 0.5)), url(${C.arenaArt(arena.id)})` } : undefined} /><div className="stGround" />
       {arena && <button type="button" className="stArena" aria-haspopup="dialog" aria-label={`Chiến trường ${arena.name}: xem chi tiết`} onClick={() => setArenaOpen(true)}><b>{arena.name}</b><span className="up">{arena.boost.map((el) => <ElIcon key={el} el={el} size={12} />)}</span><span className="down">{arena.weaken.map((el) => <ElIcon key={el} el={el} size={12} />)}</span></button>}
       {arena && arenaOpen && createPortal(<ArenaPopup arena={arena} close={() => setArenaOpen(false)} />, document.body)}
@@ -174,6 +224,11 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
           {pal ? <Img src={C.monsterArt(pal.sp!, !!pal.mu, !wide)} fb={<ElIcon el={palEl!} size={40} />} /> : hero ? <Img src={wide ? hero : `${hero}?s=face`} fb={<ElIcon el={heroEl} size={40} />} /> : <span className="stSeal"><ElIcon el={heroEl} size={40} /></span>}
         </div>
         <small>{pal ? pal.n : 'Ngươi'}</small>
+        {pet && (
+          <div ref={petRef} className={`stPet ${petOn ? 'on' : ''}`} style={{ '--pc': PB.PSP(pet.sp).hue } as CSSProperties} title={PB.PSP(pet.sp).name}>
+            <PetPic sp={pet.sp} stage={pet.st} />
+          </div>
+        )}
       </div>
 
       <div className="stSide foe">
@@ -189,6 +244,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
       <div ref={layerRef} className="stFxLayer" aria-hidden="true" />
       {/* a technique whose pictures are not ready keeps the plain flying icon */}
       {cur && !cur.f && !beat.current.own && <span key={`p${i}`} className={`stProj ${foeActs ? 'l' : 'r'}`} style={{ '--el': col, animationDuration: `${beat.current.slot * 0.5}ms` } as CSSProperties}>{cur.e ? <ElIcon el={cur.e} size={22} /> : <Icon name="atk" size={22} />}</span>}
+      {petOn && petAct && <div className="stSkill pet" style={{ '--el': PB.PSP(petAct.sp).hue } as CSSProperties}><Icon name="paw" size={14} /><span>{PB.PSP(petAct.sp).name} · «{PB.PSP(petAct.sp).skill}»</span></div>}
       {over && <div className={`stVerdict ${won ? 'win' : lost ? 'lose' : ''}`}>{won ? 'Đại thắng' : lost ? 'Thua trận' : 'Hòa'}</div>}
     </div>
   );

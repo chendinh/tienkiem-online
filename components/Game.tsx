@@ -7,6 +7,7 @@ import * as C from '@/lib/content';
 import * as D from '@/lib/daily';
 import * as A from '@/lib/arts';
 import { type FeedEntry, pstats, levelOf, threshold, outfitTier, auraElement, atBottleneck, SP } from '@/lib/game';
+import * as PB from '@/lib/pets';
 import type { GS } from '@/lib/client/types';
 import { authMe, authPost, gameGet, gameAct, watchNet, type AuthUser } from '@/lib/client/api';
 import { errText } from '@/lib/strings';
@@ -48,6 +49,12 @@ import { useTilt } from './fx/useTilt';
 import { MusicOrb } from './audio/MusicOrb';
 import { Credits } from './Credits';
 
+// A chip of a fight row: the one its Linh Sủng's skill wrote is drawn in that Linh Sủng's colour.
+const FeedChip = ({ e, c }: { e: FeedEntry; c: string }) => {
+  const s = e.pet?.k ? PB.PSP(e.pet.sp) : null;
+  return s && c.startsWith(s.name) ? <span className="chip petChip" style={{ '--pc': s.hue } as CSSProperties}>{c}</span> : <span className="chip gold">{c}</span>;
+};
+
 // One request per Online_Poll_Interval while the page is in view (requirement 4). The server settles every tick that passed, so a slower rhythm loses nothing:
 // the rows of the journey come in bigger batches, and the page lets them out one by one over the interval (see `shownTop`) so the journey still moves all the time.
 const POLL_MS = BALANCE.onlinePollSec * 1000;
@@ -75,7 +82,7 @@ function FeedRowInner({ e }: { e: FeedEntry }) {
           <div className="chips">
             <ElChip el={sp.el[0]} />
             <span className="chip">{C.PERS[b.pers].n}</span>
-            {e.chips?.map((c, i) => <span key={i} className="chip gold">{c}</span>)}
+            {e.chips?.map((c, i) => <FeedChip key={i} e={e} c={c} />)}
           </div>
           <SizeMeter b={b} />
         </div>
@@ -91,7 +98,7 @@ function FeedRowInner({ e }: { e: FeedEntry }) {
       <div className="fbody">
         <div>{e.text}</div>
         {e.item && <ItemCard it={e.item} compact />}
-        {e.chips && e.chips.length > 0 && <div className="chips">{e.chips.map((c, i) => <span key={i} className="chip gold">{c}</span>)}</div>}
+        {e.chips && e.chips.length > 0 && <div className="chips">{e.chips.map((c, i) => <FeedChip key={i} e={e} c={c} />)}</div>}
       </div>
     </div>
   );

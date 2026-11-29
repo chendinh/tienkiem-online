@@ -69,12 +69,29 @@ test('pets: each skill acts after won fights, about as often as its Linh Mẫn s
     const rep = { stonesBy: { pet: stones } };
     const wins = [...seen.values()];
     const acted = wins.filter((f) => (f.chips || []).some((c) => said[sp.id].test(c)));
+    // every row of a fight records the Linh Sủng that was there; the ones where its skill acted say what it did (for the battle replay)
+    for (const f of wins) {
+      assert.equal(f.pet?.sp, sp.id);
+      const did = acted.includes(f);
+      assert.equal(!!f.pet?.k, did);
+      if (did) { assert.equal(f.pet!.k, sp.kind); assert.ok(f.pet!.n! > 0); assert.ok(f.chips!.some((c) => c.includes(f.pet!.n!.toLocaleString('vi-VN')))); }
+    }
     if (sp.kind === 'stones') assert.ok((rep.stonesBy.pet || 0) > 0, 'Chiêu Tài shows in the Linh Thạch report');
     assert.ok(wins.length > 50, `enough fights to judge (${wins.length})`);
     const rate = acted.length / wins.length, man = PB.petStats(st.pets!.list[0]).man / 100;
     if (sp.kind === 'heal') { assert.ok(acted.length > 0 && rate <= man + 0.1, `${sp.id}: acted ${rate.toFixed(2)}`); continue; }   // it heals only when the master is hurt
     assert.ok(Math.abs(rate - man) < 0.15, `${sp.id}: acted ${rate.toFixed(2)}, Linh Mẫn ${man}`);
   }
+});
+
+test('pets: a fight without a Linh Sủng that follows records none', () => {
+  const st = fresh(21);
+  st.starter = { done: ['tame'] }; Object.assign(st.set, { autoFight: true, autoBreak: true }); st.inv.trib = 10;
+  st.pets!.eggs = []; st.pets!.on = null;
+  G.settle(st, 400);
+  const fights = st.feed.filter((f) => f.kind === 'monster' || f.kind === 'npc');
+  assert.ok(fights.length > 0);
+  assert.ok(fights.every((f) => !('pet' in f)));
 });
 
 test('pets: one egg at a time; none is found while one is in the nest', () => {

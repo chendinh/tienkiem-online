@@ -26,7 +26,7 @@ export interface AffixRoll { id: string; label: string; stat: string; value: num
 export interface Item { id: number; base: string; slot: string; name: string; tier: number; level: number; el: string; impl: { stat: string; value: number }; affixes: AffixRoll[]; tien?: string; power: number; locked?: boolean; art?: number; rel?: string }
 export interface Beast { id: number; sp: string; name: string; level: number; size: number; cm: number; cls: number; mut: boolean; pers: number; apt: number[]; skills: string[]; stats: number[]; power: number; elite?: boolean }
 export interface BestEntry { seen: number; tamed: number; maxCm: number; minCm: number; mutSeen: number; mutTamed: number }
-export interface FeedEntry { id: number; tick: number; kind: string; text: string; beast?: Beast; item?: Item; outcome?: string; chips?: string[]; log?: string[]; logCut?: true /* only in an answer to a poll (lib/feedlogs.ts), never in a save */ }
+export interface FeedEntry { id: number; tick: number; kind: string; text: string; beast?: Beast; item?: Item; outcome?: string; chips?: string[]; log?: string[]; pet?: PB.PetSeen; logCut?: true /* only in an answer to a poll (lib/feedlogs.ts), never in a save */ }
 export interface Highlight { prio: number; kind: string; text: string; item?: Item; beast?: Beast; log?: string[]; book?: { name: string; method?: boolean } }
 export interface Report {
   id: string; at: number; seen: boolean; ticks: number; elapsedSec: number; mode: string; zone: string; recoveryTicks: number;
@@ -1563,7 +1563,7 @@ function dropOnce(st: GameState, zone: C.Zone, srcLevel: number, luckBonus: numb
 }
 const rollDrops = (st: GameState, zone: C.Zone, srcLevel: number, n: number, luckBonus: number, rep: Report | undefined, from: string, chips: string[]) => { for (let k = 0; k < n; k++) dropOnce(st, zone, srcLevel, luckBonus, rep, from, chips); };
 
-function victory(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, level: number, rep: Report | undefined, chips: string[], mult = 1, book?: { el?: string; cls?: string; boost: number }) {
+function victory(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, level: number, rep: Report | undefined, chips: string[], mult = 1, book?: { el?: string; cls?: string; boost: number }): PB.PetSeen | undefined {
   st.kills++; if (rep) rep.wins++;
   const v = earn(st, Math.round(B.victoryRewardPerLevel * level * mult), 'victory', rep); chips.push(`+${v} Linh Thạch`);
   // what the fight taught: a few ticks of Tu Vi, more from a higher foe (a high Level asks far more Tu Vi to climb, so the reward grows with it)
@@ -1572,7 +1572,7 @@ function victory(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, level: nu
   if (cp > 0) { st.player.cp += cp; if (rep) rep.cp += cp; chips.push(`+${cp.toLocaleString('vi-VN')} Tu Vi`); advance(st, rep); }
   rollDrops(st, zone, level, B.dropRollCount + (mult > 1 ? 1 : 0), (ph && ph.luck) || 0, rep, '', chips);
   if (book) { rollBook(st, book, level, rep, chips); rollMethod(st, level, rep, chips); }
-  petAfterWin(st, rep, chips, v, cp);
+  return petAfterWin(st, rep, chips, v, cp);
 }
 function runMonster(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, rep?: Report) {
   const S = pstats(st), L = levelOf(st.player);
@@ -1580,11 +1580,11 @@ function runMonster(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, rep?: 
   if (rep) { rep.encounters++; rep.enc.monster++; if (m.mut) rep.highlights.push({ prio: 90, kind: 'mutation', text: `Gặp ${m.name} Dị Biến!`, beast: m }); }
   const r = fightCore(st, S, { name: m.name, stats: m.stats, el: sp.el, skills: m.skills, level: m.level }, bestParty(st), 1, arenaFor(zone.id, st.tick));
   const chips: string[] = [];
-  let tn: TameNote | null = null;
-  if (r.outcome === 'win') { victory(st, zone, ph, m.level, rep, chips, m.elite ? B.eliteRewardMult : 1, { el: sp.el[0], boost: m.elite || m.mut ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'win', el: sp.el, elite: !!m.elite }, rep); tn = tryTame(st, m, sp, chips, rep, r.log); }
+  let tn: TameNote | null = null, pet = petSeen(st);
+  if (r.outcome === 'win') { pet = victory(st, zone, ph, m.level, rep, chips, m.elite ? B.eliteRewardMult : 1, { el: sp.el[0], boost: m.elite || m.mut ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'win', el: sp.el, elite: !!m.elite }, rep); tn = tryTame(st, m, sp, chips, rep, r.log); }
   else if (r.outcome === 'lose') { defeated(st); if (rep) rep.losses++; } else if (rep) rep.draws++;
   feedTame(st, tn);   // the taming result is its own row, just under the fight it came from
-  feed(st, { kind: 'monster', text: '', beast: m, outcome: r.outcome, chips, log: r.log });   // always the LAST row of its fight: the client reveals the rows of a fight up to this id
+  feed(st, { kind: 'monster', text: '', beast: m, outcome: r.outcome, chips, log: r.log, ...(pet ? { pet } : {}) });   // always the LAST row of its fight: the client reveals the rows of a fight up to this id
 }
 // Defeat: Recovery_State and Thương Thế (lower atk, def and spd for a while).
 function defeated(st: GameState) { st.recovery = true; st.player.injury = B.injuryTicks; }
@@ -1605,14 +1605,15 @@ function fightNpc(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, npc: Npc
   if (rep) { rep.encounters++; rep.enc.npc++; }
   const r = fightCore(st, S, { name: npc.name, stats: npc.stats, el: npc.el, level: npc.level, skills: A.npcSkills(npc.name, npc.el) }, bestParty(st), 1, arenaFor(zone.id, st.tick));
   const chips: string[] = [];
-  if (r.outcome === 'win') { victory(st, zone, ph, npc.level, rep, chips, B.npcRewardMult * (npc.elite ? 1.3 : 1), { cls: A.npcClass(npc.name), boost: npc.elite ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'npc' }, rep); }
+  let pet = petSeen(st);
+  if (r.outcome === 'win') { pet = victory(st, zone, ph, npc.level, rep, chips, B.npcRewardMult * (npc.elite ? 1.3 : 1), { cls: A.npcClass(npc.name), boost: npc.elite ? B.bookEliteMult : 1 }); taskHit(st, { kind: 'npc' }, rep); }
   else if (r.outcome === 'lose') {
     defeated(st); if (rep) rep.losses++;
     const lost = Math.min(st.stones, Math.floor(st.stones * B.robPctOnNpcDefeat));
     if (lost > 0) { spend(st, lost, 'robbed'); if (rep) rep.robbed += lost; chips.push(`Bị cướp ${lost} Linh Thạch`); }
   } else if (rep) rep.draws++;
   const res = r.outcome === 'win' ? 'Thắng' : r.outcome === 'lose' ? 'Bại' : 'Hòa';
-  feed(st, { kind: 'npc', text: `${npc.elite ? 'Tinh Anh ' : ''}${npc.name} (Lv${npc.level}, ${npc.el.join('/')}) ${pick(st.streams, 'gen', C.NPC_LINES)}. ${res}.`, outcome: r.outcome, chips, log: r.log });
+  feed(st, { kind: 'npc', text: `${npc.elite ? 'Tinh Anh ' : ''}${npc.name} (Lv${npc.level}, ${npc.el.join('/')}) ${pick(st.streams, 'gen', C.NPC_LINES)}. ${res}.`, outcome: r.outcome, chips, log: r.log, ...(pet ? { pet } : {}) });
 }
 function runNpc(st: GameState, zone: C.Zone, ph: C.Phenomenon | null, rep?: Report) {
   const npc = makeNpc(st, zone);
@@ -1736,23 +1737,27 @@ export function giftEgg(st: GameState) {
 }
 // After a won fight: the support skill of the one that follows (it never adds to the master's stats), its experience, and now and then a new egg
 // while the nest is empty. Whether the skill acts and whether an egg is found come from the seed and the number of wins, not from the journey's streams.
-function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], stones: number, cp: number) {
+function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], stones: number, cp: number): PB.PetSeen | undefined {
   const box = st.pets;
-  if (!box) return;
+  if (!box) return undefined;
   const p = PB.following(box);
-  if (p) {
+  const seen: PB.PetSeen | undefined = p ? { sp: p.sp, st: PB.stageOf(p.lv) } : undefined;
+  if (p && seen) {
     const s = PB.PSP(p.sp), { luc, man } = PB.petStats(p);
     if (hash01(`${st.seed}|petskill|${st.kills}`) * 100 < man) {
+      let n = 0;
       if (s.kind === 'heal') {
-        const max = pstats(st).maxHp, n = Math.min(max - st.player.hp, Math.round(max * luc / 100));
+        const max = pstats(st).maxHp;
+        n = Math.min(max - st.player.hp, Math.round(max * luc / 100));
         if (n > 0) { st.player.hp += n; chips.push(`${s.name} hồi ${n.toLocaleString('vi-VN')} Sinh Lực`); }
       } else if (s.kind === 'cult') {
-        const n = Math.round(cp * luc / 100);
+        n = Math.round(cp * luc / 100);
         if (n > 0) { st.player.cp += n; if (rep) rep.cp += n; chips.push(`${s.name} ngộ đạo +${n.toLocaleString('vi-VN')} Tu Vi`); advance(st, rep); }
       } else {
-        const n = earn(st, Math.round(stones * luc / 100), 'pet', rep);
+        n = earn(st, Math.round(stones * luc / 100), 'pet', rep);
         if (n > 0) chips.push(`${s.name} chiêu tài +${n.toLocaleString('vi-VN')} Linh Thạch`);
       }
+      if (n > 0) { seen.k = s.kind; seen.n = n; }
     }
     const g = PB.gainXp(box, PB.PET.xpPerWin, levelOf(st.player));
     if (g.stage) {
@@ -1766,6 +1771,12 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
     chips.push('Nhặt được Linh Noãn');
     if (rep) rep.highlights.push({ prio: 60, kind: 'pet', text: 'Nhặt được một Linh Noãn. Ấp xong sẽ nở ra Linh Sủng.' });
   }
+  return seen;
+}
+// The Linh Sủng that follows, for a fight row that was not won (it was there, its skill did not act).
+function petSeen(st: GameState): PB.PetSeen | undefined {
+  const p = PB.following(st.pets);
+  return p ? { sp: p.sp, st: PB.stageOf(p.lv) } : undefined;
 }
 // The Level 1 Linh Lực and Linh Mẫn of what an egg opens into: from the seed and the egg's id, like the species.
 const petRoll = (st: GameState, sp: string, egg: number) => PB.rollBase(sp, hash01(`${st.seed}|petroll|${egg}|luc`), hash01(`${st.seed}|petroll|${egg}|man`));

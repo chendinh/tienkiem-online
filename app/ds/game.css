@@ -136,6 +136,21 @@
   @keyframes st-verdict { from { opacity: 0; filter: blur(14px); letter-spacing: 0.95em; transform: scale(1.14); } to { opacity: 1; filter: blur(0); letter-spacing: 0.4em; transform: none; } }
   .stVerdict.win { color: var(--gold-200, #f4dba0); text-shadow: 0 0 22px var(--gold-400); }
   .stVerdict.lose { color: var(--cinnabar-300); }
+  /* the Linh Sủng that follows: a small round ink painting floating by the hero's shoulder (a thought, not a fighter). components/BattleStage.tsx */
+  .stPet { --pc: var(--gold-300); position: absolute; z-index: 2; left: calc(50% + 22px); bottom: 50px; width: 38px; height: 38px; border-radius: 50%; pointer-events: none; animation: st-pet-bob 3.8s ease-in-out infinite; }
+  .stPet .petPic { width: 100%; height: 100%; border-radius: 50%; border: 1.5px solid rgb(58 47 34 / 0.85); box-shadow: 0 0 0 2px rgb(239 229 207 / 0.35), 0 0 12px rgb(239 229 207 / 0.3), 0 3px 8px rgb(0 0 0 / 0.5); transition: box-shadow 400ms; }
+  .stPet.on .petPic { box-shadow: 0 0 0 2px var(--pc), 0 0 22px var(--pc), 0 0 40px color-mix(in srgb, var(--pc) 50%, transparent); }
+  .stPet .petPic.none svg { width: 60%; height: 60%; }
+  /* the chip its skill wrote in the journey: its own colour, on a touch of paper */
+  .chip.petChip { --pc: var(--gold-300); color: color-mix(in srgb, var(--pc) 65%, #fff); border-color: color-mix(in srgb, var(--pc) 55%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 18%, transparent), rgb(239 229 207 / 0.06)); }
+  @keyframes st-pet-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+  /* while it acts, the hero's side and its numbers rise above the dimmed verdict */
+  .stage.petTime .stSide.you, .stage.petTime .stFxLayer { z-index: 5; }
+  .stage.petTime .stVerdict { animation: none; opacity: 0.22; transition: opacity 500ms var(--ease-out); }
+  .stSkill.pet { z-index: 6; background: rgb(18 16 12 / 0.86); }
+  .stNum.pet { z-index: 6; font-size: var(--fs-md); color: color-mix(in srgb, var(--el) 55%, #fff); }
+  @media (prefers-reduced-motion: reduce) { .stPet { animation: none; } }
+  @media (min-width: 721px) { .stage.wide .stPet { left: auto; right: -16px; bottom: auto; top: 34px; width: 58px; height: 58px; } }
   @media (max-width: 640px) { .stage { aspect-ratio: 16 / 9; min-height: 184px; padding: 0 var(--sp-3) 8px; } .stFig { width: 72px; height: 72px; } .stProj { bottom: 62px; } }
   /* the button that opens the chronicle of a fight: a gold-edged bar across the whole row, with the short result on the right and an arrow */
   .flog { flex: 0 0 100%; width: 100%; min-width: 0; }

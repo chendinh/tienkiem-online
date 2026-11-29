@@ -23,6 +23,9 @@ export interface Egg { id: number; hatch: number }   // hatch: the tick it opens
 export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[] }
 
 export type PetSkill = 'heal' | 'cult' | 'stones';
+// What a fight row records of the Linh Sủng that followed: which one, its form, and, when its skill acted after the win, what it did (n: Sinh Lực, Tu Vi or Linh Thạch).
+// The battle replay (components/BattleStage.tsx) shows it beside the hero and plays the skill at the end.
+export interface PetSeen { sp: string; st: number; k?: PetSkill; n?: number }
 export interface PetSpecies {
   id: string; name: string;
   skill: string;           // the name of its support skill
