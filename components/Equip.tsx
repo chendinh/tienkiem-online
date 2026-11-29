@@ -95,7 +95,8 @@ export function useEquip(stRef: MutableRefObject<GS | null>, act: Act, re: () =>
   // Linh Sủng: which one follows. Instant, like wearing an item; the popup stays open so the player sees the change.
   const petOn = useCallback((id: number) => { go('petOn', { id }, true); }, [go]);
   const petOff = useCallback(() => { go('petOff', {}, true); }, [go]);
-  return { held, setHeld, hot, setHot, dragging, dragStart, dragEnd, msg, say, equipItem, takeOff, moveToBag, lock, frame, dissolve, dissolveMany, cleanBusy, sel, open, close, petSel, setPetSel, bagTab, setBagTab, petOn, petOff };
+  const petMet = useCallback((id: number) => { go('petMet', { id }, true); }, [go]);   // its hatching scene was watched
+  return { held, setHeld, hot, setHot, dragging, dragStart, dragEnd, msg, say, equipItem, takeOff, moveToBag, lock, frame, dissolve, dissolveMany, cleanBusy, sel, open, close, petSel, setPetSel, bagTab, setBagTab, petOn, petOff, petMet };
 }
 
 const keyAct = (fn: () => void) => (e: RKey) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };

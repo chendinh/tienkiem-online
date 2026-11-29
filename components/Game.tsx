@@ -29,7 +29,7 @@ import lore from '@/content/lore.json';
 import { Img, GenImg, ItemCard, BeastArt, LookTag, SizeMeter, Bar, ElChip, GenCtx, ZoomProvider, useZoom, fmt } from './ui';
 import { ArtsPanel } from './Arts';
 import { EquipPanel, ItemPopup, useEquip, type Eqx } from './Equip';
-import { PetPopup } from './Pets';
+import { PetPopup, PetAlbum, PetHatch } from './Pets';
 import { Logo, Lockup } from './Logo';
 import { ElIcon } from './Icons';
 import { BattleLog, battleSummary } from './Battle';
@@ -402,7 +402,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [breakOpen, setBreakOpen] = useState(false), [zoneOpen, setZoneOpen] = useState(false);
   const [note, setNote] = useState<{ t: string; ok: boolean } | null>(null);
   const zoomRef = useRef<((z: any) => void) | null>(null);
-  const [dexTab, setDexTab] = useState<'thu' | 'di' | 'khi'>('thu');
+  const [dexTab, setDexTab] = useState<'thu' | 'di' | 'khi' | 'sung'>('thu');
   const bioBusy = useRef(false), bioFails = useRef(0), chBusy = useRef(false), chFail = useRef<Record<number, number>>({});
   const say = useCallback((t: string, ok = true) => { setNote({ t, ok }); setTimeout(() => setNote((n) => (n && n.t === t ? null : n)), 6000); }, []);
 
@@ -954,13 +954,15 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
 
       <ItemPopup st={st} eqx={eqx} />
       <PetPopup st={st} eqx={eqx} />
+      {!rep && !stage && p.prologueSeen && !modal && !eqx.sel && eqx.petSel === null && <PetHatch st={st} eqx={eqx} />}
       {zoneOpen && <ZoneModal st={st} act={act} onClose={() => setZoneOpen(false)} />}
       {breakOpen && bott && <BreakModal st={st} onBreak={doBreak} onClose={() => setBreakOpen(false)} onLater={st.decision?.kind === 'break' ? () => { setBreakOpen(false); act('decide', { id: st.decision!.id, choice: 'later' }); } : undefined} />}
       {st.decision && !rep && !stage && p.prologueSeen && <DecisionBar st={st} act={act} onOpenBreak={() => setBreakOpen(true)} />}
       {modal === 'arts' && <Window title="Thần Thông" icon="bolt" sub="Môn pháp theo pháp khí đang cầm, chiêu đã học, Bí Công và Công Pháp" wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}
       {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú ngươi đã thu phục`} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} /></Window>}
-      {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : 'Album Pháp Khí'} wide onClose={() => setModal(null)}>
-        <div className="dexTabs"><Seg<'thu' | 'di' | 'khi'> label="Sưu Tập" value={dexTab} onChange={setDexTab} options={[{ v: 'thu', label: 'Linh Thú' }, { v: 'di', label: 'Dị Biến' }, { v: 'khi', label: 'Pháp Khí' }]} /></div>
+      {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : dexTab === 'sung' ? 'Tâm Họa Lục: những Linh Sủng đã nhập tâm ngươi' : 'Album Pháp Khí'} wide onClose={() => setModal(null)}>
+        <div className="dexTabs"><Seg<'thu' | 'di' | 'khi' | 'sung'> label="Sưu Tập" value={dexTab} onChange={setDexTab} options={[{ v: 'thu', label: 'Linh Thú' }, { v: 'sung', label: 'Linh Sủng' }, { v: 'di', label: 'Dị Biến' }, { v: 'khi', label: 'Pháp Khí' }]} /></div>
+        {dexTab === 'sung' && <PetAlbum st={st} />}
         {dexTab === 'di' && <MutAlbum st={st} />}
         {dexTab === 'khi' && <ItemAlbum st={st} />}
         {dexTab === 'thu' && <>

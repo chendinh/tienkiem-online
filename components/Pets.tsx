@@ -2,7 +2,7 @@
 // Linh Sủng (lib/pets.ts) on the equipment screen: the slot that was the "Cơ duyên" placeholder, the "Linh Sủng" tab of the bag (next to "Vật phẩm"),
 // and the popup of one Linh Sủng. Choosing or resting one is an instant action (lib/intents.ts): it changes at once and nothing is said when it works.
 // A Linh Sủng is an ink wash painting (it lives in its master's mind): paper behind every picture. Like the bag, it has nothing to do with Công việc.
-import { useState, type CSSProperties, type KeyboardEvent as RKey } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent as RKey } from 'react';
 import * as PB from '@/lib/pets';
 import { levelOf } from '@/lib/game';
 import type { GS } from '@/lib/client/types';
@@ -72,7 +72,8 @@ export function PetTab({ st, eqx }: { st: GS; eqx: Eqx }) {
           <small>{egg ? `Còn ${hatchLeft(st, egg)}. Mỗi lần chỉ ấp được một quả.` : 'Thắng trận có lúc nhặt được Linh Noãn. Mỗi lần chỉ ấp được một quả.'}</small>
         </div>
       </div>
-      {list.length === 0 ? <div className="hint">Chưa có Linh Sủng nào. Linh Noãn nở ra sẽ tự đi theo ngươi.</div> : (
+      <PetLore />
+      {list.length === 0 ? <div className="hint">Chưa có Linh Sủng nào. Linh Noãn nở ra sẽ nhập vào tâm ngươi và tự theo ngươi ra trận.</div> : (
         <div className="petCards">
           {list.map((p) => {
             const s = PB.PSP(p.sp), on = p.id === box.on;
@@ -110,6 +111,7 @@ export function PetPopup({ st, eqx }: { st: GS; eqx: Eqx }) {
         <div className="zoomPic petZoom"><PetPic sp={p.sp} stage={stage} /></div>
         <div className="zoomInfo">
           <h2 style={{ color: s.hue }}>{s.name}</h2>
+          <p className="petLoreLine">Nhập tâm như {s.enter}. {s.lore}</p>
           <div className="chips">
             <span className="chip" style={{ color: s.hue, borderColor: s.hue + '88' }}>{PB.STAGES[stage].name}</span>
             <span className="chip">Lv{p.lv}</span>
@@ -129,6 +131,84 @@ export function PetPopup({ st, eqx }: { st: GS; eqx: Eqx }) {
           {on ? <button className="btn" onClick={() => eqx.petOff()}>Cho nghỉ</button> : <button className="btn hot" onClick={() => eqx.petOn(p.id)}>Cho đi theo</button>}
           <button className="btn ghost" onClick={close}>Đóng</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// The story in a few lines, folded under one sentence (the bag's Linh Sủng tab), or open (the Sưu Tập).
+export function PetLore({ open }: { open?: boolean }) {
+  const body = PB.PET_STORY.text.map((t, i) => <p key={i}>{t}</p>);
+  if (open) return <div className="petLore open"><h3>{PB.PET_STORY.title}</h3>{body}</div>;
+  return (
+    <details className="petLore">
+      <summary><span>{PB.PET_STORY.short}</span><em>Đọc {PB.PET_STORY.title}</em></summary>
+      {body}
+    </details>
+  );
+}
+
+// The "Linh Sủng" tab of the Sưu Tập: the story, then one page per species. One already in the heart shows its painting at its form and its legend;
+// one not met yet is blank paper with an empty circle (the heart it has not entered).
+export function PetAlbum({ st }: { st: GS }) {
+  const box = st.pets || PB.newBox();
+  return (
+    <div className="petAlbum">
+      <PetLore open />
+      <h3 className="petAlbumHead">Tâm Họa Lục <small>đã gặp {PB.PET_SPECIES.filter((s) => box.list.some((p) => p.sp === s.id)).length}/{PB.PET_SPECIES.length}</small></h3>
+      <div className="petPages">
+        {PB.PET_SPECIES.map((s) => {
+          const p = box.list.find((x) => x.sp === s.id), stage = p ? PB.stageOf(p.lv) : 0;
+          return (
+            <div key={s.id} className={`petPage ${p ? '' : 'unmet'}`} style={{ '--pc': s.hue } as CSSProperties}>
+              {p ? <PetPic sp={s.id} stage={stage} /> : <span className="petPic blank"><i className="enso" /></span>}
+              <div className="petPageText">
+                <b>{s.name}</b>
+                <small>{p ? `${PB.STAGES[stage].name} · Lv${p.lv} · ${s.skill}` : 'Chưa gặp'}</small>
+                <p><i>Nhập tâm như {s.enter}.</i> {s.lore}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="hint">Linh Noãn nhặt được khi thắng trận. Nở ra loài đã có thì linh khí hòa vào con ấy.</p>
+    </div>
+  );
+}
+
+// The hatching scene of a new Linh Sủng, once (PetBox.news, kept by the server so it plays on one device only):
+// the egg shakes and cracks, what was inside (a light, a breath of qi, a scent) rises into an ink circle, the heart, and the painting blooms there.
+// A tap skips to the end. With reduced motion it opens at the end.
+const BEATS = [0, 900, 1800, 3100, 4500];
+export function PetHatch({ st, eqx }: { st: GS; eqx: Eqx }) {
+  const box = st.pets, id = box?.news?.[0] ?? null, p = id !== null && box ? box.list.find((x) => x.id === id) || null : null;
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    if (id === null) return;
+    if (!p) { eqx.petMet(id); return; }   // gone since (should not happen): nothing to show
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setBeat(still ? 4 : 0);
+    if (still) return;
+    const t = BEATS.slice(1).map((ms, i) => window.setTimeout(() => setBeat(i + 1), ms));
+    return () => t.forEach((x) => window.clearTimeout(x));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  if (id === null || !p) return null;
+  const s = PB.PSP(p.sp), lines = PB.hatchLines(p.sp);
+  const done = () => eqx.petMet(id);
+  return (
+    <div className="modal petHatch" role="dialog" aria-modal="true" aria-label={`Linh Noãn nở: ${s.name}`} onClick={() => (beat < 4 ? setBeat(4) : undefined)}>
+      <div className={`phPaper b${beat}`} style={{ '--pc': s.hue } as CSSProperties}>
+        <div className="phScene">
+          <span className="phEnso" />
+          <span className="phPaint"><PetPic sp={p.sp} stage={0} /></span>
+          <span className={`phWisp ${s.how}`}><i /><i /><i /></span>
+          <span className="phEgg"><PetPic egg size={76} /><svg className="phCrack" viewBox="0 0 24 44" aria-hidden="true"><path d="M13 0 L8 11 L15 19 L9 29 L14 36 L11 44" pathLength={1} /></svg></span>
+        </div>
+        <div className="phText" aria-live="polite">
+          {lines.slice(0, Math.min(lines.length, beat + 1)).map((l, i) => <p key={i} className={i === 3 ? 'last' : ''}>{l}</p>)}
+        </div>
+        {beat >= 4 && <button type="button" className="btn hot phDone" onClick={(e) => { e.stopPropagation(); done(); }}>Lưu bức tranh</button>}
       </div>
     </div>
   );

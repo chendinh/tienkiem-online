@@ -1776,7 +1776,7 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
   if (box.eggs.length < PB.PET.eggMax && hash01(`${st.seed}|petegg|${st.kills}`) < PB.PET.eggDropP) {   // one egg at a time
     box.eggs.push({ id: ++st.uid, hatch: st.tick + PB.PET.hatchTicks });
     chips.push('Nhặt được Linh Noãn');
-    if (rep) rep.highlights.push({ prio: 60, kind: 'pet', text: 'Nhặt được một Linh Noãn. Ấp xong sẽ nở ra Linh Sủng.' });
+    if (rep) rep.highlights.push({ prio: 60, kind: 'pet', text: 'Nhặt được một Linh Noãn, cầm lên thấy ấm như hơi thở. Ấp xong nó sẽ nhập vào tâm ngươi.' });
   }
   return seen;
 }
@@ -1802,7 +1802,7 @@ function hatchEggs(st: GameState, rep?: Report) {
   while (box && box.eggs.length && box.eggs[0].hatch <= st.tick) {
     const e = box.eggs.shift()!;
     if (box.eggs.length) box.eggs[0].hatch = Math.max(box.eggs[0].hatch, st.tick + PB.PET.hatchTicks);
-    const sp = PB.hatchSpecies(hash01(`${st.seed}|pethatch|${e.id}`)), name = PB.PSP(sp).name;
+    const sp = PB.hatchSpecies(hash01(`${st.seed}|pethatch|${e.id}`));
     const roll = petRoll(st, sp, e.id);
     const same = box.list.find((p) => p.sp === sp);
     let t: string;
@@ -1819,16 +1819,25 @@ function hatchEggs(st: GameState, rep?: Report) {
         if (b.luc > a.luc) better.push(`Linh Lực ${a.luc} → ${b.luc}`);
         if (b.man > a.man) better.push(`Linh Mẫn ${a.man}% → ${b.man}%`);
       }
-      t = `Linh Noãn nở ra một ${name} nữa. Nó hòa linh khí vào ${PB.PSP(into.sp).name} của ngươi${better.length ? ` (${better.join(', ')})` : ''}.`;
+      t = PB.hatchSayAgain(sp, PB.PSP(into.sp).name, better.join(', '));
     } else {
       const p: PB.Pet = { id: ++st.uid, sp, lv: 1, xp: 0, ...roll };
       box.list.push(p);
       if (box.on === null) box.on = p.id;   // the first one follows at once
-      t = `Linh Noãn đã nở! ${name} ${box.on === p.id ? 'đi theo ngươi' : 'về Sủng Các'}.`;
+      box.news = [...(box.news || []), p.id].slice(-3);   // the player watches it come in (the hatching scene)
+      t = PB.hatchSay(sp, box.on === p.id);
     }
     feed(st, { kind: 'event', text: t });
     if (rep) rep.highlights.push({ prio: 80, kind: 'pet', text: t });
   }
+}
+// The hatching scene of a new Linh Sủng has been watched (or skipped): it is not shown again, on any device.
+export function petMet(st: GameState, id: number): Res {
+  const box = st.pets;
+  if (!box || !box.news || !box.news.includes(id)) return fail('E_NOT_FOUND', 'Không có Linh Sủng mới này.');
+  box.news = box.news.filter((x) => x !== id);
+  if (!box.news.length) delete box.news;
+  return ok('');
 }
 // Which Linh Sủng follows. Changing it shows at once and says nothing (the slot is the confirmation). It never touches the master's stats.
 export function petOn(st: GameState, id: number): Res {

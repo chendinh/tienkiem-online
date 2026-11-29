@@ -21,7 +21,7 @@ test('pets: a new character gets one Linh Noãn, and it hatches after the hatchi
   const p = st.pets!.list[0];
   assert.equal(st.pets!.on, p.id, 'the first one follows at once');
   assert.ok(PB.PET_SPECIES.some((s) => s.id === p.sp));
-  assert.ok(st.feed.some((f) => f.text.includes('Linh Noãn đã nở')));
+  assert.ok(st.feed.some((f) => f.text.startsWith('Linh Noãn nứt vỡ.')));
 });
 
 test('pets: the same seed hatches the same species (no random numbers from the journey)', () => {
@@ -118,6 +118,25 @@ test('pets: Hộ Chủ heals its master after each round of a journey fight, by 
     }
     assert.ok(q.some((j) => j.a === Math.max(1, Math.round(j.hm * pct / 100))), 'a full heal when hurt enough');
   }
+});
+
+test('pets: a new one is told with its story and waits for its hatching scene until watched', () => {
+  const st = fresh(8);
+  G.settle(st, PB.PET.hatchTicks);
+  const p = st.pets!.list[0], s = PB.PSP(p.sp);
+  assert.deepEqual(st.pets!.news, [p.id]);
+  const said = st.feed.find((f) => f.kind === 'event' && f.text.startsWith('Linh Noãn nứt vỡ.'));
+  assert.ok(said && said.text.toLowerCase().includes(s.enter) && said.text.includes(s.name) && said.text.includes('tâm'), said?.text);
+  assert.equal(PB.hatchLines(p.sp).length, 4);
+  assert.ok(PB.hatchLines(p.sp)[1].toLowerCase().includes(s.enter));
+  assert.equal(PURE_INTENTS.petMet(st, { id: 999999 }).ok, false);
+  assert.equal(PURE_INTENTS.petMet(st, { id: p.id }).ok, true);
+  assert.equal(st.pets!.news, undefined);
+  assert.equal(PURE_INTENTS.petMet(st, { id: p.id }).ok, false, 'once');
+  // one more of the same species: no scene, it joins the one in the heart
+  st.pets!.eggs = [];
+  for (let k = 0; k < 40 && st.pets!.list.length === 1; k++) { st.pets!.eggs.push({ id: 20_000 + k, hatch: st.tick + 1 }); G.settle(st, 1); if (st.pets!.list.length === 1) { assert.equal(st.pets!.news, undefined); assert.ok(st.feed.some((f) => f.text.startsWith('Linh Noãn nứt vỡ. Lại '))); break; } }
+  for (const sp of PB.PET_SPECIES) assert.ok(sp.enter && sp.lore && ['light', 'qi', 'scent'].includes(sp.how));
 });
 
 test('pets: one egg at a time; none is found while one is in the nest', () => {

@@ -44,6 +44,7 @@ export const PURE_INTENTS: Record<string, PureHandler> = {
   showcase: (st, b) => G.setShowcase(st, b && b.kind, b && b.id),
   petOn: (st, b) => (b && int(b.id) ? G.petOn(st, b.id) : bad()),   // Linh Sủng: which one follows (lib/pets.ts)
   petOff: (st) => G.petOff(st),
+  petMet: (st, b) => (b && int(b.id) ? G.petMet(st, b.id) : bad()),
 };
 // Answering the question the journey waits for: only the answers without chance can be shown at once.
 export const decideIsPure = (b: any) => !!b && (b.choice === 'skip' || b.choice === 'avoid' || b.choice === 'later');

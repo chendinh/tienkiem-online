@@ -20,7 +20,7 @@
 
 export interface Pet { id: number; sp: string; lv: number; xp: number; luc?: number; man?: number }   // luc, man: its Linh Lực and Linh Mẫn at Level 1, rolled when it hatched (missing: the middle of the range)
 export interface Egg { id: number; hatch: number }   // hatch: the tick it opens on (only the first egg of the list is in the nest)
-export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[] }
+export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[]; news?: number[] }   // news: new ones whose hatching the player has not watched yet (components/Pets.tsx PetHatch)
 
 export type PetSkill = 'heal' | 'cult' | 'stones';
 // What a fight row records of the Linh Sủng that followed: which one, its form, and, when its skill acted after the win, what it did (n: Sinh Lực, Tu Vi or Linh Thạch).
@@ -33,14 +33,23 @@ export interface PetSpecies {
   luc: [number, number, number];   // Linh Lực at Level 1 is rolled from the first to the second number when it hatches; the third is what each Level adds (before the form's multiplier)
   man: [number, number, number];   // Linh Mẫn (chance in %, see PET.manCap), the same way
   en: string;              // what it looks like, for the painting
+  enter: string;           // what came out of the egg and flew into its master (a light, a breath of qi or a scent)
+  how: 'light' | 'qi' | 'scent';   // the same, for the hatching scene
+  lore: string;            // its legend, in the Sưu Tập and its popup
   hue: string;             // its colour in the interface
 }
 export const PET_SPECIES: PetSpecies[] = [
   { id: 'tho', name: 'Ngọc Thố', skill: 'Hồi Xuân', kind: 'heal', luc: [3, 5, 0.2], man: [18, 32, 0.5], hue: '#9fe0d0',
+    enter: 'một vệt ánh trăng mát lạnh', how: 'light',
+    lore: 'Tương truyền thỏ ngọc giã thuốc trên cung Quảng Hàn. Vệt trăng ấy còn vương dược khí, nên Ngọc Thố giỏi xoa dịu vết thương của chủ.',
     en: 'a jade rabbit spirit with soft white fur touched with pale jade green, long ears, a tiny crescent moon on its forehead' },
   { id: 'meo', name: 'Vân Miêu', skill: 'Ngộ Đạo', kind: 'cult', luc: [10, 20, 0.4], man: [18, 32, 0.5], hue: '#b9c8ff',
+    enter: 'một luồng mây khí lững lờ', how: 'qi',
+    lore: 'Mây đến rồi đi, chẳng vướng bận điều gì. Có Vân Miêu nằm trong tâm, lòng chủ lặng như mặt hồ, ngộ đạo nhanh hơn.',
     en: 'a cloud cat spirit with soft silver-blue fur whose tail and paws dissolve into wisps of cloud, calm golden eyes' },
   { id: 'ca', name: 'Kim Lý', skill: 'Chiêu Tài', kind: 'stones', luc: [10, 20, 0.4], man: [15, 29, 0.5], hue: '#ffcf6e',
+    enter: 'một làn hương sen thoang thoảng', how: 'scent',
+    lore: 'Cá chép vượt Long Môn mang theo phúc khí của sông nước. Kim Lý nằm trong tâm ai, tài lộc tự tìm đến người ấy.',
     en: 'a golden koi carp spirit floating in the air, gold and vermilion scales, long flowing fins like silk ribbons' },
 ];
 export const PET = {
@@ -60,6 +69,29 @@ export const STAGES = [
   { name: 'Thành Thể', from: 9, mult: 1.2 },    // when the master is Kim Đan
   { name: 'Linh Thể', from: 17, mult: 1.45 },   // when the master is Hóa Thần
 ];
+
+// The story of the Linh Sủng (2026-11-29): told in the Sưu Tập (its "Linh Sủng" tab), in the bag's Linh Sủng tab and by the hatching scene.
+export const PET_STORY = {
+  title: 'Tâm Họa Ký',
+  short: 'Linh Sủng nở từ Linh Noãn rồi nhập vào tâm ngươi. Nó không có hình hài, nên được vẽ lại bằng tranh.',
+  text: [
+    'Linh Noãn là linh khí trời đất kết lại thành một quả trứng nhỏ, cầm lên thấy ấm như hơi thở.',
+    'Nó không nở ra một con vật. Khi vỏ nứt, thứ bên trong hóa thành một luồng khí, một vệt sáng hay một làn hương, bay thẳng vào người đã ấp nó rồi lặng xuống tâm. Từ đó nó là Ấu Thể, sống trong tâm niệm của chủ.',
+    'Linh Sủng không có thân xác. Không ai nhìn thấy nó, chỉ người mang nó cảm được. Vì thế người tu tiên vẽ nó lại bằng mực trên giấy Tuyên: bức tranh chính là hình của nó. Mỗi lần nó hóa dạng, bức tranh lại thêm nét: vài nét mực thưa của Ấu Thể, nét đầy của Thành Thể, rồi bức tranh trọn vẹn ánh nhũ vàng của Linh Thể.',
+    'Nó không đánh thay chủ. Trong trận, nó lặng lẽ giữ hơi thở cho chủ sau mỗi hiệp. Sau trận thắng, đôi khi nó giúp chủ một tay theo cách riêng của mình.',
+  ],
+};
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+// The lines of the hatching scene, one per beat.
+export const hatchLines = (sp: string) => {
+  const s = PSP(sp);
+  return ['Linh Noãn khẽ nứt.', `${cap(s.enter)} thoát ra, bay thẳng vào tâm ngươi.`, 'Nó không có hình hài. Ngươi vẽ lại nó bằng mực.', `${s.name} đã an trú trong tâm, thành Ấu Thể.`];
+};
+// What the journey says when an egg opens: a new one, or one more of a species already in the heart.
+export const hatchSay = (sp: string, follows: boolean) =>
+  `Linh Noãn nứt vỡ. ${cap(PSP(sp).enter)} bay thẳng vào tâm ngươi: ${PSP(sp).name} đã an trú, thành Ấu Thể${follows ? ' và theo ngươi ra trận' : ''}.`;
+export const hatchSayAgain = (sp: string, into: string, better: string) =>
+  `Linh Noãn nứt vỡ. Lại ${PSP(sp).enter} nhập tâm, hòa vào ${into} của ngươi${better ? ` (${better})` : ''}.`;
 
 export const PSP = (id: string) => PET_SPECIES.find((s) => s.id === id) || PET_SPECIES[0];
 export const stageOf = (lv: number) => (lv >= STAGES[2].from ? 2 : lv >= STAGES[1].from ? 1 : 0);
