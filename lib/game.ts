@@ -38,12 +38,21 @@ export interface Report {
   bt: { ok: number; fail: number; lostCp: number }; phen: Record<string, number>; highlights: Highlight[]; blockedTicks: number; robbed: number; upkeep: number;
   fromLevel: number; toLevel: number; beforeTier: number; afterTier: number;
 }
-// Auto tame picks ONE mode. mut: only Dị Biến. strong: a creature stronger than the weakest of the Party, or any creature while the Party is not full.
-// pick: only the chosen species. all: every creature. A Dị Biến is always tried, in every mode, with the best Khế Ước Phù the player has.
-// grade: the highest talisman grade an ordinary creature may use; when none of it is left the next lower grade the player owns is used.
-export type TameMode = 'mut' | 'strong' | 'pick' | 'all';
-export const TAME_MODES: TameMode[] = ['mut', 'strong', 'pick', 'all'];
-export interface TameFilter { mode: TameMode; species: string[]; grade: number }
+// Auto tame (2026-11-29, two buttons): all: every creature. special: only the kinds ticked, any of them:
+//   mut: a Dị Biến; strong: a creature stronger than the weakest of the Party, or any creature while the Party is not full; pick: one of the chosen species.
+// A Dị Biến always uses the best Khế Ước Phù the player has. grade: the highest talisman grade any other creature may use (all, strong, pick);
+// when none of it is left the next lower grade the player owns is used.
+export type TameMode = 'all' | 'special';
+export const TAME_MODES: TameMode[] = ['all', 'special'];
+export interface TameFilter { mode: TameMode; mut: boolean; strong: boolean; pick: boolean; species: string[]; grade: number }
+// A save from before the two buttons (one of four modes, or the older filters before those) is moved to them: what it caught, it still catches.
+export function fixTame(set: Settings) {
+  const t = set.tame as any;
+  if (TAME_MODES.includes(t.mode) && typeof t.mut === 'boolean' && typeof t.pick === 'boolean' && typeof t.strong === 'boolean') return;
+  const old: string = ['mut', 'strong', 'pick', 'all', 'special'].includes(t.mode) ? t.mode : t.strong ? 'strong' : t.species && t.species.length > 0 ? 'pick' : 'all';
+  set.tame = { mode: old === 'all' ? 'all' : 'special', mut: true, strong: old === 'strong' || (old === 'special' && !!t.strong), pick: old === 'pick' || (old === 'special' && !!t.pick),
+    species: Array.isArray(t.species) ? t.species : [], grade: Number.isInteger(t.grade) ? t.grade : 0 };
+}
 export interface Settings {
   mode: 'adventure' | 'retreat'; autoTame: boolean; autoEquip: boolean; autoBreak: boolean; autoPill: boolean; autoFight: boolean; autoLearn: boolean; autoBuyPill: boolean; autoBuyTal: boolean;
   retreatPct: number; resumePct: number; dissolveMax: number; tame: TameFilter;
@@ -678,6 +687,7 @@ export function setSettings(st: GameState, patch: any): Res {
     const t = patch.tame;
     if (!t || typeof t !== 'object') return fail('E_BAD_SETTING');
     if ('mode' in t) { if (!TAME_MODES.includes(t.mode)) return fail('E_BAD_SETTING'); next_.tame.mode = t.mode; }
+    for (const k of ['mut', 'strong', 'pick'] as const) if (k in t) { if (!isBool(t[k])) return fail('E_BAD_SETTING'); next_.tame[k] = t[k]; }
     if ('species' in t) { if (!Array.isArray(t.species) || t.species.some((s: any) => !D.allSpecies().some((x) => x.id === s))) return fail('E_BAD_SETTING'); next_.tame.species = [...new Set<string>(t.species)]; }
     if ('grade' in t) { if (!Number.isInteger(t.grade) || t.grade < 0 || t.grade > 3) return fail('E_BAD_SETTING'); next_.tame.grade = t.grade; }
   }
@@ -1009,13 +1019,11 @@ export const tameProb = (st: GameState, sp: C.Species, m: Beast, grade: number) 
 };
 export function matchesFilter(st: GameState, m: Beast, sp: C.Species): boolean {
   const f = st.set.tame;
-  if (m.mut) return true;   // a Dị Biến is tried in every mode
-  switch (f.mode) {
-    case 'mut': return false;
-    case 'strong': { const party = bestParty(st); return party.length < B.maxParty || m.power > Math.min(...party.map((b) => b.power)); }
-    case 'pick': return f.species.includes(sp.id);
-    default: return true;
-  }
+  if (f.mode === 'all') return true;
+  if (f.mut && m.mut) return true;
+  if (f.pick && f.species.includes(sp.id)) return true;
+  if (f.strong) { const party = bestParty(st); return party.length < B.maxParty || m.power > Math.min(...party.map((b) => b.power)); }
+  return false;
 }
 const notable = (st: GameState, m: Beast) => m.mut || !!m.elite || m.cls === 0 || m.cls === 4 || (st.best[m.sp]?.tamed || 0) === 0;
 // What a taming attempt (or a creature that could not be tried) writes into the journey, so the player always sees the result: success, failure or a miss.
@@ -1855,7 +1863,7 @@ export function petOff(st: GameState): Res {
 // ---------- state
 export function defaultSettings(): Settings {
   const d = B.defaults;
-  return { mode: 'adventure', autoTame: d.autoTame, autoEquip: d.autoEquip, autoBreak: d.autoBreak, autoPill: d.autoPill, autoFight: d.autoFight, autoLearn: d.autoLearn, autoBuyPill: d.autoBuyPill, autoBuyTal: d.autoBuyTal, retreatPct: d.retreatPct, resumePct: d.resumePct, dissolveMax: d.dissolveMax, tame: { mode: 'all', species: [], grade: 0 } };
+  return { mode: 'adventure', autoTame: d.autoTame, autoEquip: d.autoEquip, autoBreak: d.autoBreak, autoPill: d.autoPill, autoFight: d.autoFight, autoLearn: d.autoLearn, autoBuyPill: d.autoBuyPill, autoBuyTal: d.autoBuyTal, retreatPct: d.retreatPct, resumePct: d.resumePct, dissolveMax: d.dissolveMax, tame: { mode: 'all', mut: true, strong: false, pick: false, species: [], grade: 0 } };
 }
 export function newGame(seed = Math.floor(Math.random() * 2 ** 31), gender?: 'f' | 'm', now = Date.now(), email?: string, guest = false): GameState {
   const streams = newStreams(seed);

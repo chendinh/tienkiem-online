@@ -122,11 +122,10 @@ export function ShopPanel({ st, act }: { st: GS; act: Act }) {
 
 // ---------- Settings (Requirement 3, 9, 21, 23, 31.5)
 const RET_PCTS = [30, 50, 70, 90], RES_PCTS = [50, 70, 90, 100];
+// Two buttons (2026-11-29): catch everything, or only the special kinds ticked under the second one.
 const TAME_MODE_OPTS: { v: TameMode; n: string; t: string }[] = [
-  { v: 'mut', n: 'Chỉ Dị Thú', t: 'Chỉ thu phục Dị Biến, luôn dùng phù cao nhất.' },
-  { v: 'strong', n: 'Thú mạnh hơn', t: '' },
-  { v: 'pick', n: 'Thú theo lựa chọn', t: 'Chỉ thu phục các loài ngươi chọn.' },
-  { v: 'all', n: 'Tất cả thú', t: 'Thu phục mọi con vừa thắng.' },
+  { v: 'all', n: 'Bắt tất cả', t: 'Mọi con vừa thắng.' },
+  { v: 'special', n: 'Bắt thú đặc biệt', t: 'Chỉ những loại ngươi tick.' },
 ];
 const TIERS = C.RARITY.map((n, i) => ({ v: i, n }));
 export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: { st: GS; act: Act; onClose: () => void; onCredits?: () => void; onGuide?: () => void; onBook?: () => void }) {
@@ -134,7 +133,7 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
   // every setting except the music is edited as a draft and sent once with "Lưu thay đổi" (the bar at the bottom), so no click waits for the server
   const known = new Set(allSpecies().map((x) => x.id));   // a saved species that no longer exists would show as a phantom "chosen" one the player cannot see or remove
   const fromSet = () => ({ autoPill: s.autoPill, autoEquip: s.autoEquip, autoBreak: s.autoBreak, autoLearn: s.autoLearn, autoBuyPill: s.autoBuyPill, autoBuyTal: s.autoBuyTal, autoFight: s.autoFight, autoTame: s.autoTame, dissolveMax: s.dissolveMax, retreatPct: s.retreatPct, resumePct: s.resumePct,
-    tame: { mode: s.tame.mode, grade: s.tame.grade, species: s.tame.species.filter((id) => known.has(id)) } });
+    tame: { mode: s.tame.mode, mut: s.tame.mut, strong: s.tame.strong, pick: s.tame.pick, grade: s.tame.grade, species: s.tame.species.filter((id) => known.has(id)) } });
   const [d, setD] = useState(fromSet);
   const norm = (x: ReturnType<typeof fromSet>) => JSON.stringify({ ...x, tame: { ...x.tame, species: [...x.tame.species].sort() } });
   const dirty = norm(d) !== norm(fromSet());
@@ -185,28 +184,32 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
           <label className="tg"><input type="checkbox" checked={d.autoTame} onChange={(e) => up({ autoTame: e.target.checked })} /> Tự thu phục sau khi thắng</label>
           {!d.autoTame && <div className="hint tameOffNote">Đang tắt: sau mỗi trận thắng, game dừng lại hỏi ngươi với quái đáng chú ý (Dị Biến, Tinh Anh, loài mới, rất nhỏ hoặc rất lớn).</div>}
           {d.autoTame && <div className="tameModes">
-            <div role="radiogroup" aria-label="Thu phục loại nào" className="tameModeList">
+            <div role="radiogroup" aria-label="Thu phục loại nào" className="tameModeList two">
               {TAME_MODE_OPTS.map((o) => (
                 <label key={o.v} className={'tameMode' + (d.tame.mode === o.v ? ' on' : '')}>
                   <input type="radio" name="tameMode" checked={d.tame.mode === o.v} onChange={() => upTame({ mode: o.v })} />
-                  <span><b>{o.n}</b><small>{o.v === 'strong' ? `Mạnh hơn con yếu nhất trong đội xuất chiến, hoặc khi đội chưa đủ ${st.caps.party} con.` : o.t}</small></span>
+                  <span><b>{o.n}</b><small>{o.t}</small></span>
                 </label>
               ))}
             </div>
-            {d.tame.mode === 'pick' && <div className="field">
-              <MultiSelect label="Loài yêu thú muốn thu phục" allText="Chưa chọn loài nào" placeholder="Tìm loài theo tên hoặc hệ…" value={d.tame.species}
-                options={allSpecies().slice().sort((a, b) => a.name.localeCompare(b.name, 'vi')).map((sp) => ({ value: sp.id, label: sp.name, hint: sp.el.join('/') }))}
-                onChange={(v) => upTame({ species: v })} />
-              {d.tame.species.length === 0 && <small className="hint">Chưa chọn loài nào thì chỉ thu phục Dị Biến.</small>}
+            {d.tame.mode === 'special' && <div className="tameKinds">
+              <label className="tg"><input type="checkbox" checked={d.tame.mut} onChange={(e) => upTame({ mut: e.target.checked })} /> <span><b>Dị Thú</b><small>Mọi con Dị Biến. Luôn dùng phù mạnh nhất đang có.</small></span></label>
+              <label className="tg"><input type="checkbox" checked={d.tame.strong} onChange={(e) => upTame({ strong: e.target.checked })} /> <span><b>Thú mạnh</b><small>Mạnh hơn con yếu nhất trong đội xuất chiến, hoặc bất kỳ con nào khi đội chưa đủ {st.caps.party} con.</small></span></label>
+              <label className="tg"><input type="checkbox" checked={d.tame.pick} onChange={(e) => upTame({ pick: e.target.checked })} /> <span><b>Thú lựa chọn</b><small>Các loài ngươi chọn.</small></span></label>
+              {d.tame.pick && <div className="field">
+                <MultiSelect label="Loài yêu thú muốn thu phục" allText="Chưa chọn loài nào" placeholder="Tìm loài theo tên hoặc hệ…" value={d.tame.species}
+                  options={allSpecies().slice().sort((a, b) => a.name.localeCompare(b.name, 'vi')).map((sp) => ({ value: sp.id, label: sp.name, hint: sp.el.join('/') }))}
+                  onChange={(v) => upTame({ species: v })} />
+                {d.tame.species.length === 0 && <small className="hint">Chưa chọn loài nào.</small>}
+              </div>}
+              {!d.tame.mut && !d.tame.strong && !d.tame.pick && <div className="hint warn">Chưa tick loại nào: game sẽ không tự thu phục con nào.</div>}
             </div>}
-            {d.tame.mode === 'mut'
-              ? <div className="hint">Luôn dùng Khế Ước Phù cao nhất đang có.</div>
-              : <label className="field">Dùng Khế Ước Phù từ hạng này trở xuống
-                  <select value={d.tame.grade} onChange={(e) => upTame({ grade: Number(e.target.value) })}>
-                    {C.GRADES.map((g, i) => <option key={g} value={i}>{g} (đang có {st.inv.taming[i]})</option>)}
-                  </select>
-                  <small className="hint">Hết hạng này thì dùng hạng thấp hơn đang có. Gặp Dị Biến luôn dùng phù cao nhất.</small>
-                </label>}
+            {(d.tame.mode === 'all' || d.tame.strong || d.tame.pick) && <label className="field">Hạng Khế Ước Phù dùng{d.tame.mode === 'all' ? '' : ' cho Thú mạnh, Thú lựa chọn'} (từ hạng này trở xuống)
+                <select value={d.tame.grade} onChange={(e) => upTame({ grade: Number(e.target.value) })}>
+                  {C.GRADES.map((g, i) => <option key={g} value={i}>{g} (đang có {st.inv.taming[i]})</option>)}
+                </select>
+                <small className="hint">Hết hạng này thì dùng hạng thấp hơn đang có. Dị Thú luôn dùng phù mạnh nhất.</small>
+              </label>}
             <label className="tg"><input type="checkbox" checked={d.autoBuyTal} onChange={(e) => up({ autoBuyTal: e.target.checked })} /> Tự mua Khế Ước Phù khi hết, giá ×{B.autoBuy.markup} giá Phường Thị</label>
           </div>}
           {onGuide && <>

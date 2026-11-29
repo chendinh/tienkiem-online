@@ -290,8 +290,9 @@ test('settings validation (Requirement 3.15)', () => {
   assert.equal(G.setSettings(st, { retreatPct: 0 }).code, 'E_BAD_THRESHOLDS');
   assert.equal(G.setSettings(st, { resumePct: 101 }).code, 'E_BAD_THRESHOLDS');
   assert.equal(st.set.retreatPct, B.defaults.retreatPct); assert.equal(st.set.resumePct, B.defaults.resumePct);
-  assert.ok(G.setSettings(st, { retreatPct: 35, resumePct: 60, dissolveMax: -1, tame: { grade: 2, mode: 'pick' } }).ok);
-  assert.equal(st.set.retreatPct, 35); assert.equal(st.set.tame.mode, 'pick');
+  assert.ok(G.setSettings(st, { retreatPct: 35, resumePct: 60, dissolveMax: -1, tame: { grade: 2, mode: 'special', pick: true } }).ok);
+  assert.equal(st.set.retreatPct, 35); assert.equal(st.set.tame.mode, 'special'); assert.equal(st.set.tame.pick, true);
+  assert.equal(G.setSettings(st, { tame: { strong: 'yes' } }).code, 'E_BAD_SETTING');
   assert.equal(G.setSettings(st, { tame: { mode: 'bogus' } }).code, 'E_BAD_SETTING');
   assert.equal(G.setSettings(st, { autoTame: 'yes' }).code, 'E_BAD_SETTING');
   assert.equal(G.setSettings(st, { tame: { species: ['nope'] } }).code, 'E_BAD_SETTING');
@@ -832,7 +833,7 @@ test('chức vụ changes come out the same however the ticks are split, and nev
 const beastP = (id: number, power: number, mut = false) => ({ id, power, level: 5, apt: [1, 1, 1, 1, 1], cls: 2, mut, sp: 'ho', name: 'x', stats: [1, 1, 1, 1, 1], skills: [], size: 1, cm: 1, pers: 0 }) as unknown as G.Beast;
 test('"strong creatures only": any creature while the Party is not full, then only one stronger than the weakest of the Party', () => {
   const st = fresh(700), sp = C.SPECIES[0];
-  st.set.tame.mode = 'strong';
+  Object.assign(st.set.tame, { mode: 'special', mut: false, strong: true, pick: false });
   st.beasts = [beastP(1, 100), beastP(2, 90)];
   assert.equal(G.matchesFilter(st, beastP(9, 10), sp), true, 'the Party has room');
   st.beasts.push(beastP(3, 80));
@@ -843,16 +844,31 @@ test('"strong creatures only": any creature while the Party is not full, then on
   st.set.tame.mode = 'all';
   assert.equal(G.matchesFilter(st, beastP(9, 1), sp), true, 'all: every creature');
 });
-test('the four auto-tame modes: Dị Biến only, stronger, chosen species, all; a Dị Biến passes in every mode', () => {
+test('auto tame: Bắt tất cả catches every creature; Bắt thú đặc biệt only the kinds ticked (Dị Thú, Thú mạnh, Thú lựa chọn), any of them', () => {
   const st = fresh(701), sp = C.SPECIES[0], other = C.SPECIES[1];
-  st.set.tame.mode = 'mut';
+  const set = (p: Partial<G.TameFilter>) => Object.assign(st.set.tame, { mode: 'special', mut: false, strong: false, pick: false, species: [] }, p);
+  set({ mut: true });
   assert.equal(G.matchesFilter(st, beastP(9, 10), sp), false); assert.equal(G.matchesFilter(st, beastP(9, 10, true), sp), true);
-  st.set.tame.mode = 'pick'; st.set.tame.species = [sp.id];
-  assert.equal(G.matchesFilter(st, beastP(9, 10), sp), true); assert.equal(G.matchesFilter(st, beastP(9, 10), other), false); assert.equal(G.matchesFilter(st, beastP(9, 10, true), other), true);
-  st.set.tame.species = [];
-  assert.equal(G.matchesFilter(st, beastP(9, 10), sp), false, 'no species chosen: only Dị Biến');
+  set({ pick: true, species: [sp.id] });
+  assert.equal(G.matchesFilter(st, beastP(9, 10), sp), true); assert.equal(G.matchesFilter(st, beastP(9, 10), other), false); assert.equal(G.matchesFilter(st, beastP(9, 10, true), other), false, 'Dị Thú not ticked');
+  set({ mut: true, pick: true, species: [sp.id] });
+  assert.equal(G.matchesFilter(st, beastP(9, 10, true), other), true); assert.equal(G.matchesFilter(st, beastP(9, 10), sp), true); assert.equal(G.matchesFilter(st, beastP(9, 10), other), false);
+  set({ pick: true });
+  assert.equal(G.matchesFilter(st, beastP(9, 10), sp), false, 'no species chosen');
+  set({});
+  assert.equal(G.matchesFilter(st, beastP(9, 10, true), sp), false, 'nothing ticked: nothing caught');
   st.set.tame.mode = 'all';
-  assert.equal(G.matchesFilter(st, beastP(9, 10), other), true);
+  assert.equal(G.matchesFilter(st, beastP(9, 10), other), true); assert.equal(G.matchesFilter(st, beastP(9, 10, true), other), true);
+});
+test('an older save keeps what it caught: the four modes and the filters before them move to the two buttons', () => {
+  const mk = (t: any) => { const s = { tame: t } as any; G.fixTame(s); return s.tame; };
+  assert.deepEqual(mk({ mode: 'mut', species: [], grade: 1 }), { mode: 'special', mut: true, strong: false, pick: false, species: [], grade: 1 });
+  assert.deepEqual(mk({ mode: 'strong', species: [], grade: 0 }), { mode: 'special', mut: true, strong: true, pick: false, species: [], grade: 0 });
+  assert.deepEqual(mk({ mode: 'pick', species: ['ho'], grade: 2 }), { mode: 'special', mut: true, strong: false, pick: true, species: ['ho'], grade: 2 });
+  assert.deepEqual(mk({ mode: 'all', species: [], grade: 3 }), { mode: 'all', mut: true, strong: false, pick: false, species: [], grade: 3 });
+  assert.deepEqual(mk({ strong: true, alwaysMut: true, species: [], grade: 0 }), { mode: 'special', mut: true, strong: true, pick: false, species: [], grade: 0 }, 'the filters before the four modes');
+  const now = { mode: 'special', mut: false, strong: true, pick: false, species: [], grade: 2 };
+  assert.deepEqual(mk({ ...now }), now, 'a save already on the two buttons is left alone');
 });
 test('auto tame uses the chosen grade or a lower one the player owns, never skips while any allowed talisman is left', () => {
   const sp = C.SPECIES[0], mk = (taming: number[], grade: number) => { const st = fresh(802); st.set.autoTame = true; st.set.autoBuyTal = false; st.set.tame.mode = 'all'; st.set.tame.grade = grade; st.inv.taming = taming; st.beasts = []; st.best[sp.id] = { seen: 1, tamed: 0, maxCm: 1, minCm: 1, mutSeen: 0, mutTamed: 0 }; return st; };

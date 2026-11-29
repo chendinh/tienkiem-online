@@ -12,7 +12,7 @@ export const TOPICS: Topic[] = [
     guide: 'Sau mỗi trận thắng, nếu có linh thú đáng giữ, game dừng lại hỏi. Mỗi nút là một hạng Khế Ước Phù kèm xác suất thành công và số phù còn lại. Phù hạng cao có xác suất cao hơn. Quá {tameSec} giây không chọn thì tự bỏ qua. Bật “Tự thu phục” trong Cài đặt để game tự bắt theo kiểu ngươi chọn.' },
   { id: 'mut', title: 'Dị Biến',
     hint: 'Một Dị Biến! Linh thú hiếm mang hình dáng riêng, rất đáng thu phục. Hãy dùng phù hạng cao nhất để có xác suất tốt nhất.',
-    guide: 'Dị Biến là linh thú hiếm, có hình dáng khác thường và mỗi loài có nhiều kiểu. Chúng có thể thu phục như thú thường và là món sưu tầm đáng giá. Khi tự thu phục, game luôn dùng phù cao nhất cho Dị Biến, ở mọi kiểu bắt.' },
+    guide: 'Dị Biến là linh thú hiếm, có hình dáng khác thường và mỗi loài có nhiều kiểu. Chúng có thể thu phục như thú thường và là món sưu tầm đáng giá. Khi tự thu phục, game luôn dùng phù cao nhất cho Dị Biến.' },
   { id: 'npc', title: 'Gặp Tu Sĩ',
     hint: 'Một tu sĩ lạ chặn đường: Giao chiến hay Tránh đi? Bật “Tự giao chiến với Tu Sĩ” trong Cài đặt nếu muốn game tự quyết.',
     guide: 'Đôi khi nhân vật gặp một tu sĩ chặn đường. Ngươi chọn Giao chiến hoặc Tránh đi. Khi đang chờ ngươi chọn, hành trình dừng lại. Bật “Tự giao chiến với Tu Sĩ” trong Cài đặt để game tự quyết.' },
