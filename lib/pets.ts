@@ -73,8 +73,9 @@ export function petStats(p: Pet): { luc: number; man: number } {
   return { luc: Math.round((l0 + s.luc[2] * (p.lv - 1)) * m), man: Math.min(PET.manCap, Math.round((m0 + s.man[2] * (p.lv - 1)) * m)) };
 }
 // What its skill does, with its numbers, in the player's words.
-export function skillText(p: Pet): string {
-  const s = PSP(p.sp), { luc, man } = petStats(p);
+export const skillText = (p: Pet): string => { const { luc, man } = petStats(p); return skillLine(p.sp, luc, man); };
+export function skillLine(sp: string, luc: number, man: number): string {
+  const s = PSP(sp);
   const what = s.kind === 'heal' ? `hồi ${luc}% Sinh Lực cho chủ` : s.kind === 'cult' ? `ngộ thêm ${luc}% Tu Vi của trận` : `nhặt thêm ${luc}% Linh Thạch của trận`;
   return `Sau mỗi trận thắng, ${man}% cơ hội ${what}.`;
 }

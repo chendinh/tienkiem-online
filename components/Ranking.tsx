@@ -13,6 +13,8 @@ import { Logo } from './Logo';
 import { LOOK_COLOR, lookOf, variantName } from '@/lib/zoo';
 import { LotusLoad } from './LoadingNote';
 import { ShowFrame } from './Showcase';
+import { PetPic } from './Pets';
+import * as PB from '@/lib/pets';
 
 type Board = 'cult' | 'power' | 'quest' | 'mut' | 'tien';
 interface Row { rank: number; pid: string; name: string; dao: string; g: 'f' | 'm'; realm: number; sub: number; level: number; power: number; el: string[]; me: boolean; t: number; qd?: number; mu?: number; av?: string }
@@ -22,9 +24,25 @@ interface Profile {
   stats: Record<string, number>; power: number; equipment: Record<string, Item | null>; party: Beast[]; mutants: Beast[]; beasts: number; species: number; tamedSpecies: number; kills: number; quests?: number;
   rank: { cult: number; power: number }; active: number;
   showcase?: ShowView;
+  pet?: { sp: string; lv: number; luc: number; man: number } | null;   // the Linh Sủng that follows, with its own stats at its Level
 }
 const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 2 ? 'đang chơi' : m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`; };
 const STATS: [string, string, string][] = [['maxHp', 'Sinh Lực', 'hp'], ['atk', 'Công Kích', 'atk'], ['def', 'Phòng Ngự', 'def'], ['spd', 'Thân Pháp', 'spd'], ['crit', 'Bạo Kích %', 'crit'], ['critdmg', 'Bạo Thương %', 'crit'], ['luck', 'May Mắn', 'luck'], ['cult', 'Tu Luyện %', 'cult']];
+// The Linh Sủng that follows, as one more cell after the worn items: its painting, name, form and Level, its two stats. Pressing it shows the painting large with its skill.
+function RkPet({ pet }: { pet?: Profile['pet'] }) {
+  const zoom = useZoom();
+  if (!pet) return <div className="rkSlot rkPet"><div className="mold"><i className="eggShape ghost" /></div><span className="rkSlotName">Linh Sủng</span></div>;
+  const s = PB.PSP(pet.sp), stage = PB.stageOf(pet.lv), form = PB.STAGES[stage].name;
+  const open = () => zoom({ kind: 'prop', src: PB.petArt(pet.sp, stage), name: s.name, text: `${form} · Lv${pet.lv} · Linh Lực ${pet.luc} · Linh Mẫn ${pet.man}%. ${s.skill}: ${PB.skillLine(pet.sp, pet.luc, pet.man)}` });
+  return (
+    <button type="button" className="rkSlot rkPet zoomable" style={{ '--rc': s.hue } as CSSProperties} onClick={open} title="Bấm để xem ảnh lớn">
+      <PetPic sp={pet.sp} stage={stage} size={54} />
+      <span className="rkSlotName">{s.name}</span>
+      <small style={{ color: s.hue }}>{form} · Lv{pet.lv}</small>
+      <small className="rkPetStats">Lực {pet.luc} · Mẫn {pet.man}%</small>
+    </button>
+  );
+}
 const elColor = (r: Row) => C.EL[r.el[0]]?.color || 'var(--gold-300)';
 // The tag of honour for finishing the daily quest, with how many times it was done.
 const QuestTag = ({ n, big }: { n?: number; big?: boolean }) => (n && n > 0 ? <span className={`questTag${big ? ' big' : ''}`} title={`Đã hoàn thành nhiệm vụ ngày ${n} lần`}><Icon name="scroll" size={big ? 15 : 12} /><span className="qtl">Nhiệm vụ ngày </span>×{n}</span> : null);
@@ -223,6 +241,7 @@ function ProfileView({ pid, onBack, focusMut = false }: { pid: string; onBack: (
             </div>
           );
         })}
+        <RkPet pet={p.pet} />
       </div>
 
       <h3>Linh Thú xuất chiến</h3>

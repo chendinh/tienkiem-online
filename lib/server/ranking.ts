@@ -4,6 +4,7 @@
 import { createHmac } from 'node:crypto';
 import * as G from '../game';
 import * as C from '../content';
+import * as PB from '../pets';
 import { query, savepoint } from './db';
 import { loadAccount, decodeState } from './store';
 
@@ -154,6 +155,8 @@ export async function profile(pid: string, now: number) {
 // Every Dị Biến beast of a player, strongest first (they are rare, so the list is short; the cap only guards the answer's size).
 const MUT_LIST = 60;
 const mutantsOf = (st: G.GameState) => G.ownedBeasts(st).filter((b) => b.mut).sort((a, b) => b.power - a.power || b.level - a.level).slice(0, MUT_LIST);
+// The Linh Sủng that follows, shown next to the worn items: what it is, its Level and its own two stats.
+const petOf = (st: G.GameState) => { const p = PB.following(st.pets); return p ? { sp: p.sp, lv: p.lv, ...PB.petStats(p) } : null; };
 async function buildProfile(pid: string, now: number) {
   await secret();
   const e = (await query<{ entry: RankEntry }>(`SELECT entry FROM rank_entries WHERE entry->>'pid' = $1`, [pid])).rows[0]?.entry;
@@ -167,6 +170,7 @@ async function buildProfile(pid: string, now: number) {
     showcase: G.showcaseOf(st),
     pid, name: p.name, dao: p.dao, title: C.titleOf(p.title)?.name || '', g: p.look.g, avatar: p.avatar && p.avatar.url, realm: p.realm, sub: p.sub, level: G.levelOf(p), linh: p.linh, purity: p.purity, pers: p.pers, origin: p.origin,
     stats: S_, power: G.combatPower(st), equipment: Object.fromEntries(C.SLOTS.map((s) => [s, st.eq[s] || null])), party: G.bestParty(st), mutants: mutantsOf(st),
+    pet: petOf(st),
     beasts: G.ownedBeasts(st).length, species: Object.values(st.best).filter((b) => b.seen > 0).length, tamedSpecies: Object.values(st.best).filter((b) => b.tamed > 0).length, kills: st.kills, quests: G.questCount(st),
     rank: { cult: await rankOf('cult'), power: await rankOf('power') }, active: e.t,
   };

@@ -6,6 +6,7 @@ Nhánh riêng, tách khỏi Linh Thú bắt được (Linh Thú vẫn thu phục
 - Ô **Linh Sủng** trong màn Trang bị (chỗ ô "Cơ duyên" cũ). Chỉ 1 con đi theo mỗi lúc. Chạm ô để mở con đang đi theo; khi chưa có con nào đi theo, chạm ô sẽ mở tab Linh Sủng.
 - **Túi Càn Khôn có 2 tab** dưới hình nhân: **Vật phẩm** (túi đồ như cũ, có nút Dọn túi) và **Linh Sủng** (ổ ấp và các thẻ Linh Sủng). Kéo một món đang mặc về túi thì luôn hiện tab Vật phẩm để thả vào.
 - Tab Linh Sủng: ổ ấp ở trên cùng, rồi các thẻ (tranh, tên, cấp, dạng, tên kỹ năng, Linh Lực, Linh Mẫn); con đang đi theo đứng đầu. Chạm thẻ để mở popup: chỉ số, kỹ năng ghi rõ số, kinh nghiệm, một dòng dạng kế tiếp (vd "Cấp 9 hóa Thành Thể"), nút **Cho đi theo** / **Cho nghỉ**. Đổi con hiện ngay, không có thông báo.
+- **Bảng xếp hạng**: trang nhân vật có thêm ô Linh Sủng ngay sau các món trong "Trang bị đang mặc": tranh, tên, dạng, cấp, Linh Lực và Linh Mẫn của con đang đi theo (chưa có thì ô trống hình trứng). Chạm để xem tranh lớn và kỹ năng.
 - **Linh Noãn**: mỗi nhân vật (cả nhân vật cũ) được tặng 1 quả. **Mỗi lần chỉ ấp 1 quả**: khi ổ đang có trứng thì không nhặt thêm. Ổ trống thì thắng trận có lúc nhặt được. Ấp 2 giờ thời gian game thì nở; con đầu tiên tự đi theo.
 - Nở ra loài đã có thì không thêm bản sao: linh khí của nó hòa vào con cùng loài, cộng kinh nghiệm, và con đó **giữ số cao hơn** của mỗi chỉ số (vd "Linh Lực 14 → 18"). Trứng nào cũng có ích.
 - **Lớn lên**: con đang đi theo nhận kinh nghiệm sau mỗi trận thắng, không bao giờ vượt cấp chủ ("thú không vượt chủ").

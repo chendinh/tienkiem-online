@@ -105,6 +105,12 @@
   .rkSlot { display: grid; justify-items: center; gap: 2px; text-align: center; padding: var(--sp-2) 4px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgb(0 0 0 / 0.2); }
   .rkSlotName { font-size: var(--fs-xs); line-height: 1.25; word-break: break-word; }
   .rkSlot small { font-size: 0.7rem; }
+  /* the Linh Sủng that follows, after the worn items: an ink painting on paper (components/Pets.tsx) */
+  button.rkSlot { font: inherit; color: inherit; cursor: pointer; }
+  .rkPet { border-color: color-mix(in srgb, var(--rc, var(--line)) 45%, transparent); }
+  .rkPet .petPic { border: 1px solid #3a2f22; outline: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); outline-offset: 1px; }
+  .rkPet .mold { display: grid; place-items: center; width: 54px; height: 54px; }
+  .rkPet .rkPetStats { color: var(--text-3); white-space: nowrap; }
   .rkParty { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-3); }
   .rkBeast { display: grid; justify-items: center; gap: 2px; text-align: center; padding: var(--sp-3); border-radius: var(--r-sm); border: 1px solid var(--line); background: rgb(0 0 0 / 0.2); }
   .rkBeast.mutc { border-color: var(--gold-300); }
