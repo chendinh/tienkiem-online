@@ -1394,11 +1394,15 @@ test('Nhập Môn: a new character starts it, each finished job pays once, and c
   st.eq = { a: {} as any, b: {} as any }; G.starterCheck(st); assert.ok(!st.starter!.done.includes('equip'), 'the two starting items are not enough');
   st.eq = { a: {} as any, b: {} as any, c: {} as any }; st.beasts = [{} as any]; st.set.autoTame = true; st.player.realm = 1; st.questDone = 1;
   G.starterCheck(st);
-  assert.equal(st.starter!.done.length, 4, 'four jobs: the first breakthrough and the daily quest are left for the player to find');
-  assert.ok(!st.starter!.done.includes('break') && !st.starter!.done.includes('daily'));
+  assert.equal(st.starter!.done.length, 4, 'four jobs done, the lock job still open: the first breakthrough and the daily quest are left for the player to find');
+  assert.ok(!st.starter!.done.includes('break') && !st.starter!.done.includes('daily') && !st.starter!.done.includes('lock'));
   assert.equal(st.stones, s0 + 60, 'stones from the equip job');
   assert.equal(st.inv.hp[0], p0 + 3, 'pills from the tame job');
-  assert.equal(st.inv.taming[0], t0 + 2 + 3, 'talismans from the kill and auto jobs');
+  (st.eq as any).c = { locked: true }; G.starterCheck(st);
+  assert.equal(st.starter!.done.length, 5, 'locking a piece closes Nhập Môn');
+  assert.equal(st.stones, s0 + 60 + 80 + 300, 'the lock job and the Lễ Nhập Môn pay once');
+  assert.equal(st.inv.hp[0], p0 + 3 + 5, 'pills from the Lễ Nhập Môn');
+  assert.equal(st.inv.taming[0], t0 + 2 + 3 + 5, 'talismans from the kill and auto jobs and the Lễ Nhập Môn');
   assert.match(st.feed[0].text, /hoàn thành Nhập Môn/);
 });
 test('Nhập Môn pays no random number: the random streams are left as they were', () => {

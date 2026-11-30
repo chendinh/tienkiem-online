@@ -26,7 +26,8 @@ import { DailyModal } from './Daily';
 import { MarketModal, AlchemyModal, Window, DaoModal, TitleModal, PurityModal, SettingsModal, OddsModal, ReportModal, ZoneModal, BreakModal, DecisionBar, PenPanel, type Act, type ActRes } from './Panels';
 import { avatarBaseSpec, poseSpec, outfitSpec, equipSig, PLAIN_SIG, ART_V, OWN_BASE_V } from '@/lib/avatarSpec';
 import { useGenImage } from '@/lib/useGenImage';
-import { Welcome, StarterBar, HintCard, GuideModal, pickHint, ALL_HINTS } from './Onboarding';
+import { Welcome, StarterBar, HintCard, GuideModal, Graduate, pickHint, ALL_HINTS } from './Onboarding';
+import { Coach } from './Coach';
 import { STARTER_IDS } from '@/lib/starter';
 import lore from '@/content/lore.json';
 import { Img, GenImg, ItemCard, BeastArt, LookTag, SizeMeter, Bar, ElChip, GenCtx, ZoomProvider, useZoom, fmt } from './ui';
@@ -364,12 +365,12 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     else if (c !== 'cancel') toast(errText(c), false);
   };
   const removePk = async () => { if (await askConfirm({ title: 'Gỡ passkey?', body: 'Mọi passkey của tài khoản này sẽ bị gỡ. Ngươi vẫn đăng nhập được bằng cách khác nếu đã có email.', ok: 'Gỡ', danger: true })) { await authPost({ action: 'pk-remove' }); setUser((u) => ({ ...u, passkeys: 0 })); } };
-  const [linkOpen, setLinkOpen] = useState(false), [nagGone, setNagGone] = useState(false), [replay, setReplay] = useState(false), [book, setBook] = useState(false);   // replay: the tutorial opened again from Cài đặt
+  const [linkOpen, setLinkOpen] = useState(false), [nagGone, setNagGone] = useState(false), [replay, setReplay] = useState(false), [book, setBook] = useState(false), [coach, setCoach] = useState(false);   // replay: the tutorial opened again from Cài đặt
   useEffect(() => { if (linkNote) toast(linkNote.t, linkNote.ok); }, [linkNote]);
   const stRef = useRef<GS | null>(null);
   const [logCache] = useState(makeLogCache);   // the fight logs the browser has received, so a poll can leave them out (lib/feedlogs.ts)
   const stormRef = useRef(false);
-  const dirty = useRef(false), saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null), saveVer = useRef(0), freshSeen = useRef(false);
+  const dirty = useRef(false), saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null), saveVer = useRef(0), freshSeen = useRef(false), gradNew = useRef(false);
   const [, setN] = useState(0);
   const re = useCallback(() => setN((x) => x + 1), []);
   const [ready, setReady] = useState(false);
@@ -697,6 +698,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const target = p.realm + 1, waves = L < BALANCE.playableLevelCap ? C.WAVES[target] || 0 : 0;
   const speciesAll = D.allSpecies();
   const seenSpecies = speciesAll.filter((s) => (st.best[s.id]?.seen || 0) > 0).length;
+  if (st.starter && st.starter.done.length < STARTER_IDS.length) gradNew.current = true;   // the Lễ Nhập Môn card is only for a character that finished Nhập Môn while playing, not an old save
   const jobs = jobsReady(st);   // how many jobs (components/Jobs.tsx) could be done right now; the Công việc buttons only show a green dot when it is above 0
   const rep = st.pending.find((r) => !acked.includes(r.id));   // a report the player just closed is hidden at once, not after the server answers
   const zone = st.zones.find((z) => z.id === st.zone);
@@ -879,15 +881,18 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         <div className="row"><button className="link" onClick={() => setCredits(true)}>Ghi công</button><a className="link" href="/design">Bộ quy chuẩn giao diện</a></div>
       </footer>
 
-      {((!p.prologueSeen && !rep) || replay || (p.fresh && !rep)) && <Welcome st={st} aiOn={!!ai && ai.enabled && !ai.locked} guest={guest} onLink={() => setLinkOpen(true)} onDone={() => { setReplay(false); if (!p.prologueSeen || p.fresh) { p.prologueSeen = true; if (p.fresh) { freshSeen.current = true; delete p.fresh; } save(); re(); } }} />}
+      {((!p.prologueSeen && !rep) || replay || (p.fresh && !rep)) && <Welcome st={st} aiOn={!!ai && ai.enabled && !ai.locked} guest={guest} onLink={() => setLinkOpen(true)} onDone={() => { const again = replay; setReplay(false); if (again || !(p.tour || []).includes('coach')) setTimeout(() => setCoach(true), 350); if (!p.prologueSeen || p.fresh) { p.prologueSeen = true; if (p.fresh) { freshSeen.current = true; delete p.fresh; } save(); re(); } }} />}
 
       {(() => {
-        const id = p.prologueSeen && !p.fresh && !rep && !stage && !modal && !codex && !replay && !book ? pickHint(st, p.tour || []) : null;
+        const id = p.prologueSeen && !p.fresh && !rep && !stage && !modal && !codex && !replay && !book && !coach ? pickHint(st, p.tour || []) : null;
         if (!id) return null;
         const seen = () => { p.tour = [...new Set([...(p.tour || []), id])]; save(); re(); };
         return <HintCard st={st} id={id} onDone={seen} onOff={() => { p.tour = [...ALL_HINTS]; save(); re(); }} onBook={() => { seen(); setBook(true); }} />;
       })()}
-      {book && <GuideModal st={st} onClose={() => setBook(false)} />}
+      {book && <GuideModal st={st} onClose={() => setBook(false)} onCoach={() => setCoach(true)} />}
+      {coach && !replay && <Coach onView={narrow ? setView : undefined} onDone={() => { setCoach(false); if (!(p.tour || []).includes('coach')) { p.tour = [...(p.tour || []), 'coach']; save(); re(); } }} />}
+      {p.prologueSeen && !coach && !rep && !modal && !book && st.starter && st.starter.done.length >= STARTER_IDS.length && st.starter.done.length > 0 && gradNew.current && !(p.tour || []).includes('graduate')
+        && <Graduate onBook={() => setBook(true)} onClose={() => { p.tour = [...(p.tour || []), 'graduate']; save(); re(); }} />}
 
       {codex && (
         <div className="modal" onClick={() => setCodex(null)}>

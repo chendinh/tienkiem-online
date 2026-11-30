@@ -4,8 +4,9 @@ import * as C from '@/lib/content';
 import type { GS } from '@/lib/client/types';
 import { ElChip, Img } from './ui';
 import { BALANCE as B } from '@/lib/balance';
-import { STARTER, rewardText } from '@/lib/starter';
-import { TOPICS, TOUR_IDS, fill } from '@/lib/tour';
+import { STARTER, GRADUATE, rewardText } from '@/lib/starter';
+import { Icon } from './ds/Icon';
+import { TOPICS, CHAPTERS, fill, type Chapter } from '@/lib/tour';
 import { ModalClose } from './ds/ModalClose';
 
 // Freeze the page behind a full-screen overlay. iOS Safari ignores overflow:hidden on the body, so the page is pinned in place instead and put back at the same spot.
@@ -131,7 +132,7 @@ export function pickHint(st: GS, seen: string[]): string | null {
   for (const [id, on] of rules) if (on && !seen.includes(id)) return id;
   return null;
 }
-export const ALL_HINTS = TOUR_IDS;
+export const ALL_HINTS = TOPICS.map((t) => t.id);   // “Tắt gợi ý” silences the hint cards only, not the tour or the Lễ Nhập Môn
 
 export function HintCard({ st, id, onDone, onOff, onBook }: { st: GS; id: string; onDone: () => void; onOff: () => void; onBook: () => void }) {
   const t = TOPICS.find((x) => x.id === id);
@@ -175,19 +176,61 @@ export function StarterBar({ st, onBook }: { st: GS; onBook: () => void }) {
   );
 }
 
-export function GuideModal({ st, onClose }: { st: GS; onClose: () => void }) {
-  const v = tourVars(st);
+// The Cẩm nang: a book with a search box, chapter tabs and one card per page. It also holds the Nhập Môn list and the button that plays the
+// spotlight tour again, so a player who skipped everything can always find their way back.
+export function GuideModal({ st, onClose, onCoach }: { st: GS; onClose: () => void; onCoach?: () => void }) {
+  useLockScroll();
+  const v = tourVars(st), done = st.starter?.done ?? [];
+  const [q, setQ] = useState(''), [ch, setCh] = useState<Chapter | 'start'>('start'), [open, setOpen] = useState<string | null>(null);
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const nq = norm(q.trim());
+  const list = TOPICS.filter((t) => (nq ? norm(t.title + ' ' + t.guide).includes(nq) : t.ch === ch));
   return (
     <div className="modal" onClick={onClose} role="dialog" aria-modal="true" aria-label="Cẩm nang hướng dẫn">
       <ModalClose onClose={onClose} />
       <div className="modalBody guideBook" onClick={(e) => e.stopPropagation()}>
-        <h2>Cẩm nang hướng dẫn</h2>
-        <p className="hint">Mọi điều cần biết để chơi, bấm vào một mục để mở.</p>
-        <details className="guideItem" open>
-          <summary>Nhập Môn: bốn việc đầu tiên</summary>
-          <ol>{STARTER.map((x) => <li key={x.id}><b>{x.title}</b> (+{rewardText(x.reward)})<br />{x.how}</li>)}</ol>
-        </details>
-        {TOPICS.map((t) => <details key={t.id} className="guideItem"><summary>{t.title}</summary><p>{fill(t.guide, v)}</p></details>)}
+        <div className="gbHead">
+          <img src="/brand/emblem.webp" alt="" width={44} height={44} draggable={false} />
+          <div><h2>Cẩm nang hướng dẫn</h2><p className="hint">Tiên Linh ghi lại mọi điều cần biết trên đạo đồ.</p></div>
+        </div>
+        <label className="gbSearch"><Icon name="eye" size={16} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: đột phá, linh thú, túi đầy…" aria-label="Tìm trong Cẩm nang" /></label>
+        {!nq && <div className="gbTabs" role="tablist">
+          <button type="button" role="tab" aria-selected={ch === 'start'} className={ch === 'start' ? 'on' : ''} onClick={() => setCh('start')}><Icon name="sparkle" size={16} /><span>Nhập Môn</span></button>
+          {CHAPTERS.map((c) => <button key={c.id} type="button" role="tab" aria-selected={ch === c.id} className={ch === c.id ? 'on' : ''} onClick={() => { setCh(c.id); setOpen(null); }}><Icon name={c.icon} size={16} /><span>{c.title}</span></button>)}
+        </div>}
+        {!nq && ch === 'start' && <div className="gbStart">
+          {onCoach && <button type="button" className="gbCoach" onClick={() => { onClose(); onCoach(); }}>
+            <Icon name="play" size={18} /><span><b>Tiên Linh dẫn đường</b><small>Chỉ lại từng chỗ trên màn hình, chưa tới một phút</small></span></button>}
+          <ol className="gbSteps">{STARTER.map((x, k) => { const ok = done.includes(x.id), now = !ok && STARTER.findIndex((y) => !done.includes(y.id)) === k; return (
+            <li key={x.id} className={ok ? 'ok' : now ? 'now' : ''}><i>{ok ? <Icon name="check" size={14} /> : k + 1}</i><div><b>{x.title}</b><small>+{rewardText(x.reward)}</small>{!ok && <p>{x.how}</p>}</div></li>); })}
+            <li className={'grad' + (done.length >= STARTER.length ? ' ok' : '')}><i><Icon name="chest" size={14} /></i><div><b>Lễ Nhập Môn</b><small>+{rewardText(GRADUATE)}</small></div></li>
+          </ol>
+        </div>}
+        {(nq || ch !== 'start') && <div className="gbList">
+          {list.length === 0 && <p className="hint">Chưa có trang nào khớp “{q}”.</p>}
+          {list.map((t) => <div key={t.id} className={'gbCard' + (open === t.id || nq ? ' open' : '')}>
+            <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}><b>{t.title}</b><Icon name="chevron" size={14} /></button>
+            {(open === t.id || nq) && <p>{fill(t.guide, v)}</p>}
+          </div>)}
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+// Shown once when the last Nhập Môn job is paid: the Lễ Nhập Môn with what it gave and what to try next.
+export function Graduate({ onClose, onBook }: { onClose: () => void; onBook: () => void }) {
+  useLockScroll();
+  return (
+    <div className="gradWrap" role="dialog" aria-modal="true" aria-label="Lễ Nhập Môn" onClick={onClose}>
+      <div className="gradRays" aria-hidden="true" />
+      <div className="gradCard" onClick={(e) => e.stopPropagation()}>
+        <img className="gradSeal" src="/brand/emblem.webp" alt="" width={84} height={84} draggable={false} />
+        <small>Lễ Nhập Môn</small>
+        <h2>Ngươi đã chính thức bước lên đạo đồ</h2>
+        <div className="gradGifts">{rewardText(GRADUATE).split(' và ').map((g, i) => <span key={g} style={{ animationDelay: `${0.5 + i * 0.25}s` }}>{g}</span>)}</div>
+        <p>Từ đây hãy tự khám phá: đột phá cảnh giới, Nhiệm vụ ngày, Phó Bản Trảm Dị Thú và săn Dị Biến.</p>
+        <div className="wBtns"><button type="button" className="wBtn primary" onClick={onClose} autoFocus>Tiếp tục tu luyện</button><button type="button" className="wBtn ghost" onClick={() => { onClose(); onBook(); }}>Mở Cẩm nang</button></div>
       </div>
     </div>
   );

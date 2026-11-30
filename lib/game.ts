@@ -1491,7 +1491,13 @@ export function starterCheck(st: GameState, rep?: Report) {
     if (r.taming) { st.inv.taming[0] += r.taming; if (rep) rep.gain.taming += r.taming; }
     if (r.pill) { st.inv.hp[0] += r.pill; if (rep) rep.gain.hp += r.pill; }
     const last = s.done.length === ST.STARTER.length;
-    feed(st, { kind: 'story', text: `Nhập Môn (${s.done.length}/${ST.STARTER.length}): ${x.title}. Thưởng ${ST.rewardText(r)}.${last ? ' Ngươi đã hoàn thành Nhập Môn.' : ''}` });
+    if (last) {   // Lễ Nhập Môn
+      const g = ST.GRADUATE;
+      if (g.stones) earn(st, g.stones, 'Lễ Nhập Môn', rep);
+      if (g.taming) { st.inv.taming[0] += g.taming; if (rep) rep.gain.taming += g.taming; }
+      if (g.pill) { st.inv.hp[0] += g.pill; if (rep) rep.gain.hp += g.pill; }
+    }
+    feed(st, { kind: 'story', text: `Nhập Môn (${s.done.length}/${ST.STARTER.length}): ${x.title}. Thưởng ${ST.rewardText(r)}.${last ? ` Ngươi đã hoàn thành Nhập Môn, nhận Lễ Nhập Môn: ${ST.rewardText(ST.GRADUATE)}.` : ''}` });
     if (rep) rep.highlights.push({ prio: 65, kind: 'quest', text: `Nhập Môn: ${x.title}, +${ST.rewardText(r)}` });
   }
 }

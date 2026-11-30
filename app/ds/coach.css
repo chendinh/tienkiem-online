@@ -1,0 +1,88 @@
+/* Tiên Linh dẫn đường (components/Coach.tsx), the Cẩm nang book and the Lễ Nhập Môn card (components/Onboarding.tsx). */
+@layer game {
+  /* ---- spotlight tour */
+  .coach { position: fixed; inset: 0; z-index: var(--z-intro); }
+  .coachVeil { position: absolute; inset: 0; }
+  .coachHole { position: fixed; border-radius: var(--r-lg); pointer-events: none;
+    box-shadow: 0 0 0 200vmax rgb(4 6 12 / 0.74), 0 0 0 2px var(--gold-300), 0 0 26px 4px rgb(236 200 120 / 0.45);
+    transition: left 0.38s var(--ease-out), top 0.38s var(--ease-out), width 0.38s var(--ease-out), height 0.38s var(--ease-out); }
+  .coachHole i { position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--gold-200); opacity: 0; animation: coach-ping 2.2s var(--ease-out) infinite; }
+  .coachCard { position: fixed; display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 34px);
+    border-radius: var(--r-lg); border: 1px solid var(--line-gold-strong);
+    background: linear-gradient(160deg, rgb(32 28 22 / 0.97), rgb(12 14 22 / 0.97)); box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.85);
+    animation: coach-in 0.42s var(--ease-spring) both; }
+  .coachCard.above { animation-name: coach-in-up; }
+  .coachSpirit { position: absolute; left: -14px; top: -16px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, rgb(255 236 190 / 0.35), rgb(20 18 14 / 0.95) 70%); border: 1px solid var(--line-gold-strong);
+    box-shadow: 0 0 22px rgb(236 200 120 / 0.4); animation: float-bob 4s var(--ease-drift) infinite; }
+  .coachSpirit img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+  .coachTop { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+  .coachTop small { color: var(--text-3); font-size: var(--fs-xs); letter-spacing: 0.04em; }
+  .coachSkip { background: none; border: 0; color: var(--text-3); font-size: var(--fs-xs); min-height: 32px; padding: 0 4px; cursor: pointer; }
+  .coachTitle { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--gold-200); letter-spacing: 0.04em; }
+  .coachCard p { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-1); }
+  .coachDots { display: flex; gap: 4px; } .coachDots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: width 0.3s, background 0.3s; }
+  .coachDots i.done { background: var(--gold-500, #9a7a3a); } .coachDots i.on { width: 18px; border-radius: 3px; background: var(--gold-300); }
+  .coachBtns { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+  .coachBtns .btn { min-height: 40px; min-width: 84px; }
+  @keyframes coach-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+  @keyframes coach-in-up { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+  @keyframes coach-ping { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }
+
+  /* ---- Cẩm nang */
+  .guideBook { display: grid; gap: var(--sp-3); }
+  .gbHead { display: flex; align-items: center; gap: var(--sp-3); }
+  .gbHead img { border-radius: 50%; box-shadow: 0 0 16px rgb(236 200 120 / 0.35); }
+  .gbHead h2 { margin: 0; } .gbHead .hint { margin: 2px 0 0; }
+  .gbSearch { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); min-height: 44px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: rgb(0 0 0 / 0.3); color: var(--text-3); }
+  .gbSearch:focus-within { border-color: var(--line-gold-strong); }
+  .gbSearch input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-1); font-size: 16px; }
+  .gbTabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--sp-1)); padding: 2px var(--sp-1); }
+  .gbTabs::-webkit-scrollbar { display: none; }
+  .gbTabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 var(--sp-3); border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong); background: var(--glass-soft); color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast); }
+  .gbTabs button.on { color: var(--gold-200); border-color: var(--line-gold-strong); background: rgb(236 200 120 / 0.1); }
+  .gbStart { display: grid; gap: var(--sp-3); animation: w-rise 0.35s var(--ease-out) both; }
+  .gbCoach { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); text-align: left; cursor: pointer;
+    border: 1px solid var(--line-gold-strong); background: linear-gradient(120deg, rgb(236 200 120 / 0.16), rgb(120 200 180 / 0.06)); color: var(--gold-200); }
+  .gbCoach span { display: grid; } .gbCoach small { color: var(--text-2); }
+  .gbSteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+  .gbSteps li { display: flex; gap: var(--sp-3); padding: var(--sp-2) 0; position: relative; }
+  .gbSteps li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 36px; bottom: -6px; width: 2px; background: var(--line-strong); }
+  .gbSteps li.ok:not(:last-child)::after { background: var(--gold-400, #c9a45a); }
+  .gbSteps li > i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-style: normal; font-size: var(--fs-xs); font-weight: 700;
+    border: 1px solid var(--line-strong); background: rgb(0 0 0 / 0.35); color: var(--text-2); }
+  .gbSteps li.ok > i { background: var(--gold-300); border-color: var(--gold-200); color: #1b1408; }
+  .gbSteps li.now > i { border-color: var(--gold-300); color: var(--gold-200); box-shadow: 0 0 12px rgb(236 200 120 / 0.5); animation: pulse 2.4s var(--ease-drift) infinite; }
+  .gbSteps li div { display: grid; gap: 2px; font-size: var(--fs-sm); }
+  .gbSteps li b { color: var(--text-1); } .gbSteps li.ok b { color: var(--text-3); text-decoration: line-through; } .gbSteps li.now b { color: var(--gold-200); }
+  .gbSteps li small { color: var(--jade-300, #8fd3be); }
+  .gbSteps li p { margin: 2px 0 0; line-height: 1.55; color: var(--text-2); }
+  .gbSteps li.grad > i { color: var(--gold-200); border-color: var(--line-gold-strong); }
+  .gbList { display: grid; gap: var(--sp-2); animation: w-rise 0.3s var(--ease-out) both; }
+  .gbCard { border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--glass-soft); transition: border-color var(--dur-fast); }
+  .gbCard.open { border-color: var(--line-gold); }
+  .gbCard button { width: 100%; min-height: 46px; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3);
+    background: none; border: 0; color: var(--gold-200); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+  .gbCard button .ico { transition: transform var(--dur-fast); color: var(--text-3); } .gbCard.open button .ico { transform: rotate(90deg); }
+  .gbCard p { margin: 0; padding: 0 var(--sp-3) var(--sp-3); font-size: var(--fs-sm); line-height: 1.65; color: var(--text-2); animation: w-rise 0.25s var(--ease-out) both; }
+
+  /* ---- Lễ Nhập Môn */
+  .gradWrap { position: fixed; inset: 0; z-index: var(--z-intro); display: grid; place-items: center; padding: var(--sp-4); background: rgb(4 6 12 / 0.8); animation: w-rise 0.4s var(--ease-out) both; }
+  .gradRays { position: absolute; left: 50%; top: 42%; width: 140vmax; height: 140vmax; translate: -50% -50%; pointer-events: none; opacity: 0.5;
+    background: repeating-conic-gradient(from 0deg, rgb(236 200 120 / 0.14) 0deg 6deg, transparent 6deg 18deg);
+    mask: radial-gradient(circle, #000 0, transparent 45%); -webkit-mask: radial-gradient(circle, #000 0, transparent 45%); animation: spin 40s linear infinite; }
+  .gradCard { position: relative; width: min(420px, 100%); display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-5) var(--sp-5); text-align: center;
+    border-radius: var(--r-xl, 20px); border: 1px solid var(--line-gold-strong); background: linear-gradient(170deg, rgb(40 32 20 / 0.98), rgb(12 14 22 / 0.98));
+    box-shadow: 0 0 60px rgb(236 200 120 / 0.25); animation: coach-in 0.6s var(--ease-spring) both; }
+  .gradSeal { margin-top: -64px; border-radius: 50%; box-shadow: 0 0 34px rgb(236 200 120 / 0.6); animation: float-bob 4s var(--ease-drift) infinite; }
+  .gradCard small { color: var(--gold-300); letter-spacing: 0.24em; text-transform: uppercase; font-size: var(--fs-xs); }
+  .gradCard h2 { margin: 0; font-size: var(--fs-2xl); background: var(--gold-leaf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gradCard p { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
+  .gradGifts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: var(--sp-2) 0; }
+  .gradGifts span { padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--line-gold); background: rgb(236 200 120 / 0.1); color: var(--gold-200); font-weight: 700; font-size: var(--fs-sm); animation: coach-in 0.5s var(--ease-spring) both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .coachHole, .coachHole i, .coachCard, .coachSpirit, .gradRays, .gradSeal, .gradCard, .gradGifts span, .gbSteps li.now > i { animation: none; transition: none; }
+  }
+}
