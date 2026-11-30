@@ -75,6 +75,7 @@ export function PetTab({ st, eqx }: { st: GS; eqx: Eqx }) {
           {egg && <small>Còn {hatchLeft(st, egg)}</small>}
         </div>
       </div>
+      <HatchHistory box={box} />
       <PetLore />
       {list.length === 0 ? <div className="hint">Chưa có Linh Sủng nào.</div> : (
         <div className="petCards">
@@ -227,5 +228,29 @@ export function PetHatch({ st, eqx }: { st: GS; eqx: Eqx }) {
         {beat >= 4 && <button type="button" className="btn hot phDone" onClick={(e) => { e.stopPropagation(); done(); }}>Lưu bức tranh</button>}
       </div>
     </div>
+  );
+}
+
+// The nest's history: what every recent egg opened into, so a player who missed the moment can still see it (newest first).
+function HatchHistory({ box }: { box: PB.PetBox }) {
+  const log = box.log || [];
+  if (!log.length) return null;
+  const when = (t: number) => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+  return (
+    <details className="hatchLog">
+      <summary>Lịch sử ấp ({log.length})</summary>
+      <ol>{log.map((h, i) => {
+        const s = PB.PSP(h.sp);
+        return (
+          <li key={i} style={{ '--pc': s.hue } as CSSProperties}>
+            <PetPic sp={h.sp} stage={0} size={34} />
+            <span><b>{s.name}</b><small>{h.into
+              ? `Trùng loài, hòa vào ${PB.PSP(h.into).name}: +${PB.PET.dupXp.toLocaleString('vi-VN')} kinh nghiệm${h.better ? `, ${h.better}` : ''}`
+              : 'Linh Sủng mới, thành Ấu Thể'}</small></span>
+            <time>{when(h.at)}</time>
+          </li>
+        );
+      })}</ol>
+    </details>
   );
 }

@@ -1838,12 +1838,14 @@ function hatchEggs(st: GameState, rep?: Report) {
         if (b.man > a.man) better.push(`Linh Mẫn ${a.man}% → ${b.man}%`);
       }
       t = PB.hatchSayAgain(sp, PB.PSP(into.sp).name, better.join(', '));
+      box.log = [{ at: st.clock, sp, into: into.sp, better: better.join(', ') || undefined }, ...(box.log || [])].slice(0, PB.PET.logMax);
     } else {
       const p: PB.Pet = { id: ++st.uid, sp, lv: 1, xp: 0, ...roll };
       box.list.push(p);
       if (box.on === null) box.on = p.id;   // the first one follows at once
       box.news = [...(box.news || []), p.id].slice(-3);   // the player watches it come in (the hatching scene)
       t = PB.hatchSay(sp, box.on === p.id);
+      box.log = [{ at: st.clock, sp }, ...(box.log || [])].slice(0, PB.PET.logMax);
     }
     feed(st, { kind: 'event', text: t });
     if (rep) rep.highlights.push({ prio: 80, kind: 'pet', text: t });

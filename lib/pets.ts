@@ -20,7 +20,9 @@
 
 export interface Pet { id: number; sp: string; lv: number; xp: number; luc?: number; man?: number }   // luc, man: its Linh Lực and Linh Mẫn at Level 1, rolled when it hatched (missing: the middle of the range)
 export interface Egg { id: number; hatch: number }   // hatch: the tick it opens on (only the first egg of the list is in the nest)
-export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[]; news?: number[] }   // news: new ones whose hatching the player has not watched yet (components/Pets.tsx PetHatch)
+// One line of the nest's history: what an egg opened into. `into`: the species it merged into (an egg of a species already owned), `better`: what it raised.
+export interface HatchLog { at: number; sp: string; into?: string; better?: string }
+export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[]; news?: number[]; log?: HatchLog[] }   // log: the last eggs that opened, newest first   // news: new ones whose hatching the player has not watched yet (components/Pets.tsx PetHatch)
 
 export type PetSkill = 'heal' | 'cult' | 'stones' | 'herb';
 // What a fight row records of the Linh Sủng that followed: which one, its form, and, when its skill acted after the win, what it did (n: Sinh Lực, Tu Vi or Linh Thạch).
@@ -66,6 +68,7 @@ export const PET = {
   eggDropP: 1 / 2500,      // per won fight while the nest is empty; a character that plays all day wins about 4000 fights (far fewer while it waits at a Bình Cảnh)
   eggMax: 1,               // one egg is hatched at a time
   listMax: 12,             // Linh Sủng kept; a hatch of a species already owned gives that one experience instead (no duplicates to sort)
+  logMax: 20,              // lines kept in the nest's history
   dupXp: 1500,             // what such a hatch gives (about one Level in mid game, several early on)
   xpPerWin: 1,
   xpPerLevel: 120,         // experience from Level n to n+1 is xpPerLevel * n: Thành Thể (Lv9) after about 4300 wins, Linh Thể (Lv17) after about 16000. A new one needs a few days to catch up with its master
