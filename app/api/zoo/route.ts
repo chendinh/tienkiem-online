@@ -74,6 +74,8 @@ export async function POST(req: Request) {
       const out = await actGame(u.id, { type: 'zoo_harvest', rid: b.rid });
       return json({ ok: out.ok, code: out.code, data: out.data, views: await viewsOf(u.id, serverNow()) });
     }
+    // a guest's Linh Thú Viên stays closed (it draws with AI): nothing is saved, summoned or painted until it links an email
+    if (u.guest && (b?.step === 'save' || b?.step === 'summon' || b?.step === 'portrait')) return json({ ok: false, code: 'E_GUEST_LOCKED' }, 403);
     await ensureDaily();
     const beasts = await beastsOf(u.id, b?.step === 'save');
     if (!beasts) return json({ ok: false, code: 'E_NOT_FOUND' }, 404);

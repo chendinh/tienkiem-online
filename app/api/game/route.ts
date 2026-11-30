@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const logs = Number(new URL(req.url).searchParams.get('logs'));   // the newest journey row whose fight log the browser already has (lib/feedlogs.ts)
     const out = await getGame(u.id, Number.isSafeInteger(logs) && logs > 0 ? logs : 0);
     after(() => touchPresence(u.id));   // the minute counts as online time on the report page
-    if (wantLooks(u.id, (out.state as any)?.beasts)) after(() => paintWanted());
+    if (!u.guest && wantLooks(u.id, (out.state as any)?.beasts)) after(() => paintWanted());
     return json(out);
   });
 }
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     checkWrite(req);
     const u = await requireUser(req);
     const out = await actGame(u.id, await readBody(req));
-    if (wantLooks(u.id, (out.state as any)?.beasts)) after(() => paintWanted());   // a beast just tamed: its look is drawn now
+    if (!u.guest && wantLooks(u.id, (out.state as any)?.beasts)) after(() => paintWanted());   // a beast just tamed: its look is drawn now
     return json(out, out.ok || !out.code ? 200 : out.code === 'E_SERVER' ? 500 : 200);
   });
 }

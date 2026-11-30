@@ -1065,3 +1065,11 @@
   .hatchLog li small { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.4; }
   .hatchLog time { flex: none; color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 }
+
+/* Guests (2026-11-30): a feature that draws with AI is shown but locked until an email is linked; the small ⓘ (or the lock badge) says why */
+@layer game {
+  .aiLock { display: inline-flex; align-items: center; gap: 4px; }
+  .aiLockInfo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--glass-soft); color: var(--gold-200); cursor: pointer; }
+  .nav.aiLocked { filter: grayscale(0.85) brightness(0.75); position: relative; }
+  .nav.aiLocked::after { content: '🔒'; position: absolute; right: -2px; bottom: -2px; font-size: 11px; line-height: 1; filter: none; }
+}

@@ -25,6 +25,7 @@ import { raidArt, bossOfDay, raidDay, raidLive } from '@/lib/raid';
 import { DailyModal } from './Daily';
 import { MarketModal, AlchemyModal, Window, DaoModal, TitleModal, PurityModal, SettingsModal, OddsModal, ReportModal, ZoneModal, BreakModal, DecisionBar, PenPanel, type Act, type ActRes } from './Panels';
 import { avatarBaseSpec, poseSpec, outfitSpec, equipSig, PLAIN_SIG, ART_V, OWN_BASE_V } from '@/lib/avatarSpec';
+import { guestLook } from '@/lib/look';
 import { useGenImage } from '@/lib/useGenImage';
 import { Welcome, StarterBar, HintCard, GuideModal, Graduate, pickHint, ALL_HINTS } from './Onboarding';
 import { Coach } from './Coach';
@@ -159,7 +160,9 @@ function Hero({ st, tier, aura, on, offWhy, save, re, onBio, guest, onLink }: { 
   const breaks = useRef(0);
 
   const needBase = on && !av?.base;
-  const base = useGenImage(needBase ? avatarBaseSpec(st, baseV) : null, 0, baseTry);
+  // a guest is shown one of the shared guest looks (already drawn, nothing is paid); its own look is drawn once it links an email
+  const baseSpec = () => (guest ? avatarBaseSpec({ ...st, player: { ...st.player, look: guestLook(st.player.look) } }, 0) : avatarBaseSpec(st, baseV));
+  const base = useGenImage(needBase ? baseSpec() : null, 0, baseTry);
   useEffect(() => {
     if (needBase && base.url) { p.avatar = { base: base.url, url: base.url, sig: PLAIN_SIG, crop: base.crop, art: ART_V }; save(); re(); }
   }, [needBase, base.url]);
@@ -286,13 +289,16 @@ function Hero({ st, tier, aura, on, offWhy, save, re, onBio, guest, onLink }: { 
         </div>
       )}
       <div className="rerow">
-        <button className={`btn ${OUTFIT_DRAW && changed && canDraw ? 'hot' : ''}`} disabled={!OUTFIT_DRAW || (!guest && !canDraw)} onClick={draw} title={OUTFIT_DRAW ? (guest ? 'Cần liên kết email' : tip) : 'Tạm khóa'}><Icon name="brush" size={16} /> {label}</button>
+        <span className="aiLock">
+          <button className={`btn ${OUTFIT_DRAW && changed && canDraw && !guest ? 'hot' : ''}`} disabled={!OUTFIT_DRAW || guest || !canDraw} onClick={draw} title={guest ? 'Mở sau khi liên kết email' : OUTFIT_DRAW ? tip : 'Tạm khóa'}><Icon name="brush" size={16} /> {guest ? 'Vẽ theo trang bị' : label}</button>
+          {guest && <button type="button" className="aiLockInfo" aria-label="Vì sao chưa dùng được" onClick={() => setGuide(true)}><Icon name="info" size={14} /></button>}
+        </span>
         <button className="btn" onClick={onBio}><Icon name="book" size={16} /> Tiểu sử</button>
       </div>
       {guide && (
         <Window title="Vẽ nhân vật theo trang bị" icon="brush" onClose={() => setGuide(false)}>
           <div className="guestGuide" onClick={(e) => e.stopPropagation()}>
-            <p>Tài khoản khách dùng <b>xuất thân, linh căn, tính cách mặc định</b> và ảnh nhân vật gốc chung. Tính năng <b>vẽ nhân vật mặc đúng trang bị đang đeo</b> dành cho tài khoản đã liên kết email.</p>
+            <p>Tài khoản khách dùng <b>xuất thân, linh căn, tính cách mặc định</b> và ảnh nhân vật chung. Mọi tính năng có vẽ bằng AI (<b>vẽ theo trang bị</b>, tư thế đứng, <b>Linh Thú Viên</b>, Tiên Dung Họa Quán) mở sau khi <b>liên kết email</b>.</p>
             <p>Khi liên kết email, nhân vật của ngươi sẽ:</p>
             <ul>
               <li>được Thiên Đạo định đoạt <b>xuất thân, linh căn, tính cách riêng</b> (tiến trình giữ nguyên);</li>
@@ -395,7 +401,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [, setDailyTick] = useState(0);
   const [modal, setModal] = useState<null | 'settings' | 'odds' | 'rank' | 'market' | 'jobs' | 'raid' | 'night' | 'daily' | 'pen' | 'dex' | 'arts' | 'dao' | 'title' | 'purity' | 'alchemy'>(null);
   // Linh Thú Viên is its own page: a full page load, so the game (its timers, canvases, music) is gone and the zoo has the whole phone to itself
-  const goZoo = () => { cue.open(); window.location.assign('/linh-thu-vien'); };
+  const [aiLock, setAiLock] = useState<string | null>(null);   // a guest pressed a feature that draws with AI: it opens after linking an email
+  const goZoo = () => { if (guest) { setAiLock('Linh Thú Viên'); return; } cue.open(); window.location.assign('/linh-thu-vien'); };
   // Vạn Giới Tinh Đồ (the star chart of galaxies) is a page of its own too
   const goGalaxy = () => { cue.open(); window.location.assign('/tinh-ha'); };
   const openWin = (w: 'market' | 'jobs' | 'raid' | 'pen' | 'dex' | 'arts' | 'alchemy') => { cue.open(); setSideOpen(false); setModal(w); };
@@ -747,7 +754,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         </div>}
         <nav className="topNav" aria-label="Chức năng">
           <button type="button" aria-label="Phó Bản: Trảm Dị Thú" title="Phó Bản · Trảm Dị Thú: mỗi ngày một Dị Thú" className="nav pic raid quick" data-tone="gold" onClick={() => openWin('raid')}><span className="navArt raidArt" style={{ backgroundImage: `url(${raidArt(bossOfDay(raidDay(Date.now())).id, 'boss')})` }} aria-hidden="true" /><span className="navIco"><Icon name="atk" size={18} /></span><span className="lbl">Phó Bản</span>{raidLive(Date.now()) && <i className="raidLiveDot" aria-label="Đang khai chiến" />}</button>
-          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className="nav pic zoo quick" data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.png)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">Linh Thú Viên</span></button>
+          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.png)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">Linh Thú Viên</span></button>
           <button type="button" aria-label="Tinh Đồ" title="Vạn Giới Tinh Đồ" className="nav pic galaxy quick" data-tone="azure" onClick={goGalaxy}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/galaxy.png)' }} aria-hidden="true" /><span className="navIco"><Icon name="galaxy" size={18} /></span><span className="lbl">Tinh Đồ</span></button>
           <button type="button" aria-label="Phong Thần" className="nav pic rank quick" data-tone="gold" onClick={() => { cue.open(); setModal('rank'); }}><span className="navArt" style={{ backgroundImage: `url(${C.uiArt('ico_rank')})` }} aria-hidden="true" /><span className="navIco"><Icon name="crown" size={18} /></span><span className="lbl">Phong Thần</span></button>
           <button type="button" aria-label="Phường Thị" className="nav pic alt market" data-tone="gold" onClick={() => openWin('market')}><span className="navIco"><Icon name="stone" size={18} /></span><span className="lbl">Phường Thị</span></button>
@@ -971,7 +978,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {breakOpen && bott && <BreakModal st={st} onBreak={doBreak} onClose={() => setBreakOpen(false)} onLater={st.decision?.kind === 'break' ? () => { setBreakOpen(false); act('decide', { id: st.decision!.id, choice: 'later' }); } : undefined} />}
       {st.decision && !rep && !stage && p.prologueSeen && <DecisionBar st={st} act={act} onOpenBreak={() => setBreakOpen(true)} />}
       {modal === 'arts' && <Window title="Thần Thông" icon="bolt" info={HELP.arts()} wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}
-      {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú`} info={HELP.pen(st.caps.party)} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} /></Window>}
+      {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú`} info={HELP.pen(st.caps.party)} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} zooLocked={guest ? () => setAiLock('Linh Thú Viên') : undefined} /></Window>}
       {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : dexTab === 'sung' ? 'Tâm Họa Lục' : 'Album Pháp Khí'} info={HELP.dex(dexTab)} wide onClose={() => setModal(null)}>
         <div className="dexTabs"><Seg<'thu' | 'di' | 'khi' | 'sung'> label="Sưu Tập" value={dexTab} onChange={setDexTab} options={[{ v: 'thu', label: 'Linh Thú' }, { v: 'sung', label: 'Linh Sủng' }, { v: 'di', label: 'Dị Biến' }, { v: 'khi', label: 'Pháp Khí' }]} /></div>
         {dexTab === 'sung' && <PetAlbum st={st} />}
@@ -996,6 +1003,15 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             </div>
         </>}
       </Window>}
+      {aiLock && (
+        <Window title={aiLock} icon="lock" onClose={() => setAiLock(null)}>
+          <div className="guestGuide">
+            <p><b>{aiLock}</b> dùng AI để vẽ riêng cho ngươi nên chỉ mở cho tài khoản đã <b>liên kết email</b>.</p>
+            <p>Liên kết email miễn phí, giữ nguyên tiến trình, và mở mọi tính năng AI: vẽ nhân vật theo trang bị, Linh Thú Viên, Tiên Dung Họa Quán.</p>
+            <div className="rerow"><button className="btn hot" onClick={() => { setAiLock(null); setLinkOpen(true); }}>Liên kết email</button><button className="btn" onClick={() => setAiLock(null)}>Để sau</button></div>
+          </div>
+        </Window>
+      )}
       {linkOpen && <LinkEmailModal onClose={() => setLinkOpen(false)} onLinked={(em) => { setUser({ ...user, email: em, guest: false }); setLinkOpen(false); if (saveTimer.current) clearTimeout(saveTimer.current); toast('Đã liên kết email. Thiên Đạo đang định đoạt số mệnh riêng cho ngươi…', true); setTimeout(() => window.location.reload(), 900); }} />}
       {modal === 'dao' && <DaoModal dao={p.dao} email={guest ? 'khách (chưa liên kết email)' : email} onClose={() => setModal(null)} />}
       {modal === 'purity' && <PurityModal st={st} onClose={() => setModal(null)} />}

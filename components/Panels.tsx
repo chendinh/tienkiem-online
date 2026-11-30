@@ -605,7 +605,8 @@ const PenTile = memo(function PenTile({ b, inParty, onOpen }: PenTileProps) {
     </button>
   );
 }, samePenTile);
-export function PenPanel({ st, act, say }: { st: GS; act: Act; say: (t: string, ok?: boolean) => void }) {
+// zooLocked: a guest (no email yet): the Linh Thú Viên button is shown disabled with an ⓘ that says why
+export function PenPanel({ st, act, say, zooLocked }: { st: GS; act: Act; say: (t: string, ok?: boolean) => void; zooLocked?: () => void }) {
   const [sel, setSel] = useState<number | null>(null);
   const beasts = st.beasts.slice().sort((a, b) => b.power - a.power);
   const party = new Set(beasts.slice(0, st.caps.party).map((b) => b.id));
@@ -644,7 +645,9 @@ export function PenPanel({ st, act, say }: { st: GS; act: Act; say: (t: string, 
             </div>
             <div className="eqAct">
               {cur.mut
-                ? <button className="btn hot" title="Mở Linh Thú Viên với con này đã đứng sẵn trên nền" onClick={() => window.location.assign(`/linh-thu-vien?add=${cur.id}`)}><Icon name="zoo" size={16} /> Đưa vào Linh Thú Viên</button>
+                ? zooLocked
+                  ? <span className="aiLock"><button className="btn" disabled title="Mở sau khi liên kết email"><Icon name="zoo" size={16} /> Đưa vào Linh Thú Viên</button><button type="button" className="aiLockInfo" aria-label="Vì sao chưa dùng được" onClick={zooLocked}><Icon name="info" size={14} /></button></span>
+                  : <button className="btn hot" title="Mở Linh Thú Viên với con này đã đứng sẵn trên nền" onClick={() => window.location.assign(`/linh-thu-vien?add=${cur.id}`)}><Icon name="zoo" size={16} /> Đưa vào Linh Thú Viên</button>
                 : <button className="btn hot" onClick={() => sellOne(cur)}>Bán +{fmt(releaseValue(cur))} <Icon name="stone" size={15} /></button>}
               <button className="btn" title="Treo con này trong khung trên trang nhân vật, ai bấm vào tên ngươi trên bảng xếp hạng cũng thấy" onClick={() => frameOne(cur)}><Icon name="sparkle" size={15} /> {framed(cur.id) ? 'Gỡ khỏi khung' : 'Trưng bày'}</button>
               <button className="btn ghost" onClick={() => setSel(null)}>Đóng</button>
