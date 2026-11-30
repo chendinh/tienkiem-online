@@ -2,47 +2,14 @@
 // smoke and jaws, the pictures of the techniques (components/fx/SkillFx.ts through its sink), the mist, the dim sky and the red edge of rage. The lair's clips, the
 // numbers, the banners and the HUD stay in the DOM. Loaded only by the browser, only when a stage is shown (components/RaidScene.tsx imports it dynamically).
 // It draws when told to (`render`): the caller owns the loop, so it can slow it down or stop it. `destroy` frees every texture.
-import { Application, CanvasSource, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
-import type { FxSink, Tex } from '../fx/SkillFx';
+import { Application, CanvasSource, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { EASE, bezier, canvas, clamp, fxPlayer, loadImg, textureStore, type Img } from './core';
 
 export interface CastMember { name: string; art: string; color: string; face: 1 | -1; me: boolean; mvp: boolean; home: { x: number; y: number } /* percent of the stage */; bob: { dur: number; delay: number } /* ms */ }
 export interface Pose { x: number; y: number; rot: number /* degrees */; scale: number; op: number }
-type Img = HTMLCanvasElement | HTMLImageElement;
 
 const TAU = Math.PI * 2;
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-const loadImg = (src: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-
-// ---- CSS timing and keyframes, for what was a Web Animation or a CSS animation
-function bezier(x1: number, y1: number, x2: number, y2: number) {
-  const at = (t: number, a: number, b: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t * t * t;
-  return (x: number) => {
-    let lo = 0, hi = 1;
-    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (at(m, x1, x2) < x) lo = m; else hi = m; }
-    return at((lo + hi) / 2, y1, y2);
-  };
-}
-const EASE: Record<string, (x: number) => number> = { linear: (x) => x, 'ease-in': bezier(0.42, 0, 1, 1), 'ease-out': bezier(0, 0, 0.58, 1), 'ease-in-out': bezier(0.42, 0, 0.58, 1) };
 const ENTER = bezier(0.2, 0.8, 0.3, 1);
-interface Key { at: number; o: number; tx: number; ty: number; r: number; sx: number; sy: number; clip: number /* share cut off the right */ }
-// the transforms SkillFx writes: translate(x, y), translateY(y), rotate(rad), scale(a[, b]), scaleY(b), always in that order
-function keyOf(f: Keyframe): Key {
-  const k: Key = { at: (f.offset as number) ?? NaN, o: f.opacity === undefined ? 1 : Number(f.opacity), tx: 0, ty: 0, r: 0, sx: 1, sy: 1, clip: 0 };
-  for (const [, fn, args] of String(f.transform || '').matchAll(/(\w+)\(([^)]*)\)/g)) {
-    const [a, b] = args.split(',').map((x) => parseFloat(x));
-    if (fn === 'translate') { k.tx = a; k.ty = b || 0; } else if (fn === 'translateY') k.ty = a; else if (fn === 'rotate') k.r = a; else if (fn === 'scale') { k.sx = a; k.sy = b ?? a; } else if (fn === 'scaleY') k.sy = a;
-  }
-  const cut = /inset\(\S+ ([\d.]+)%/.exec(String(f.clipPath || '')); if (cut) k.clip = Number(cut[1]) / 100;
-  return k;
-}
-function keysOf(frames: Keyframe[]): Key[] {
-  const l = frames.map(keyOf), n = l.length;
-  if (Number.isNaN(l[0].at)) l[0].at = 0;
-  if (Number.isNaN(l[n - 1].at)) l[n - 1].at = 1;
-  for (let i = 1; i < n - 1; i++) if (Number.isNaN(l[i].at)) { let j = i; while (Number.isNaN(l[j].at)) j++; const a = l[i - 1].at, step = (l[j].at - a) / (j - i + 1); for (let m = i; m < j; m++) l[m].at = a + step * (m - i + 1); }
-  return l;
-}
 
 // ---- the pictures of a cultivator: the shadow and the glows that were CSS filters, drawn into the picture once
 type Look = 'normal' | 'me' | 'act' | 'ko' | 'flash';
@@ -122,8 +89,6 @@ interface Member {
   flashAt: number; flashMs: number; flashPeak: number; flashHold: number;
   enterAt: number; enterFrom: number;
 }
-interface FxSprite { s: Sprite; url: string; w: number; h: number; x: number; y: number; originY: number; keys: Key[]; start: number; dur: number; ease: (x: number) => number }
-
 export async function createRaidStage(host: HTMLElement, o: { resolution: number }) {
   const app = new Application();
   // WebGL only: without it this throws and the stage stays plain DOM (Pixi would otherwise fall back to a 2D canvas)
@@ -134,16 +99,7 @@ export async function createRaidStage(host: HTMLElement, o: { resolution: number
   let W = 360, H = 640, res = o.resolution, dead = false;
   const font = getComputedStyle(host).fontFamily || 'sans-serif';
 
-  // ---- textures: everything made here is destroyed with the stage
-  const made = new Set<Texture>();
-  const texCache = new Map<Img, Texture>();
-  const keep = (t: Texture) => { made.add(t); return t; };
-  const texFrom = (img: Img) => {
-    let t = texCache.get(img);
-    if (!t) { t = keep(new Texture({ source: img instanceof HTMLCanvasElement ? new CanvasSource({ resource: img }) : new ImageSource({ resource: img }) })); texCache.set(img, t); }
-    return t;
-  };
-  const drop = (t: Texture | undefined, source = true) => { if (t && made.delete(t)) t.destroy(source); };
+  const store = textureStore(), keep = store.keep, texFrom = store.from, drop = store.drop;
 
   // ---- the layers, bottom to top
   const root = app.stage;
@@ -264,53 +220,12 @@ export async function createRaidStage(host: HTMLElement, o: { resolution: number
     end() { for (const p of pools) for (let k = p.n; k < p.list.length; k++) p.list[k].visible = false; },
   };
 
-  // ---- the techniques: each sprite plays its keyframes, then goes
-  let fxList: FxSprite[] = [];
-  const urls = new Map<string, Texture | null>(), cuts = new Map<string, Texture>();
-  const fromUrl = (url: string) => {
-    if (urls.has(url)) return urls.get(url);
-    urls.set(url, null);
-    void loadImg(url).then((im) => { if (!dead && im) urls.set(url, texFrom(im)); });
-    return null;
-  };
-  // the left part of a picture (the wipe of a slash), in twelve steps
-  const cutOf = (url: string, t: Texture, clip: number) => {
-    const step = Math.round(clip * 12); if (step <= 0) return t;
-    const key = `${url}|${step}`; let c = cuts.get(key);
-    if (!c) { c = keep(new Texture({ source: t.source, frame: new Rectangle(0, 0, Math.max(1, t.width * (1 - step / 12)), t.height) })); cuts.set(key, c); }
-    return c;
-  };
-  const sink: FxSink = (tex: Tex, w, h, cx, cy, frames, delay, duration, easing) => {
-    const s = new Sprite(); s.visible = false; skills.addChild(s);
-    fromUrl(tex.url);
-    fxList.push({ s, url: tex.url, w, h, x: cx, y: cy, originY: frames[0].transformOrigin ? 1 : 0.5, keys: keysOf(frames), start: performance.now() + delay, dur: Math.max(1, duration), ease: EASE[easing] || EASE.linear });
-  };
-  const playFx = (now: number) => {
-    fxList = fxList.filter((f) => {
-      const p = (now - f.start) / f.dur;
-      if (p >= 1) { f.s.destroy(); return false; }
-      const base = fromUrl(f.url); if (!base) { f.s.visible = false; return true; }
-      // before its delay it shows its first keyframe (fill: 'both')
-      const e = f.ease(clamp(p, 0, 1)), k = f.keys;
-      let i = 0; while (i < k.length - 2 && e > k[i + 1].at) i++;
-      const a = k[i], b = k[i + 1] || a, u = b.at > a.at ? clamp((e - a.at) / (b.at - a.at), 0, 1) : 1, mix = (x: number, y: number) => x + (y - x) * u;
-      const op = mix(a.o, b.o), clip = mix(a.clip, b.clip);
-      if (op <= 0.004 || clip >= 0.96) { f.s.visible = false; return true; }
-      const t = cutOf(f.url, base, clip), shown = t.width / base.width;
-      f.s.texture = t; f.s.visible = true; f.s.alpha = Math.min(1, op);
-      f.s.anchor.set(0.5 / shown, f.originY);
-      f.s.position.set(f.x + mix(a.tx, b.tx), f.y + mix(a.ty, b.ty) + (f.originY - 0.5) * f.h);
-      f.s.rotation = mix(a.r, b.r);
-      f.s.scale.set((mix(a.sx, b.sx) * f.w) / base.width, (mix(a.sy, b.sy) * f.h) / base.height);
-      return true;
-    });
-  };
+  const player = fxPlayer(skills, store, () => !dead);
 
   const api = {
     dirty: true,
-    brush, sink, setCast, resize,
-    /** Pictures of the techniques, loaded before they are needed. */
-    preload(list: string[]) { for (const u of list) fromUrl(u); },
+    brush, sink: player.sink, setCast, resize,
+    preload: player.preload,
     cardH,
     pose(s: number, q: Pose) {
       const x = members[s]; if (!x) return;
@@ -369,18 +284,17 @@ export async function createRaidStage(host: HTMLElement, o: { resolution: number
         }
         if (x.hp !== x.hpTo) { const u = clamp((now - x.hpAt) / 350, 0, 1); x.hp = u >= 1 ? x.hpTo : x.hpFrom + (x.hpTo - x.hpFrom) * EASE['ease-out'](u); x.hpFill.width = Math.max(0.001, cardW() * 0.36 * x.hp); }
       }
-      playFx(now);
+      player.play(now);
       app.renderer.render(root);
       api.dirty = false;
     },
     /** Takes away every bullet and technique (a film ends or starts again). */
-    reset() { if (dead) return; brush.begin(); brush.end(); for (const f of fxList) f.s.destroy(); fxList = []; dim.alpha = 0; dim.visible = false; },
+    reset() { if (dead) return; brush.begin(); brush.end(); player.clear(); dim.alpha = 0; dim.visible = false; },
     destroy() {
       if (dead) return;
-      dead = true; fxList = []; members = [];
+      dead = true; player.forget(); members = [];
       app.destroy({ removeView: true }, { children: true });
-      for (const t of made) t.destroy(true);
-      made.clear(); texCache.clear(); looks.clear(); urls.clear(); cuts.clear();
+      store.destroy(); looks.clear();
     },
   };
   return api;
