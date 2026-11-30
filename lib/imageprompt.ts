@@ -19,13 +19,15 @@ const BEAST = `${CORE}, fantasy realistic creature, hyper-realistic animal anato
 const ENV = 'a cinematic xianxia environment';
 // Linh Sủng (lib/pets.ts) live in the mind, not in the world: each one is a PAINTING, in traditional ink wash (thủy mặc) on rice paper, the opposite of the
 // realistic 3D Linh Thú. It is drawn on its own (never from a character, an item or a worn piece) and the character's portrait never shows it.
-// The painting grows with the pet: a few sparse strokes for the newborn, a finished masterpiece for the spirit form.
+// The painting grows with the pet: light strokes for the newborn, a finished masterpiece for the spirit form. INK is the egg's; the creatures use SPIRIT.
 const INK = 'A traditional Chinese ink wash painting (shui-mo) on aged xuan rice paper, painted with a soft brush: expressive flowing brush strokes, ink gradations from deep black to pale grey, delicate light color washes, generous empty paper space. Not a photograph, not a 3D render, not a cartoon, not anime. The paper has no calligraphy, no red seal stamp, no signature and no writing of any kind';
 const PAPER = 'on plain warm cream rice paper with a subtle fiber texture and nothing else';
+// The creatures themselves are mythical spirit beasts of old xianxia painting, never an everyday pet (2026-11-30: the first set looked like modern kittens and rabbits).
+const SPIRIT = 'A classical Chinese xianxia spirit beast painting on aged xuan rice paper, in the ancient gongbi and ink wash manner of old mythological scrolls: fine flowing ink outlines, mineral pigments of azurite, malachite and cinnabar, touches of gold leaf, stylised auspicious clouds. A legendary immortal creature with an elegant ancient design, not an everyday pet, not a modern illustration or children book art. Not a photograph, not a 3D render, not a cartoon, not anime. The paper has no calligraphy, no red seal stamp, no signature and no writing of any kind';
 const PET_STAGE = [
-  'as a tiny newborn, painted with only a few light, sparse brush strokes and faint washes, much of it suggested rather than drawn, as if the painting has just begun',
-  'grown into a young adult, larger and more graceful, painted with fuller confident brushwork, richer ink tones and soft color washes',
-  'in its majestic spirit form, painted as a finished masterpiece: bold sweeping strokes, deep ink, luminous color washes, delicate touches of gold leaf and a swirl of ink mist around it',
+  'as a young hatchling spirit: small and gentle but already clearly mythical, light delicate brushwork, soft washes, only a faint wisp of spirit cloud, plenty of empty paper',
+  'grown into its adult form: larger, longer and more graceful in a lively dynamic pose, its mythical features fully developed, richer colors and fuller brushwork, flowing clouds around it',
+  'in its majestic celestial form, a finished masterpiece filling the paper: grand sweeping pose, a radiant golden halo behind it, long flowing celestial ribbons, deep ink and luminous mineral colors, rich gold leaf and rolling auspicious clouds',
 ];
 // For characters and items only: the costume, accessories and weapon read as ONE designed set.
 const SET = 'costume, accessories and weapon designed as one matching set';
@@ -243,9 +245,10 @@ export function buildPlan(spec: any): Plan {
     const sp = oneOf(spec.sp, ['egg', ...PB.PET_SPECIES.map((s) => s.id)]);
     if (sp === 'egg') return { kind: 'pet', prompt: `${INK}. A single spirit egg, a smooth round egg drawn with one soft brush outline, a pale gold wash inside and a faint swirl of ink mist around it, centered ${PAPER}. No people. ${NEG}`, width: 768, height: 768, seed: hash('pet|egg'), pri: 2 };
     const st = intIn(spec.st, 0, 2), en = PB.PSP(sp).en;
-    const base = `${INK}. A gentle, lovable spirit creature as a painter imagines it: ${en}, ${PET_STAGE[0]}, full body, centered, facing the viewer, ${PAPER}. No people. ${NEG}`;
+    const base = `${SPIRIT}. ${en[0].toUpperCase()}${en.slice(1)}, ${PET_STAGE[0]}, one creature only, full body, centered, ${PAPER}. No people. ${NEG}`;
     if (st === 0) return { kind: 'pet', prompt: base, width: 768, height: 768, seed: hash(`pet|${sp}`), pri: 2 };
-    return { kind: 'pet', prompt: base.replace(PET_STAGE[0], PET_STAGE[st]), editPrompt: `Edit this image. Paint the same creature ${PET_STAGE[st]}. Keep exactly the same species, colors and markings, the same ink wash painting style, the same composition and the same plain rice paper. Do not add calligraphy, seals or any writing. ${NEG}`, refs: [{ kind: 'pet', sp, st: 0 }], editor: 'single', width: 768, height: 768, seed: hash(`pet|${sp}`), pri: 2 };
+    // drawn by the model that takes a list of pictures (editor 'multi'): the single-picture editor kept the pose and once turned the carp into a bird
+    return { kind: 'pet', prompt: base.replace(PET_STAGE[0], PET_STAGE[st]), editPrompt: `Use this image only to know the creature. Paint a completely new picture of the same creature (${en}) ${PET_STAGE[st]}. Same species, colors, markings and fine-line painting style. Paint it on a brand new, spotless, perfectly smooth sheet of pale cream silk paper: the background is a soft even color with no texture, no stains, no speckles, no cracks, no flaking paint and no grunge anywhere; every cloud and wave is drawn with clean flowing outlines and smooth washes. Do not add calligraphy, seals or any writing. ${NEG}`, refs: [{ kind: 'pet', sp, st: 0 }], editor: 'multi', width: 768, height: 768, seed: hash(`pet|${sp}|${st}`), pri: 2 };
   }
 
   if (spec.kind === 'item') {

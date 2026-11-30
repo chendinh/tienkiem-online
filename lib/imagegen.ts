@@ -42,7 +42,7 @@ interface Store { locked?: { until: number; reason: string }; queue: Job[]; runn
 const g = globalThis as any;
 const S: Store = g.__tutienImg || (g.__tutienImg = { queue: [], running: 0, inflight: new Set(), failed: new Map(), started: [], lastStart: 0, timer: null });
 // Bump when prompt wording changes: drops queued jobs built from the old wording.
-const PROMPT_VERSION = 17;
+const PROMPT_VERSION = 18;
 if (g.__tutienImgVer !== PROMPT_VERSION) { S.queue.length = 0; S.inflight.clear(); S.failed.clear(); S.started = []; S.locked = undefined; g.__tutienImgVer = PROMPT_VERSION; }
 
 export function provider(): { name: Provider; enabled: boolean; concurrency: number; minIntervalMs: number; crop: number; paid: boolean } {
@@ -193,7 +193,7 @@ const QA: Record<string, string> = {
   label: 'Is this ONE flat, ornate game-interface button plaque (no person and no scene; carved ornaments such as dragons, phoenixes and flowers ON the plaque are fine) whose words are clearly readable, without garbled or extra letters? Stylized brush calligraphy is fine as long as the words are legible.',
   item: 'Is this a single inanimate object (a weapon, clothing, jewelry, talisman, bound manual book or similar item) shown on its own, with NO person, face or hands visible?',
   monster: 'Does this show a creature (an animal or mythical beast) with NO human person in it?',
-  pet: 'Is this ONE small creature (an animal or mythical beast) or ONE egg, painted in a traditional Chinese ink wash style on paper (not a photo, not a 3D render, not a cartoon), with NO human person in it, and with no calligraphy, red seal stamp or other writing?',
+  pet: 'Is this ONE small creature (an animal or mythical beast) or ONE egg, painted on paper in a Chinese painting style (ink wash or fine-line gongbi; colors, gold, antlers, halos and clouds are all welcome; not a photo, not a 3D render, not a cartoon), with NO human person in it, and with no calligraphy, red seal stamp or other writing?',
   avatar: 'Is this ONE person standing, drawn as a high-quality fantasy illustration or a realistic 3D game render (a realistic look is wanted; not pixel art, not a collage, not a snapshot of a real person in modern clothes), with the whole body visible from head to feet, the face turned toward the viewer (front or three-quarter view, not in strict profile, not from behind), and natural balanced adult body proportions (not chibi, no oversized head, no very short legs)?',
   outfit: 'Is this ONE person in East Asian fantasy clothing, drawn as a high-quality fantasy illustration or a realistic 3D game render (a realistic look is wanted; not pixel art, not a collage, not a snapshot of a real person in modern clothes), with the face visible and natural balanced adult body proportions (not chibi, no oversized head, no very short legs)?',
 };

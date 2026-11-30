@@ -42,15 +42,15 @@ export const PET_SPECIES: PetSpecies[] = [
   { id: 'tho', name: 'Ngọc Thố', skill: 'Hồi Xuân', kind: 'heal', luc: [3, 5, 0.2], man: [18, 32, 0.5], hue: '#9fe0d0',
     enter: 'một vệt ánh trăng mát lạnh', how: 'light',
     lore: 'Tương truyền thỏ ngọc giã thuốc trên cung Quảng Hàn. Vệt trăng ấy còn vương dược khí, nên Ngọc Thố giỏi xoa dịu vết thương của chủ.',
-    en: 'a jade rabbit spirit with soft white fur touched with pale jade green, long ears, a tiny crescent moon on its forehead' },
+    en: 'the Jade Rabbit of the Moon Palace, a mythical spirit beast: a slender rabbit as luminous as white jade, extraordinarily long ears flowing back like silk ribbons with jade-green tips, jade-green auspicious cloud-scroll markings on its body, a golden crescent moon on its forehead and a thin moon halo behind it, a long celestial silk ribbon floating around it' },
   { id: 'meo', name: 'Vân Miêu', skill: 'Ngộ Đạo', kind: 'cult', luc: [10, 20, 0.4], man: [18, 32, 0.5], hue: '#b9c8ff',
     enter: 'một luồng mây khí lững lờ', how: 'qi',
     lore: 'Mây đến rồi đi, chẳng vướng bận điều gì. Có Vân Miêu nằm trong tâm, lòng chủ lặng như mặt hồ, ngộ đạo nhanh hơn.',
-    en: 'a cloud cat spirit with soft silver-blue fur whose tail and paws dissolve into wisps of cloud, calm golden eyes' },
+    en: 'the Cloud Spirit Cat, an ancient mythical beast and clearly not a house cat: a lithe long-bodied feline with tall tufted ears, narrow glowing golden eyes, silver-blue fur with ancient cloud-scroll markings, a flowing mane of mist, two very long tails that curl into auspicious clouds, a small round jade disc on a red silk cord at its neck, its paws standing on clouds' },
   { id: 'ca', name: 'Kim Lý', skill: 'Chiêu Tài', kind: 'stones', luc: [10, 20, 0.4], man: [15, 29, 0.5], hue: '#ffcf6e',
     enter: 'một làn hương sen thoang thoảng', how: 'scent',
     lore: 'Cá chép vượt Long Môn mang theo phúc khí của sông nước. Kim Lý nằm trong tâm ai, tài lộc tự tìm đến người ấy.',
-    en: 'a golden koi carp spirit floating in the air, gold and vermilion scales, long flowing fins like silk ribbons' },
+    en: 'the Golden Dragon Carp that is turning into a dragon at the Dragon Gate: a koi body with gold and vermilion scales, long curling dragon whiskers, small branching golden antlers, very long fins and tail flowing like silk ribbons, a glowing pearl floating before it, leaping above stylised ancient Chinese ink waves' },
 ];
 export const PET = {
   hatchTicks: 1440,        // 2 hours of game time (5 s ticks)
