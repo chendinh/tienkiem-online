@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // "Tiên Linh dẫn đường": the spotlight tour that runs once right after the story intro (and again from Cài đặt or the Cẩm nang).
 // It dims the whole screen, cuts a soft hole around one real element of the game and puts a short card from the guide spirit beside it,
@@ -39,19 +39,12 @@ const visible = (sel: string): HTMLElement | null => {
 
 export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachStep[]; onView?: (v: 'hero' | 'journey') => void; onDone: () => void }) {
   const [i, setI] = useState(0);
-  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const elRef = useRef<HTMLElement | null>(null), dir = useRef(1);
+  const holeRef = useRef<HTMLDivElement>(null), cardRef = useRef<HTMLDivElement>(null);
+  // where the hole and the card are now and where they are heading: moved by hand every frame (no React render, no CSS transition
+  // chasing a moving target), each frame a fixed share of the way, so a step change glides and a scroll is followed without a jolt
+  const cur = useRef<{ x: number; y: number; w: number; h: number; cx: number; cy: number } | null>(null);
   const step = steps[i];
-
-  const measure = useCallback(() => {
-    const el = elRef.current;
-    if (!el || !el.isConnected) return;
-    const r = el.getBoundingClientRect(), pad = step?.pad ?? 8, vh = window.innerHeight;
-    // only the part of the element that is on screen is lit, so a tall panel never pushes the hole (or the card) off the screen
-    const top = Math.max(r.top - pad, 8), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
-    const nb = { x: r.left - pad, y: top, w: r.width + pad * 2, h: Math.max(40, bottom - top) };
-    setBox((b) => (b && Math.abs(b.x - nb.x) < 1 && Math.abs(b.y - nb.y) < 1 && Math.abs(b.w - nb.w) < 1 && Math.abs(b.h - nb.h) < 1 ? b : nb));
-  }, [step]);
 
   // find the element of this step: switch the phone view first, wait a frame for it to draw, skip the step if it is not there
   useLayoutEffect(() => {
@@ -66,44 +59,60 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle
       const r = el.getBoundingClientRect(), vh = window.innerHeight;
       const y = r.height > vh * 0.5 ? window.scrollY + r.top - 72 : window.scrollY + r.top - (vh - r.height) / 2 + 60;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      if (Math.abs(y - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     }, step.view ? 120 : 20);
     return () => { gone = true; clearTimeout(t); };
   }, [i, step, steps.length, onView]);
 
-  // follow the element every frame while the tour is open (smooth scroll, a panel that grows, the keyboard on a phone): cheap, one rect per frame
   useEffect(() => {
-    let id = 0;
-    const loop = () => { measure(); id = requestAnimationFrame(loop); };
+    let id = 0, last = performance.now();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const loop = (now: number) => {
+      id = requestAnimationFrame(loop);
+      const el = elRef.current, hole = holeRef.current, card = cardRef.current;
+      if (!el || !el.isConnected || !hole || !card) return;
+      const vw = window.innerWidth, vh = window.innerHeight, pad = (step?.pad ?? 8);
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;   // the old element was just hidden (the phone view switched): stay put until the new one is found
+      // only the part of the element that is on screen is lit, so a tall panel never pushes the hole (or the card) off the screen
+      const top = Math.max(r.top - pad, 8), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
+      const tx = r.left - pad, ty = top, tw = r.width + pad * 2, th = Math.max(40, bottom - top);
+      const ch = card.offsetHeight || 190, cw = card.offsetWidth || 340;
+      const below = ty + th + ch + 24 < vh || ty < vh - ty - th;
+      const tcx = Math.max(12, Math.min(vw - cw - 12, tx + tw / 2 - cw / 2));
+      const tcy = below ? Math.min(vh - ch - 12, ty + th + 14) : Math.max(12, ty - ch - 14);
+      const c = cur.current;
+      if (!c || reduce) cur.current = { x: tx, y: ty, w: tw, h: th, cx: tcx, cy: tcy };
+      else {
+        const k = 1 - Math.pow(0.0009, Math.min(64, now - last) / 1000);   // frame-rate independent ease: ~90% of the way in 0.33s
+        c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.w += (tw - c.w) * k; c.h += (th - c.h) * k; c.cx += (tcx - c.cx) * k; c.cy += (tcy - c.cy) * k;
+      }
+      last = now;
+      const b = cur.current!;
+      hole.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`; hole.style.width = `${b.w}px`; hole.style.height = `${b.h}px`; hole.style.opacity = '1';
+      card.style.transform = `translate3d(${b.cx}px, ${b.cy}px, 0)`; card.style.opacity = '1';
+    };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
-  }, [measure]);
+  }, [step]);
 
   useEffect(() => { if (i >= steps.length) onDone(); }, [i, steps.length, onDone]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone(); if (e.key === 'ArrowRight' || e.key === 'Enter') go(1); if (e.key === 'ArrowLeft') go(-1); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   });
-  const go = (d: number) => { dir.current = d; elRef.current = null; setI((n) => Math.max(0, n + d)); };
+  const go = (d: number) => { dir.current = d; setI((n) => Math.max(0, n + d)); };   // the old element stays lit until the new one is found, then everything glides over
   if (!step) return null;
-
-  // the card goes under the hole when there is room, else above it; on a phone it is always full width
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 800, vw = typeof window !== 'undefined' ? window.innerWidth : 400;
-  const below = box ? box.y + box.h + 210 < vh || box.y < vh - box.y - box.h : true;
-  const cardW = Math.min(360, vw - 24);
-  const cardStyle: CSSProperties = box
-    ? { width: cardW, left: Math.max(12, Math.min(vw - cardW - 12, box.x + box.w / 2 - cardW / 2)), ...(below ? { top: Math.min(vh - 210, box.y + box.h + 14) } : { bottom: Math.max(12, vh - box.y + 14) }) }
-    : { width: cardW, left: (vw - cardW) / 2, top: vh / 2 - 90 };
+  const cardW = typeof window !== 'undefined' ? Math.min(360, window.innerWidth - 24) : 340;
 
   return (
     <div className="coach" role="dialog" aria-modal="true" aria-label="Tiên Linh dẫn đường">
       <div className="coachVeil" onClick={(e) => e.stopPropagation()} />
-      {box && <div className="coachHole" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} aria-hidden="true"><i /></div>}
-      <div className={'coachCard' + (below ? ' below' : ' above')} style={cardStyle} key={i}>
+      <div className="coachHole" ref={holeRef} aria-hidden="true"><i /></div>
+      <div className="coachCard" ref={cardRef} style={{ width: cardW }}>
         <div className="coachSpirit" aria-hidden="true"><img src="/art/ui/tienlinh.jpg" onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith('emblem.webp')) t.src = '/brand/emblem.webp'; }} alt="" width={46} height={46} draggable={false} /></div>
         <div className="coachTop"><small>Tiên Linh dẫn đường · {i + 1}/{steps.length}</small><button type="button" className="coachSkip" onClick={onDone}>Bỏ qua</button></div>
-        <b className="coachTitle">{step.title}</b>
-        <p>{step.text}</p>
+        <div className="coachText" key={i}><b className="coachTitle">{step.title}</b><p>{step.text}</p></div>
         <div className="coachDots" aria-hidden="true">{steps.map((_, k) => <i key={k} className={k < i ? 'done' : k === i ? 'on' : ''} />)}</div>
         <div className="coachBtns">
           {i > 0 && <button type="button" className="btn sm ghost" onClick={() => go(-1)}>Trước</button>}

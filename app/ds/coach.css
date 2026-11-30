@@ -3,15 +3,15 @@
   /* ---- spotlight tour */
   .coach { position: fixed; inset: 0; z-index: var(--z-intro); }
   .coachVeil { position: absolute; inset: 0; }
-  .coachHole { position: fixed; border-radius: var(--r-lg); pointer-events: none;
+  .coachHole { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform, width, height; border-radius: var(--r-lg); pointer-events: none;
     box-shadow: 0 0 0 200vmax rgb(4 6 12 / 0.74), 0 0 0 2px var(--gold-300), 0 0 26px 4px rgb(236 200 120 / 0.45);
-    transition: left 0.38s var(--ease-out), top 0.38s var(--ease-out), width 0.38s var(--ease-out), height 0.38s var(--ease-out); }
+    transition: opacity 0.3s var(--ease-out); }
   .coachHole i { position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--gold-200); opacity: 0; animation: coach-ping 2.2s var(--ease-out) infinite; }
-  .coachCard { position: fixed; display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 34px);
+  .coachCard { position: fixed; left: 0; top: 0; opacity: 0; will-change: transform; transition: opacity 0.3s var(--ease-out); display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 34px);
     border-radius: var(--r-lg); border: 1px solid var(--line-gold-strong);
     background: linear-gradient(160deg, rgb(32 28 22 / 0.97), rgb(12 14 22 / 0.97)); box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.85);
-    animation: coach-in 0.42s var(--ease-spring) both; }
-  .coachCard.above { animation-name: coach-in-up; }
+  }
+  .coachText { display: grid; gap: var(--sp-2); animation: coach-text 0.34s var(--ease-out) both; }
   .coachSpirit { position: absolute; left: -14px; top: -16px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
     background: radial-gradient(circle at 40% 35%, rgb(255 236 190 / 0.35), rgb(20 18 14 / 0.95) 70%); border: 1px solid var(--line-gold-strong);
     box-shadow: 0 0 22px rgb(236 200 120 / 0.4); animation: float-bob 4s var(--ease-drift) infinite; }
@@ -26,6 +26,7 @@
   .coachBtns { display: flex; justify-content: flex-end; gap: var(--sp-2); }
   .coachBtns .btn { min-height: 40px; min-width: 84px; }
   @keyframes coach-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+  @keyframes coach-text { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
   @keyframes coach-in-up { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
   @keyframes coach-ping { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }
 
@@ -83,6 +84,6 @@
   .gradGifts span { padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--line-gold); background: rgb(236 200 120 / 0.1); color: var(--gold-200); font-weight: 700; font-size: var(--fs-sm); animation: coach-in 0.5s var(--ease-spring) both; }
 
   @media (prefers-reduced-motion: reduce) {
-    .coachHole, .coachHole i, .coachCard, .coachSpirit, .gradRays, .gradSeal, .gradCard, .gradGifts span, .gbSteps li.now > i { animation: none; transition: none; }
+    .coachHole, .coachHole i, .coachCard, .coachText, .coachSpirit, .gradRays, .gradSeal, .gradCard, .gradGifts span, .gbSteps li.now > i { animation: none; transition: none; }
   }
 }
