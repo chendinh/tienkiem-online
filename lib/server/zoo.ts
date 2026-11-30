@@ -8,7 +8,7 @@ import * as C from '../content';
 import * as D from '../daily';
 import * as A from '../anim';
 import { boxOk } from '../garden';
-import { ETA_MIN, ZOO_MOTION, parseZoo, variantOf, type Stage, type ZooLayout, type ZooMode } from '../zoo';
+import { ETA_MIN, ZOO_MOTION, onePerLook, parseZoo, variantOf, type Stage, type ZooLayout, type ZooMode } from '../zoo';
 import { lookFailed, takeWanted, type LookKey } from './zoolooks';
 export { wantLooks } from './zoolooks';
 
@@ -44,15 +44,13 @@ export async function cutsFor(keys: { sp: string; look: string }[]): Promise<Map
   return out;
 }
 
-// the newest finished still cut-out of each (species, look, pose) among those asked for; the key is `species:look:pose`, and a picture made before poses existed is the 'stand' one
+// the still cut-out of each (species, look) among those asked for, one for each (onePerLook); the key is `species:look`
 export async function stillsFor(keys: { sp: string; look: string }[]): Promise<Map<string, ZooStill>> {
-  const out = new Map<string, ZooStill>();
   const sps = [...new Set(keys.map((k) => k.sp))];
-  if (!sps.length) return out;
+  if (!sps.length) return new Map();
   const r = await query<{ id: string; spec: any; box: any }>(
     `SELECT id, meta->'spec' AS spec, meta->'box' AS box FROM images WHERE kind = 'animstill' AND meta->'spec'->>'sp' = ANY($1::text[]) ORDER BY created`, [sps]);
-  for (const x of r.rows) if (x.spec?.sp && x.spec?.mut && boxOk(x.box)) out.set(`${x.spec.sp}:${x.spec.mut}:${x.spec.pose || 'stand'}`, { id: x.id, url: `/api/img/${x.id}`, box: x.box });
-  return out;
+  return onePerLook(r.rows.filter((x) => x.spec?.sp && x.spec?.mut && boxOk(x.box)).map((x) => ({ sp: String(x.spec.sp), look: String(x.spec.mut), pose: x.spec.pose, value: { id: x.id, url: `/api/img/${x.id}`, box: x.box } as ZooStill })));
 }
 // The pen makes only still cut-outs (cheap) unless ZOO_VIDEO=1 turns the video clips back on as an option
 export const stillOnly = () => process.env.ZOO_VIDEO !== '1';
@@ -63,9 +61,9 @@ const why = (o: { status: string; why?: string }): Summon => (o.status === 'limi
 
 // One step forward for a creature that has no cut-out yet: whichever step is missing is started (or found already running) and its stage is answered.
 // The page asks again every few seconds until the answer is 'ready'; every step is saved under an id made from what went into it, so nothing is made or paid for twice.
-export async function summon(sp: string, look: string, mode: ZooMode = 'video', pose = 'stand'): Promise<Summon> {
-  if (!speciesOk(sp) || !A.mutationOf(look) || !A.poseOk(pose)) return { status: 'invalid' };
-  if (mode === 'still') { const k = (await stillsFor([{ sp, look }])).get(`${sp}:${look}:${pose}`); if (k) return { status: 'ready', still: k }; }
+export async function summon(sp: string, look: string, mode: ZooMode = 'video'): Promise<Summon> {
+  if (!speciesOk(sp) || !A.mutationOf(look)) return { status: 'invalid' };
+  if (mode === 'still') { const k = (await stillsFor([{ sp, look }])).get(`${sp}:${look}`); if (k) return { status: 'ready', still: k }; }
   else { const known = (await cutsFor([{ sp, look }])).get(`${sp}:${look}`); if (known) return { status: 'ready', cut: known }; }
   const base = await request({ kind: 'monster', sp });
   if (base.status === 'pending') return { status: 'making', stage: 'base', eta: ETA_MIN.base, imgStarted: true };
@@ -80,15 +78,15 @@ export async function summon(sp: string, look: string, mode: ZooMode = 'video', 
     if (r.status !== 'ready' || !r.url) return why(r);
     from = idFromUrl(r.url);
   }
-  const v: Out = await variant(sp, look, from, true, mode === 'still' ? pose : 'stand');
+  const v: Out = await variant(sp, look, from, true, mode === 'still' ? 'image' : 'lab');
   if (v.status === 'pending') return { status: 'making', stage: 'variant', eta: ETA_MIN.variant, started: !!v.started };
   if (v.status !== 'ready' || !v.id) return why(v);
   const src = v.id;
   if (mode === 'still') {   // no video: the flat-ground picture with its background removed
-    const x: Out = await still(sp, look, src, pose);
+    const x: Out = await still(sp, look, src);
     if (x.status === 'pending') return { status: 'making', stage: 'cut', eta: ETA_MIN.cut, started: !!x.started };
     if (x.status !== 'ready' || !x.id) return why(x);
-    const k = (await stillsFor([{ sp, look }])).get(`${sp}:${look}:${pose}`);
+    const k = (await stillsFor([{ sp, look }])).get(`${sp}:${look}`);
     return k ? { status: 'ready', still: k } : { status: 'making', stage: 'cut', eta: 1 };
   }
   const c: Out = await clip(sp, look, ZOO_MOTION, src);
@@ -116,11 +114,11 @@ export async function saveZoo(acc: string, raw: unknown, own: ReadonlySet<number
 
 // Run in the background after the answer is sent, by the call that started a step: when the step is done, start the next one at once, in the same function, instead of
 // waiting for the page to ask again (the page asks every few seconds, and may be closed). It stops when something is not ours to wait for or the function's time is up.
-export async function carryOn(sp: string, look: string, mode: ZooMode = 'video', pose = 'stand'): Promise<void> {
+export async function carryOn(sp: string, look: string, mode: ZooMode = 'video'): Promise<void> {
   for (let i = 0; i < 5; i++) {
     await imageIdle();
     await idle();
-    const o = await summon(sp, look, mode, pose);
+    const o = await summon(sp, look, mode);
     if (o.status !== 'making') return;
     if (!o.started && !o.imgStarted) return;   // another function is making it: it will carry on itself, or the page's next question will
   }

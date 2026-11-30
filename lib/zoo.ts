@@ -19,9 +19,17 @@ export const ZOO_BGS: ZooBg[] = [
   { id: 'tinhha', name: 'Tinh Hà', src: '/art/zones/tinhha_v.jpg' },
   { id: 'xichviem', name: 'Xích Viêm', src: '/art/zones/xichviem_v.jpg' },
 ];
-// The pose a creature takes on a perch: by the kind of place the perch is named for (rock, stream, bank, island, far, left/right, near); any other perch: standing.
-const POSE_BY_PERCH: [RegExp, string][] = [[/^(da|xa)/, 'watch'], [/^suoi/, 'drink'], [/^(bo|dao)/, 'rest'], [/^(trai|phai)/, 'walk']];
-export const poseOf = (perchId: string): string => POSE_BY_PERCH.find(([r]) => r.test(perchId))?.[1] || 'stand';
+// A Dị Biến look has ONE transformed picture in the pen (2026-11-30): nothing is drawn again when the creature is moved. An earlier version drew one per pose,
+// so a look may have several: the standing one is shown, else the first drawn. `rows` are oldest first; the key of the answer is `species:look`.
+export function onePerLook<T>(rows: readonly { sp: string; look: string; pose?: string | null; value: T }[]): Map<string, T> {
+  const out = new Map<string, T>(), standing = new Set<string>();
+  for (const r of rows) {
+    const k = `${r.sp}:${r.look}`, stand = !r.pose || r.pose === 'stand';
+    if (!out.has(k) || (stand && !standing.has(k))) out.set(k, r.value);
+    if (stand) standing.add(k);
+  }
+  return out;
+}
 export const zooBgOk = (id: unknown): id is string => ZOO_BGS.some((b) => b.id === id);
 
 export interface ZooItem { uid: string; beast: number; perch: string; x: number; y: number; flip: boolean; k: number }

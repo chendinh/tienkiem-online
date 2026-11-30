@@ -105,6 +105,18 @@ async function readImage(id: string): Promise<{ data: Buffer; ext: string } | nu
   return { data: u ? await readBlob(u) : p.data, ext: p.ext };
 }
 
+// A player's picture that failed AFTER money was spent on it (the reviewer refused it, a broken cut-out) is not tried again for this long: every try is paid,
+// and a player could otherwise tap "try again", or reload, for ever. Kept in the database, so every server instance knows.
+const PAID_FAIL_MS = 24 * 3600000;
+const failKey = (id: string) => `anim.fail.${id}`;
+async function failedLately(id: string): Promise<boolean> {
+  try { return Date.now() - Number((await query<{ v: string }>(`SELECT value->>'t' AS v FROM kv WHERE key = $1`, [failKey(id)])).rows[0]?.v || 0) < PAID_FAIL_MS; } catch { return false; }
+}
+async function noteFail(id: string) {
+  try { await query(`INSERT INTO kv (key, value) VALUES ($1, jsonb_build_object('t', $2::float8)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [failKey(id), Date.now()]); }
+  catch (e: any) { console.warn('[anim] could not keep the failure:', String(e?.message || e).slice(0, 120)); }
+}
+
 // ---- one job: claim it, answer "pending" at once, finish in the background (the route keeps the function alive with idle())
 // Which ledger pays a job: the lab's own, or the game's pictures (IMAGE_BUDGET_USD).
 type Fund = 'lab' | 'image';
@@ -120,6 +132,7 @@ async function launch(id: string, cost: number, work: (pay: (usd: number) => Pro
   if (S.inflight.has(id)) return { status: 'pending', id };
   const f = S.failed.get(id);
   if (f && Date.now() - f.t < 60000) return { status: 'failed', why: f.why };
+  if (fund === 'image' && (await failedLately(id))) return { status: 'failed', why: 'failed lately' };
   const money = await fundLeft(fund);
   if (money.spent + cost > money.cap) {   // said in the log (the page only keeps the game's own picture), so a stop for money is never silent
     console.warn(`[anim] ${fund === 'image' ? 'IMAGE_BUDGET_USD' : 'LAB_BUDGET_USD'} reached (${money.spent.toFixed(2)} + ${cost.toFixed(3)} > ${money.cap}), not drawing`, id);
@@ -131,14 +144,17 @@ async function launch(id: string, cost: number, work: (pay: (usd: number) => Pro
   if (late) { await releaseJobs([id]); return { status: 'ready', id }; }
   S.inflight.add(id);
   void (async () => {
+    let paid = 0;
+    const into = payInto(fund), pay = async (usd: number) => { paid += usd; await into(usd); };
     try {
-      const d = await work(payInto(fund)), date = new Date().toISOString();
+      const d = await work(pay), date = new Date().toISOString();
       for (const m of d.more || []) await store({ id: m.id, kind: m.kind, ext: m.ext, buf: m.buf, meta: { ...m.meta, provider: 'fal', date } });
       await store({ id, kind: d.kind, ext: d.ext, buf: d.buf, meta: { ...d.meta, provider: 'fal', date } });
       S.failed.delete(id);
     } catch (e: any) {
       const why = String(e?.message || e).slice(0, 200);
       S.failed.set(id, { t: Date.now(), why });
+      if (fund === 'image' && paid > 0) await noteFail(id);
       console.warn('[anim] failed', id, why, e?.body ? JSON.stringify(e.body).slice(0, 200) : '');
     } finally { S.inflight.delete(id); await releaseJobs([id]); }
   })();
@@ -152,10 +168,10 @@ export async function idle(maxMs = 285000): Promise<void> {
 
 // ---- a mutated variant of a creature: an edit of its base picture
 // plain: the Linh Thú Viên's picture, the creature on one flat colour (A.plainPrompt). For 'ngusac' the base picture is the game's own rainbow picture and only its ground changes.
-export async function variant(sp: string, mutId: string, baseId: string, plain = false, pose = 'stand'): Promise<Out> {
+export async function variant(sp: string, mutId: string, baseId: string, plain = false, fund: Fund = plain ? 'lab' : 'image'): Promise<Out> {
   const m = A.mutationOf(mutId);
   if (!m || !A.isPictureId(baseId)) return { status: 'invalid' };
-  const model = variantModel(), prompt = plain ? A.posePrompt(m, m.id === 'ngusac', pose) : A.variantPrompt(m), cost = variantCost();
+  const model = variantModel(), prompt = plain ? A.plainPrompt(m, m.id === 'ngusac') : A.variantPrompt(m), cost = variantCost();
   const rev = await variantRev();   // the owner's "draw again" (lib/server/variants.ts) raises it: new picture ids and a new draw
   const id = sha('variant', sp, m.id, baseId, model, prompt, ...(rev ? [rev] : []));
   return launch(id, cost, async (pay) => {
@@ -175,8 +191,8 @@ export async function variant(sp: string, mutId: string, baseId: string, plain =
       if (v.ok) out = buf; else { why = v.why; seed += 7919; }
     }
     if (!out) throw new Error('rejected by review: ' + why);
-    return { buf: out, ext: 'jpg', kind: 'animvar', meta: { spec: { kind: 'variant', sp, mut: m.id, base: baseId, ...(plain ? { plain: true } : {}), ...(plain && pose !== 'stand' ? { pose } : {}) }, model, prompt, seed, cost: r4(spent) } };
-  }, plain ? 'lab' : 'image');   // the portrait of a look is a player's picture; the flat-ground one feeds the Linh Thú Viên clips
+    return { buf: out, ext: 'jpg', kind: 'animvar', meta: { spec: { kind: 'variant', sp, mut: m.id, base: baseId, ...(plain ? { plain: true } : {}) }, model, prompt, seed, cost: r4(spent) } };
+  }, fund);   // a player's picture (the portrait, the pen's still) is paid from IMAGE_BUDGET_USD; the flat ground a video clip is made from, from the lab's
 }
 
 // ---- a looping clip made from one picture (the base picture or a variant)
@@ -240,11 +256,11 @@ export async function cut(sp: string, mutId: string, motionId: string, clipId: s
 // ---- a still cut-out: the creature's flat-ground picture with its background removed (a PNG with alpha, kind 'animstill'), for the pen's "tĩnh" option. It is one picture
 // through one cheap background removal (about 0.02 USD) instead of a video clip and its cut-out, and its `box` (where the creature is inside the picture, as shares of it,
 // the same thing the page measures from a clip) is measured here, once, so the page needs no canvas.
-export async function still(sp: string, mutId: string, srcId: string, pose = 'stand'): Promise<Out> {
+export async function still(sp: string, mutId: string, srcId: string): Promise<Out> {
   const m = A.mutationOf(mutId);
   if (!m || !A.isPictureId(srcId)) return { status: 'invalid' };
   const cutM = process.env.FAL_FG_CUT_MODEL || A.DEFAULT_FG_CUT_MODEL, cost = A.FG_CUT_USD;
-  const id = sha('still', sp, m.id, srcId, cutM, pose);
+  const id = sha('still', sp, m.id, srcId, cutM, 'stand');   // 'stand' keeps the ids of the pictures made when there were poses
   return launch(id, cost, async (pay) => {
     const src = await readImage(srcId);
     if (!src) throw new Error('the picture is gone');
@@ -260,8 +276,8 @@ export async function still(sp: string, mutId: string, srcId: string, pose = 'st
     const { data, info } = await sharp(out).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
     const box = G.alphaBox(data, info.width, info.height);
     if (!box) throw new Error('nothing is left after the cut-out');
-    return { buf: out, ext: 'png', kind: 'animstill', meta: { spec: { kind: 'still', sp, mut: m.id, src: srcId, ...(pose !== 'stand' ? { pose } : {}) }, model: cutM, cost, box } };
-  });
+    return { buf: out, ext: 'png', kind: 'animstill', meta: { spec: { kind: 'still', sp, mut: m.id, src: srcId }, model: cutM, cost, box } };
+  }, 'image');
 }
 
 // ---- the foreground layer of a zone's scene: grass, rocks and roots as a PNG with alpha (kind 'animfg')

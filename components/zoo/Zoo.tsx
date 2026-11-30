@@ -1,12 +1,11 @@
 'use client';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer } from 'react';
 import { ASPECT, DEFAULT_PERCHES, HEIGHT, K_RANGE, frameOf, newUid, sizeOf, snapPerch, type Box } from '@/lib/garden';
-import { AIR, GLOW, LIGHT, LOOK_COLOR, ZOO_BGS, etaText, poseOf, sparks, specks, variantName, type Stage, type ZooItem, type ZooMode } from '@/lib/zoo';
+import { AIR, GLOW, LIGHT, LOOK_COLOR, ZOO_BGS, etaText, sparks, specks, variantName, type Stage, type ZooItem, type ZooMode } from '@/lib/zoo';
 import { useGenImage } from '@/lib/useGenImage';
 import { useLookPic } from '@/lib/useLookPic';
 import { monsterSpec } from '@/lib/avatarSpec';
 import { Icon } from '@/components/ds/Icon';
-import { POSES } from '@/lib/anim';
 import { Creature } from '@/components/lab/Creature';
 import { StillCreature, type StillPic } from './Still';
 
@@ -15,7 +14,6 @@ import { StillCreature, type StillPic } from './Still';
 interface Cut { id: string; alpha: string; url?: string; alphaUrl?: string }
 interface Beast { id: number; sp: string; name: string; level: number; look: string; cut: Cut | null; still?: StillPic | null }
 interface Making { status: 'making' | 'failed' | 'limited' | 'disabled' | 'wait'; stage?: Stage; eta?: number; why?: string }
-const POSE_NAMES = POSES;
 const keyOf = (b: { sp: string; look: string }) => `${b.sp}:${b.look}`;
 const pc = (n: number) => `${n}%`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -80,11 +78,12 @@ export function Zoo() {
   const [err, setErr] = useState('');
   const [vis, setVis] = useState(true);
   const stage = useRef<HTMLDivElement>(null), drag = useRef<string | null>(null), alive = useRef(true), loops = useRef(new Set<string>());
+  const tray = useRef<HTMLDivElement>(null);
   const want = useRef(0);   // a beast asked for in the address (?add=), still to be put on the picture
   const cutsRef = useRef(cuts); cutsRef.current = cuts;
   const stillsRef = useRef(stills); stillsRef.current = stills;
-  // a still picture is made for each pose (the pose follows the perch, see poseOf); a clip has no poses
-  const have = (k: string, m: ZooMode, pose = 'stand') => (m === 'still' ? !!stillsRef.current[`${k}:${pose}`] : !!cutsRef.current[k]);
+  // a look has one still picture and one clip, whatever perch the creature stands on
+  const have = (k: string, m: ZooMode) => (m === 'still' ? !!stillsRef.current[k] : !!cutsRef.current[k]);
   const saved = useRef<{ bg: string; lay: Record<string, ZooItem[]> }>({ bg: ZOO_BGS[0].id, lay: {} });
   const bgInfo = ZOO_BGS.find((x) => x.id === bg) || ZOO_BGS[0];
   const perches = DEFAULT_PERCHES[bg] || [];
@@ -92,16 +91,16 @@ export function Zoo() {
   const byId = useMemo(() => new Map((beasts || []).map((b) => [b.id, b])), [beasts]);
 
   // ---- making what is missing: ask the server every few seconds; it starts the next step and says which one it is at
-  const run = useCallback(async (b: Beast, m0?: ZooMode, pose = 'stand') => {
-    const md = m0 || modeRef.current, k = md === 'still' ? `${keyOf(b)}:${pose}` : keyOf(b), lk = `${k}|${md}`;
-    if (loops.current.has(lk) || have(keyOf(b), md, pose)) return;
+  const run = useCallback(async (b: Beast, m0?: ZooMode) => {
+    const md = m0 || modeRef.current, k = keyOf(b), lk = `${k}|${md}`;
+    if (loops.current.has(lk) || have(k, md)) return;
     loops.current.add(lk);
     try {
       while (alive.current) {
         let r: Response, j: any;
-        try { r = await post({ step: 'summon', beast: b.id, mode: md, pose }); j = await r.json().catch(() => ({})); } catch { setMaking((m) => ({ ...m, [k]: { status: 'wait' } })); await sleep(8000); continue; }
+        try { r = await post({ step: 'summon', beast: b.id, mode: md }); j = await r.json().catch(() => ({})); } catch { setMaking((m) => ({ ...m, [k]: { status: 'wait' } })); await sleep(8000); continue; }
         if (r.status === 401) { window.location.assign('/'); return; }
-        if (j.status === 'ready' && (md === 'still' ? j.still : j.cut)) { if (md === 'still') setStills((c) => ({ ...c, [`${keyOf(b)}:${pose}`]: j.still })); else setCuts((c) => ({ ...c, [k]: j.cut })); setMaking((m) => { const n = { ...m }; delete n[k]; return n; }); return; }
+        if (j.status === 'ready' && (md === 'still' ? j.still : j.cut)) { if (md === 'still') setStills((c) => ({ ...c, [k]: j.still })); else setCuts((c) => ({ ...c, [k]: j.cut })); setMaking((m) => { const n = { ...m }; delete n[k]; return n; }); return; }
         if (j.status === 'making') setMaking((m) => ({ ...m, [k]: { status: 'making', stage: j.stage, eta: j.eta } }));
         else { setMaking((m) => ({ ...m, [k]: { status: j.status === 'limited' || j.status === 'disabled' ? j.status : 'failed', why: j.why } })); return; }
         await sleep(4000);
@@ -134,7 +133,7 @@ export function Zoo() {
         const w = Number(new URLSearchParams(window.location.search).get('add'));
         if (Number.isInteger(w) && w > 0) { want.current = w; window.history.replaceState(null, '', window.location.pathname); }
         // a beast that was put down earlier and has no clip yet carries on being made
-        for (const it of (j.zoo.lay?.[j.zoo.bg] || []) as ZooItem[]) { const b = list.find((x) => x.id === it.beast); if (b && !(md === 'still' ? sc[`${keyOf(b)}:${poseOf(it.perch)}`] : c[keyOf(b)])) void run(b, md, poseOf(it.perch)); }
+        for (const it of (j.zoo.lay?.[j.zoo.bg] || []) as ZooItem[]) { const b = list.find((x) => x.id === it.beast); if (b && !(md === 'still' ? sc[keyOf(b)] : c[keyOf(b)])) void run(b, md); }
       } catch { setErr('Không gọi được máy chủ.'); setBeasts([]); }
     })();
     const onVis = () => setVis(document.visibilityState === 'visible');
@@ -147,7 +146,16 @@ export function Zoo() {
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
-  useEffect(() => { if (!beasts) return; for (const it of items) { const b = byId.get(it.beast), pose = poseOf(it.perch); if (b && !have(keyOf(b), modeRef.current, pose)) void run(b, undefined, pose); } }, [bg, beasts, mode, stillOnly, items.map((i) => `${i.beast}.${i.perch}`).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!beasts) return; for (const it of items) { const b = byId.get(it.beast); if (b && !have(keyOf(b), modeRef.current)) void run(b); } }, [bg, beasts, mode, stillOnly, items.map((i) => i.beast).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a mouse wheel scrolls the tray sideways: a mouse drag pulls a creature out, so on a computer there is no other way to reach the later ones
+  useEffect(() => {
+    const el = tray.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return; e.preventDefault(); el.scrollLeft += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY; };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [editing, beasts]);
 
   // ---- the layout
   const edit = (fn: (l: ZooItem[]) => ZooItem[]) => { setLay((l) => ({ ...l, [bg]: fn(l[bg] || []) })); setDirty(true); setSavedAt(0); };
@@ -162,7 +170,7 @@ export function Zoo() {
     const uid = newUid();
     edit((l) => [...l, { uid, beast: b.id, perch: s.perch.id, x: s.x, y: s.y, flip: false, k: 1 }]);
     setSel(uid);
-    if (modeRef.current === 'video' && !have(keyOf(b), 'video')) void run(b);   // a still is made for the pose of the perch it is on, by the effect above
+    if (modeRef.current === 'video' && !have(keyOf(b), 'video')) void run(b);   // a still is asked for by the effect above
   }
   // the beast asked for in the address goes onto the perch with the fewest creatures, and the page opens ready to save
   useEffect(() => {
@@ -219,7 +227,7 @@ export function Zoo() {
   const setMode = (m: ZooMode) => { setModeState(m); try { window.localStorage.setItem('zoo.mode', m); } catch { /* not kept */ } };
   const selItem = items.find((i) => i.uid === sel);
   const placed = new Set(items.map((i) => i.beast));
-  const eta = (b: Beast) => { const m = making[keyOf(b)] || Object.entries(making).find(([k]) => k.startsWith(`${keyOf(b)}:`))?.[1]; return etaText(m?.stage); };
+  const eta = (b: Beast) => etaText(making[keyOf(b)]?.stage);
 
   if (beasts === null) return <main className="zv"><p className="zv-note">Đang mở Linh Thú Viên…</p></main>;
   return (
@@ -264,11 +272,9 @@ export function Zoo() {
             {items.map((it) => {
               const b = byId.get(it.beast), pr = perches.find((p) => p.id === it.perch);
               if (!b || !pr) return null;
-              const k = keyOf(b), cm = modeRef.current, pose = poseOf(it.perch), c = cm === 'video' ? cuts[k] : undefined, z = 10 + Math.round(it.y * 1000) * 2, size = sizeOf(pr, it.k), m = making[cm === 'still' ? `${k}:${pose}` : k];
-              // the picture of the pose that fits the perch; until it is made, the creature shows in the pose it already has
-              const sp0 = stills[`${k}:${pose}`] || stills[`${k}:stand`] || stills[`${k}:${Object.keys(POSE_NAMES).find((x) => stills[`${k}:${x}`])}`];
+              const k = keyOf(b), cm = modeRef.current, c = cm === 'video' ? cuts[k] : undefined, z = 10 + Math.round(it.y * 1000) * 2, size = sizeOf(pr, it.k), m = making[k];
               // a clip is shown only in the clip option; a still picture is shown in its own option, and also while the clip of a creature is still being made
-              const sPic = !c ? sp0 : undefined;
+              const sPic = !c ? stills[k] : undefined;
               if (sPic) {
                 const f = frameOf(sPic.box, it, size, ASPECT);
                 return (
@@ -313,9 +319,11 @@ export function Zoo() {
       {editing && <section className="zv-dock" aria-label="Khay Dị Thú">
         {beasts.length === 0
           ? <p className="zv-note">Bạn chưa có Linh Thú Dị Biến nào. Dị Biến hiếm gặp khi đi Lịch Luyện; thu phục được là đưa vào đây được.</p>
-          : <div className="zv-tray">
+          : <>
+            <p className="zv-count">{beasts.length} Dị Thú · vuốt ngang hoặc lăn chuột để xem hết</p>
+            <div ref={tray} className="zv-tray">
               {beasts.map((b) => {
-                const k = keyOf(b), ready = modeRef.current === 'still' ? Object.keys(POSE_NAMES).some((x) => !!stills[`${k}:${x}`]) : have(k, 'video'), on = placed.has(b.id);
+                const k = keyOf(b), ready = have(k, modeRef.current), on = placed.has(b.id);
                 return (
                   <div key={b.id} className={`zv-tile${on ? ' on' : ''}`} style={{ ['--hue' as string]: LOOK_COLOR[b.look] }} onPointerDown={(e) => pull(b, e)}>
                     <Pic b={b} />
@@ -325,7 +333,8 @@ export function Zoo() {
                   </div>
                 );
               })}
-            </div>}
+            </div>
+          </>}
       </section>}
       {ghost && <div className="zv-ghost" style={{ left: ghost.x, top: ghost.y }}><Pic b={ghost.b} /></div>}
     </main>
