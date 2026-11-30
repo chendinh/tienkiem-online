@@ -28,7 +28,8 @@ const MAX_MS = 16000 * SLOW;   // the longest a replay plays (a new fight replac
 const slotOf = (n: number) => Math.max(360 * SLOW, Math.min(680 * SLOW, MAX_MS / Math.max(1, n)));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void };
+// onHp: the hero's Sinh Lực as the replay shows it, so the game's own health bar follows the fight instead of showing the result before the end (null = replay over)
+type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void; onHp?: (hp: number | null) => void };
 type Act = { w: 'p' | 'b' | 'm' | 'q'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; h?: number; hm?: number };
 
 // A Tu Sĩ has no portrait of its own: it borrows one of the two pre-drawn cultivators, chosen from its name so the same person always looks the same.
@@ -39,7 +40,7 @@ const SELF_FX = new Set(['heal', 'guard', 'atkUp', 'critUp', 'skip']);
 const recipientIsFoe = (a: Act) => (a.f ? (SELF_FX.has(a.f) ? a.w === 'm' : a.w !== 'm') : a.w !== 'm');
 const colorOf = (a: Act) => fxColor(a.e, a.f);
 
-export function BattleStage({ e, hero, heroEl, onDone }: Props) {
+export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
   const fx = useFx(), zoom = useZoom();
   const parsed = useMemo(() => parseLog(e.log || [], e.beast?.name), [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const open = parsed.find((l) => l.kind === 'open') as { kind: 'open'; o: { f: string; fe: string[]; fh: number; ph: number; pm: number; ar?: string } } | undefined;
@@ -221,6 +222,10 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
     return () => { dead = true; timers.forEach(clearTimeout); };
   }, [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const hpOut = useRef(onHp); hpOut.current = onHp;
+  const ended = i >= acts.length;
+  useEffect(() => { if (open && acts.length && fx.level !== 'off') hpOut.current?.(ended ? null : hp.you); }, [hp.you, ended, open, acts.length, fx.level]);   // once the verdict is shown the real Sinh Lực is right again
+  useEffect(() => () => hpOut.current?.(null), []);
   if (!open || acts.length === 0 || fx.level === 'off') return null;
   const cur = i >= 0 && i < acts.length ? acts[i] : null, foeActs = cur?.w === 'm';
   const col = cur ? colorOf(cur) : 'var(--gold-300)';

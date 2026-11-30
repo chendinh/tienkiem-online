@@ -365,7 +365,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     else if (c !== 'cancel') toast(errText(c), false);
   };
   const removePk = async () => { if (await askConfirm({ title: 'Gỡ passkey?', body: 'Mọi passkey của tài khoản này sẽ bị gỡ. Ngươi vẫn đăng nhập được bằng cách khác nếu đã có email.', ok: 'Gỡ', danger: true })) { await authPost({ action: 'pk-remove' }); setUser((u) => ({ ...u, passkeys: 0 })); } };
-  const [linkOpen, setLinkOpen] = useState(false), [nagGone, setNagGone] = useState(false), [replay, setReplay] = useState(false), [book, setBook] = useState(false), [coach, setCoach] = useState(false);   // replay: the tutorial opened again from Cài đặt
+  const [linkOpen, setLinkOpen] = useState(false), [nagGone, setNagGone] = useState(false), [replay, setReplay] = useState(false), [book, setBook] = useState(false), [coach, setCoach] = useState(false), [stageHp, setStageHp] = useState<number | null>(null);   // replay: the tutorial opened again from Cài đặt
   useEffect(() => { if (linkNote) toast(linkNote.t, linkNote.ok); }, [linkNote]);
   const stRef = useRef<GS | null>(null);
   const [logCache] = useState(makeLogCache);   // the fight logs the browser has received, so a poll can leave them out (lib/feedlogs.ts)
@@ -702,6 +702,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   if (st.starter && st.starter.done.length < STARTER_IDS.length) gradNew.current = true;
   // a new character that left the intro by linking an email comes back after the reload without having seen the tour: it starts once here
   if (!coachAuto.current && p.prologueSeen && !p.fresh && st.starter && st.starter.done.length === 0 && !(p.tour || []).includes('coach')) { coachAuto.current = true; setTimeout(() => setCoach(true), 600); }   // the Lễ Nhập Môn card is only for a character that finished Nhập Môn while playing, not an old save
+  const hpNow = stage && stageHp !== null ? Math.max(0, Math.min(S.maxHp, stageHp)) : p.hp;   // during a fight replay the bar follows the replay
   const jobs = jobsReady(st);   // how many jobs (components/Jobs.tsx) could be done right now; the Công việc buttons only show a green dot when it is above 0
   const rep = st.pending.find((r) => !acked.includes(r.id));   // a report the player just closed is hidden at once, not after the server answers
   const zone = st.zones.find((z) => z.id === st.zone);
@@ -818,7 +819,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
           </div>
           <div className="realm">{C.REALMS[p.realm]} · {C.SUBS[p.sub]} <small>(Lv{L})</small> <span className="state">{state}</span></div>
           <div className="chips">{p.linh.map((e) => <ElChip key={e} el={e} />)}<button type="button" className="chip act" title="Độ thuần là gì?" onClick={() => { cue.open(); setModal('purity'); }}>Độ thuần {p.purity}</button><span className="chip">{C.PERS[p.pers].n}</span></div>
-          <Bar pct={(p.hp / S.maxHp) * 100} label={`Sinh lực ${fmt(p.hp)} / ${fmt(S.maxHp)}`} cls="hp" />
+          <Bar pct={(hpNow / S.maxHp) * 100} label={`Sinh lực ${fmt(hpNow)} / ${fmt(S.maxHp)}`} cls="hp" />
           <Bar pct={L >= BALANCE.playableLevelCap ? 100 : (p.cp / th) * 100} label={bott ? 'Bình Cảnh — sẵn sàng đột phá' : `Tu Vi ${fmt(p.cp)} / ${fmt(th)}`} cls="cp" />
           <div className="stats">
             <div className="stat" title="Công Kích"><Icon name="atk" size={20} /><div><b>{S.atk}</b><small>Công</small></div></div>
@@ -848,13 +849,13 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             <button type="button" className="msFace" onClick={() => setView('hero')} aria-label="Xem nhân vật" title="Xem nhân vật">{p.avatar && p.avatar.url ? <Img src={`${p.avatar.url}?s=face`} className="faceImg" fb={<Logo size={34} />} /> : <Logo size={34} />}</button>
             <div className="msInfo">
               <div className="msTop"><b>{p.name}</b><small>{C.REALMS[p.realm]} · {C.SUBS[p.sub]} · {state}</small></div>
-              <Bar pct={(p.hp / S.maxHp) * 100} label={`Sinh lực ${fmt(p.hp)} / ${fmt(S.maxHp)}`} cls="hp" />
+              <Bar pct={(hpNow / S.maxHp) * 100} label={`Sinh lực ${fmt(hpNow)} / ${fmt(S.maxHp)}`} cls="hp" />
               <Bar pct={L >= BALANCE.playableLevelCap ? 100 : (p.cp / th) * 100} label={bott ? 'Bình Cảnh, sẵn sàng đột phá' : `Tu Vi ${fmt(p.cp)} / ${fmt(th)}`} cls="cp" />
               {bott && !storm && <button className="btn hot sm" onClick={() => setBreakOpen(true)}><Icon name="bolt" size={15} /> Đột Phá lên {C.REALMS[target]}</button>}
             </div>
           </div>
           <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
-          {stage && modal !== 'jobs' && modal !== 'raid' && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} />}
+          {stage && modal !== 'jobs' && modal !== 'raid' && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
           <div className="feed" ref={feedRef} aria-live="polite">{(visFeed() || st.feed).map((e) => <FeedRow key={e.id} e={e} />)}</div>
         </section>
 
