@@ -481,8 +481,6 @@
   /* the popup scrolls up and down; a pinch is handled by the picture itself, never by the browser page */
   .modal.zoom { overscroll-behavior: none; touch-action: pan-y; }
   .zoomInfo .chips { margin: var(--sp-2) 0; }
-  .dexHead { margin-bottom: var(--sp-3); font-size: var(--fs-xs); line-height: 1.6; color: var(--text-3); }
-  .dexHead b { color: var(--gold-300); }
   .dexList { display: grid; grid-template-columns: 1fr; gap: var(--sp-2); padding: 2px 4px 2px 2px; }
   @media (min-width: 900px) { .dexList { grid-template-columns: 1fr 1fr; } }
   .dexRow { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-width: 0; padding: 6px 12px 6px 6px; font: inherit; color: inherit; text-align: left; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--glass-soft); transition: border-color var(--dur-base), box-shadow var(--dur-base), background var(--dur-base); -webkit-tap-highlight-color: transparent; }

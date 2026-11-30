@@ -121,7 +121,7 @@ function PostCard({ st, act, p, now, cands, fin, finish, onErr }: { st: GS; act:
         <>
           {open && (
             <>
-              <div className="hint wkPickHint">Đã chọn sẵn con hợp nhất (con yếu nhất hợp việc). Con trong đội xuất chiến không đi làm. Bấm vào ảnh để xem kỹ, bấm vào ô để đổi con khác.</div>
+              <div className="hint wkPickHint">Đã cử đi thì không gọi về được.</div>
               <div className="ordPick wkPick" role="radiogroup" aria-label="Chọn Linh Thú đi làm">
                 {cands.map((b) => {
                   const on = picked?.id === b.id;
@@ -180,7 +180,6 @@ export function WorkPanel({ st, act }: { st: GS; act: Act }) {
   if (!list.length) return <div className="empty">Việc đang được đưa lên bảng, đợi vài giây rồi xem lại.</div>;
   return (
     <div className="ordPanel">
-      <div className="hint">Cử Linh Thú hợp yêu cầu đi làm: đã cử là làm đến xong, không gọi về được, việc cũng không bỏ qua được. Thú làm cả lúc ngươi không mở game. Đi làm thì thú rời chuồng: không ra trận, không chiếm chỗ, không tốn phí nuôi, nhận thưởng xong thì về chuồng. Con trong đội xuất chiến không đi làm. Việc Đặc biệt chỉ Linh Thú Dị Biến làm được, thưởng rất hậu.</div>
       {err && <div className="hint ordWarn" role="alert">{err}</div>}
       <div className="ordList">
         {list.map((p, slot) => (

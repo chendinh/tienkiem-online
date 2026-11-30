@@ -160,7 +160,7 @@ export function RankingModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <aside className="rkDetail" aria-label="Chi tiết">
-            {pid ? <ProfileView key={pid} pid={pid} focusMut={board === 'mut'} onBack={() => setPid(null)} /> : <div className="rkHintBox"><Icon name="scroll" size={34} /><p>Bấm vào một tu sĩ để xem chỉ số, trang bị và Linh Thú xuất chiến.</p></div>}
+            {pid ? <ProfileView key={pid} pid={pid} focusMut={board === 'mut'} onBack={() => setPid(null)} /> : <div className="rkHintBox"><Icon name="scroll" size={34} /><p>Chọn một tu sĩ để xem.</p></div>}
           </aside>
         </div>
       </div>

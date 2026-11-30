@@ -27,7 +27,6 @@ const BIAS_VI: Record<string, string> = { hp: 'Sinh Lực', spirit: 'Linh Lực'
 
 // rarity index into C.RARITY / C.RCOLOR: the basic attack is Phàm (0), Hoàng..Thiên techniques are 1..4
 const rarOf = (t: A.Tech) => (t.basic ? 0 : t.tier + 1);
-const RAR_NOTE = ['Hoàng: phổ thông', 'Huyền: khá hiếm', 'Địa: hiếm', 'Thiên: cực hiếm'];
 
 const have = (st: GS, name: string) => st.inv.books[name] || 0;
 const techStatus = (st: GS, t: A.Tech): Status => {
@@ -190,14 +189,11 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
   const drag = (name: string) => (e: React.DragEvent) => { e.dataTransfer.setData('text/plain', name); e.dataTransfer.effectAllowed = 'move'; setHeld(name); };
   const dropOn = (i: number | 'shelf') => (e: React.DragEvent) => { e.preventDefault(); const n = e.dataTransfer.getData('text/plain'); if (i === 'shelf') { if (used.includes(n)) take(n); } else put(n, i); setOver(null); };
   const allow = (i: number | 'shelf') => (e: React.DragEvent) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== i) setOver(i); };
-  const info = (t: A.Tech) => zoom({ kind: 'prop', src: C.techArt(t.name), name: t.name, text: `${C.RARITY[rarOf(t)]} · ${A.ART(t.cls).name} · ${t.desc}` });
+  const info = (t: A.Tech) => zoom({ kind: 'prop', src: C.techArt(t.name), name: t.name, text: `${C.RARITY[rarOf(t)]} · ${A.ART(t.cls).name} · ${t.desc}${techStatus(st, t) === 'none' ? ` ${dropHint(t)}` : ''}` });
   const heldTech = held ? A.TECHS[held] : null;
 
   return (
     <>
-      <div className="bkGuide hint">
-        Chỉ <b>bí kíp nằm trong ô</b> ở hàng trên mới được tung trong trận. Bí kíp nằm ở kệ phía dưới là chưa dùng tới. <b>Kéo bí kíp lên ô</b> (hoặc bấm bí kíp rồi bấm ô) để dùng, kéo xuống kệ để cất. Màu viền là độ hiếm: {RAR_NOTE.map((n, i) => <span key={n} className="bkRar" style={{ '--rc': C.RCOLOR[i + 1] } as CSSProperties}>{n.split(':')[0]}</span>)}.
-      </div>
       <div className="artPicks" role="group" aria-label="Môn pháp">
         {A.ARTS.map((x) => {
           const list = A.techsOf(x.id), k = list.filter((t) => st.arts.learned.includes(t.name)).length, ready = list.filter((t) => techStatus(st, t) === 'ready').length;
@@ -213,8 +209,8 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
         })}
       </div>
       <div className="hint">
-        {pick === cur && wep ? <>Đang cầm <b>{wep.name}</b>: ngươi dùng <b>{a.name}</b>. </> : pick === cur ? <>Chưa cầm pháp khí. </> : <>Môn này chưa dùng được: cầm pháp khí của <b>{a.name}</b> mới tung được. </>}
-        Đòn cơ bản <b>{basic.name}</b> luôn có, không tốn Linh Lực.
+        {pick === cur && wep ? <>Đang cầm <b>{wep.name}</b>. </> : pick === cur ? <>Chưa cầm pháp khí. </> : <>Cần cầm pháp khí của <b>{a.name}</b>. </>}
+        Đòn cơ bản: <b>{basic.name}</b>.
       </div>
 
       <h5 className="bkH">Đang dùng trong trận <small>{used.length}/{slots} ô</small></h5>
@@ -242,7 +238,7 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
           );
         })}
       </div>
-      {used.length === 0 && <div className="hint warn">Chưa có bí kíp nào trong ô: trong trận ngươi chỉ dùng đòn cơ bản.</div>}
+      {used.length === 0 && <div className="hint warn">Ô còn trống: chỉ đánh được đòn cơ bản.</div>}
 
       <h5 className="bkH">Kệ bí kíp, chưa dùng tới <small>{shelf.length} quyển của {a.name}</small></h5>
       <div className={`bkShelf ${over === 'shelf' ? 'over' : ''}`} onDragOver={allow('shelf')} onDragLeave={() => setOver(null)} onDrop={dropOn('shelf')}>
@@ -259,7 +255,7 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
                 <span className="acTags"><span className="rarTag">{C.RARITY[ri]}</span><GroupChip g={t.group} />{t.el && <ElChip el={t.el} />}<span className={`chip lv ${low ? 'low' : ''}`}>Lv{t.minLevel}</span></span>
                 <small className="bkText">{techText(t)}</small>
                 <span className="acStats">{techStats(t)}</span>
-                {s === 'none' && <small className="acNote"><Icon name="lock" size={11} /> Chưa có bí kíp này. {dropHint(t)}</small>}
+                {s === 'none' && <small className="acNote"><Icon name="lock" size={11} /> Chưa có bí kíp</small>}
               </div>
               <div className="bkAct">
                 {s === 'known' && <button type="button" className="btn sm hot" onClick={(e) => { e.stopPropagation(); if (used.length < slots) put(t.name, used.length); else setHeld(t.name); }}>{used.length < slots ? 'Đưa vào ô' : 'Chọn ô để thay'}</button>}
@@ -302,7 +298,6 @@ function KnownView({ st, run, flt, setFlt }: { st: GS; run: Run; flt: Flt; setFl
   const FLT: [Flt, string, number][] = [['all', 'Tất cả', ALL_TECHS.length], ['learned', 'Đã học', learnedN], ['unlearned', 'Chưa học', ALL_TECHS.length - learnedN]];
   return (
     <>
-      <div className="hint">Mọi chiêu của tám môn pháp. Chiêu <b>đã học</b> sáng rõ, chiêu <b>có bí kíp</b> viền vàng (học được ngay khi đủ cấp), chiêu <b>chưa có</b> mờ hơn. Bấm vào một chiêu để xem chi tiết.</div>
       <div className="artFilter" role="group" aria-label="Lọc theo trạng thái">
         {FLT.map(([k, label, n]) => <button key={k} type="button" className={`chip flt ${k === flt ? 'on' : ''}`} aria-pressed={k === flt} onClick={() => setFlt(k)}>{label} · {n}</button>)}
       </div>
@@ -333,10 +328,10 @@ function KnownView({ st, run, flt, setFlt }: { st: GS; run: Run; flt: Flt; setFl
                         <span>{techText(t)}</span>
                         <span className="acStats">{techStats(t)}</span>
                         {s === 'none' && <span className="acNote"><Icon name="book" size={12} /> {dropHint(t)}{low ? ` Cần đạt Lv${t.minLevel} (ngươi Lv${L}).` : ''}</span>}
-                        {s === 'wait' && <span className="acNote">{`Đã có bí kíp trong túi, nhưng cần Lv${t.minLevel} (ngươi Lv${L}) mới học được.`}</span>}
+                        {s === 'wait' && <span className="acNote">{`Cần Lv${t.minLevel} (ngươi Lv${L}).`}</span>}
                         {s === 'ready' && <button type="button" className="btn sm hot" onClick={() => run('learn', { name: t.name })}>Học ngay bằng bí kíp trong túi</button>}
-                        {s === 'known' && <span className="acNote">Đã học nhưng chưa xếp vào ô chiêu: vào tab «Bí kíp» để xếp.</span>}
-                        {s === 'on' && <span className="acNote">Đang nằm trong ô chiêu: ngươi sẽ tung chiêu này trong trận.</span>}
+                        {s === 'known' && <span className="acNote">Chưa xếp vào ô: xếp ở tab «Bí kíp».</span>}
+                        {s === 'on' && <span className="acNote">Đang dùng trong trận.</span>}
                       </div>
                     )}
                   </div>
@@ -364,16 +359,14 @@ function BooksView({ st, run }: { st: GS; run: Run }) {
 
   const row = (r: Row, mode: 'ready' | 'wait' | 'dup') => {
     const ri = r.tier + 1, stones = BALANCE.dupBookStones[r.tier];
-    const line = mode === 'ready' ? (r.kind === 'tech' ? 'Chưa học. Bấm «Học» để biết chiêu này.' : 'Chưa học. Bấm «Học» để thêm vào các Công Pháp ngươi biết.')
-      : mode === 'wait' ? `Cần Lv${r.need} mới học được (ngươi Lv${L}). Quyển vẫn nằm trong túi.`
-        : `Đã biết từ trước. Đổi quyển này lấy ${stones} Linh Thạch.`;
+    const line = mode === 'wait' ? `Cần Lv${r.need} (ngươi Lv${L})` : '';
     return (
       <div key={r.n} className={`bookRow r${ri} ${mode}`} style={{ '--rc': C.RCOLOR[ri] } as CSSProperties}>
         <Img src={C.bookArt(r.kind === 'tech' ? A.TECHS[r.n].cls : 'method')} className="artBookSm" fb={<span>✦</span>} />
         <div className="bkInfo">
           <b>{r.n} <small>×{r.q}</small></b>
           <small>{C.RARITY[ri]} · {r.sub}</small>
-          <small className="bkState">{line}</small>
+          {line && <small className="bkState">{line}</small>}
         </div>
         <button type="button" className={`btn sm ${mode === 'ready' ? 'hot' : ''}`} disabled={mode === 'wait'} title={mode === 'wait' ? `Cần Lv${r.need}` : undefined} onClick={() => run('learn', { name: r.n })}>
           {mode === 'wait' ? `Lv${r.need}` : mode === 'dup' ? `Đổi +${stones}` : 'Học'}
@@ -387,10 +380,7 @@ function BooksView({ st, run }: { st: GS; run: Run }) {
       <div className="artEmpty">
         <Icon name="book" size={28} />
         <b>Túi chưa có bí kíp nào</b>
-        <p>Thắng yêu thú hoặc Tu Sĩ có khoảng {Math.round(100 * BALANCE.bookDropP)}% rơi một quyển Bí Công (kinh Công Pháp hiếm hơn, khoảng {(BALANCE.methodDropP * 100).toFixed(1)}%).</p>
-        {st.set.autoLearn
-          ? <p>Đang bật <b>Tự học Bí Công</b>: quyển nhặt được sẽ được học ngay nên túi luôn trống. Muốn tự chọn lúc học, tắt trong Cài đặt. Chiêu đã học xem ở tab «Sổ chiêu».</p>
-          : <p>Quyển nhặt được sẽ nằm ở đây để ngươi tự học.</p>}
+        {st.set.autoLearn && <p>Đang bật <b>Tự học Bí Công</b>: quyển nhặt được học ngay.</p>}
       </div>
     );
   }
@@ -399,7 +389,6 @@ function BooksView({ st, run }: { st: GS; run: Run }) {
       {ready.length > 0 && <Group title="Học được ngay" note={`${ready.reduce((n, r) => n + r.q, 0)} quyển`} tone="ready"><div className="bookList">{ready.map((r) => row(r, 'ready'))}</div></Group>}
       {wait.length > 0 && <Group title="Chưa đủ cấp để học" note="quyển vẫn được giữ" tone="wait"><div className="bookList">{wait.map((r) => row(r, 'wait'))}</div></Group>}
       {dup.length > 0 && <Group title="Đã biết, đổi lấy Linh Thạch" note="quyển trùng chiêu đã học" tone="known"><div className="bookList">{dup.map((r) => row(r, 'dup'))}</div></Group>}
-      {st.set.autoLearn && <div className="hint">Đang bật <b>Tự học Bí Công</b>: quyển mới nhặt được sẽ học ngay, chỉ quyển chưa đủ cấp hoặc trùng chiêu mới nằm lại đây.</div>}
     </section>
   );
 }
@@ -432,7 +421,6 @@ function MethodView({ st, run }: { st: GS; run: Run }) {
   const owned = rows.filter((r) => r.s === 'on' || r.s === 'known'), bagged = rows.filter((r) => r.s === 'ready' || r.s === 'wait'), missing = rows.filter((r) => r.s === 'none');
   return (
     <>
-      <div className="hint">Công Pháp là cách ngươi tu luyện, tác động liên tục (không cần chiến đấu). Công Pháp hợp hệ Linh Căn tu luyện nhanh hơn thêm {Math.round(BALANCE.methodAffinityBonus * 100)}%, và cộng thêm vào vài chỉ số gốc. Chỉ một Công Pháp được dùng một lúc.</div>
       <div className={`methodNow r${cur.tier + 1}`} style={{ '--rc': C.RCOLOR[cur.tier + 1] } as CSSProperties}>
         <small className="mnLbl">Đang tu luyện</small>
         <div className="acTop"><div className="acName"><b>{cur.name}</b><span className="rarTag">{A.METHOD_TIER[cur.tier]}</span></div><Pips n={cur.tier + 1} /></div>

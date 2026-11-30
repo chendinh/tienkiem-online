@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { useEffect, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import * as D from '@/lib/daily';
@@ -55,7 +57,7 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
       <ModalClose onClose={onClose} />
       <div className="modalBody dqShell" onClick={(e) => e.stopPropagation()}>
         <header className="dqHead">
-          <div><h2>Nhiệm Vụ &amp; Tin Tức</h2><small>Ngày {day.split('-').reverse().join('/')} · làm mới sau {dur(nextDay(now) - now)}</small></div>
+          <div><h2>Nhiệm Vụ &amp; Tin Tức <InfoTip {...HELP.daily()} /></h2><small>Ngày {day.split('-').reverse().join('/')} · làm mới sau {dur(nextDay(now) - now)}</small></div>
           <Seg<Tab> label="Mục" value={tab} onChange={setTab} options={[
             { v: 'quest' as const, label: <><Icon name="scroll" size={15} /><span>Nhiệm vụ{open > 0 && (qsp || tasks.length) ? ` (${open})` : ''}</span></>, title: 'Việc cần làm hôm nay' },
             { v: 'news' as const, label: <><Icon name="luck" size={15} /><span>Tin tức</span></>, title: 'Yêu thú mới, sự kiện, linh khí từng vùng' },
@@ -85,23 +87,20 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
                   <Icon name="lotus" size={22} />
                   <div>
                     <b>{done ? `Đã nhận +${fmt(reward)} Tu Vi` : `Thưởng: +${fmt(reward)} Tu Vi`}{old ? (done ? ' và 1 pháp khí hạng Địa' : ' và 1 pháp khí hạng Địa') : ''}</b>
-                    <small>{done ? `Phần thưởng đã cộng vào tu vi của ngươi${old && q?.gift ? `, kèm ${q.gift}` : ''}.` : `Bằng ${Math.round(B.questCultPct * 100)}% Tu Vi cần cho cấp hiện tại (Lv${levelOf(st.player)}), cấp càng cao thưởng càng lớn.${old ? ` Kèm một pháp khí hạng Địa cùng cấp với ngươi (Lv${levelOf(st.player)}), chỉ số ngẫu nhiên.` : ''} Nhận ngay khi thu phục con cuối.`}</small>
+                    {done && old && q?.gift && <small>Kèm {q.gift}</small>}
                   </div>
                 </div>
                 {!done && (
                   <ul className="dqTips">
-                    <li><Icon name="paw" size={14} /> Gặp ở: <b>{(isNew ? zones : qZones).join(', ') || 'mọi vùng'}</b>{(isNew && beast ? beast.zones.includes(st.zone) : (qsp && (C.ZONES.find((z) => z.id === st.zone)?.species[qsp.id] || 0) > 0)) ? ' (vùng ngươi đang lịch luyện có loài này)' : ''}.</li>
-                    <li><Icon name="stone" size={14} /> {isNew ? `Hôm nay loài này xuất hiện nhiều gấp ${D.TODAY_BOOST} lần. ` : ''}Cần Khế Ước Phù để thu phục.</li>
-                    <li><Icon name="gear" size={14} /> Bật “Tự thu phục” trong Cài đặt để máy tự thử khi gặp.</li>
+                    <li><Icon name="paw" size={14} /> Gặp ở: <b>{(isNew ? zones : qZones).join(', ') || 'mọi vùng'}</b>{(isNew && beast ? beast.zones.includes(st.zone) : (qsp && (C.ZONES.find((z) => z.id === st.zone)?.species[qsp.id] || 0) > 0)) ? ' (có ở vùng ngươi đang đi)' : ''}{isNew ? ` · hôm nay nhiều gấp ${D.TODAY_BOOST}` : ''}</li>
                   </ul>
                 )}
-                {done && <div className="dqDone"><Icon name="check" size={16} /> Hoàn thành. Mai sẽ có nhiệm vụ mới.</div>}
+                {done && <div className="dqDone"><Icon name="check" size={16} /> Hoàn thành</div>}
               </article>
             )}
             {tasks.length > 0 && (
               <section className="dqSec">
                 <h3>Nhiệm vụ phụ</h3>
-                <p className="dqNote">Mỗi ngày ba việc Dễ, Vừa, Khó. Việc càng khó, Tu Vi thưởng càng nhiều. Chỉ tính khi đang du hành.</p>
                 <div className="tkList">
                   {tasks.map((t) => {
                     const pr = Math.min(t.n, t.need), rw = t.done ? t.reward : TK.rewardOf(t.lv, need0);
@@ -131,7 +130,6 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
             {st.week && (
               <section className="dqSec">
                 <h3>Chủ đề tuần</h3>
-                <p className="dqNote">Mỗi tuần (từ thứ Hai) cả thế giới nghiêng về một phía. Thứ tự cố định, nên có thể tính trước tuần sau để dành sức.</p>
                 <WeekCard cur={st.week.cur} next={st.week.next} now={now} />
               </section>
             )}
@@ -139,11 +137,11 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
               <h3>Hôm nay</h3>
               {pack ? (
                 <div className="dqNews">
-                  <div className="dqNewsRow"><b>{pack.title}</b><small>Chương mới của Nhật Ký Thiên Hạ.</small><button type="button" className="btn sm" onClick={() => { onClose(); onLore(); }}>Đọc nhật ký</button></div>
+                  <div className="dqNewsRow"><b>{pack.title}</b><button type="button" className="btn sm" onClick={() => { onClose(); onLore(); }}>Đọc nhật ký</button></div>
                   {beast && <div className="dqNewsRow">{beastPic}<span><b>Yêu thú mới: {beast.name}</b><small>Xuất hiện ở {zones.join(', ')}. Nhiều gấp {D.TODAY_BOOST} trong ngày đầu.</small></span></div>}
                   {pack.weapon && (
                     <div className="dqNewsRow"><span className="dqPic sm"><GenImg spec={{ kind: 'item', slot: 'Weapon', base: pack.weapon.base, tier: Math.min(...pack.weapon.tiers), e: '' }} pri={3} fb={<Icon name="atk" size={26} />} /></span>
-                      <span><b>Pháp khí mới: {pack.weapon.base}</b><small>{A.ART(pack.weapon.cls)?.name || pack.weapon.cls}. Có thể rơi từ nay về sau.</small>
+                      <span><b>Pháp khí mới: {pack.weapon.base}</b><small>{A.ART(pack.weapon.cls)?.name || pack.weapon.cls}</small>
                         <span className="chips">{[...pack.weapon.tiers].sort((a, b) => a - b).map((t) => <span key={t} className="chip" style={{ color: C.RCOLOR[t], borderColor: C.RCOLOR[t] + '77' }}>{C.RARITY[t]}</span>)}</span></span></div>
                   )}
                 </div>
@@ -152,8 +150,7 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
 
             <section className="dqSec">
               <h3>Sự kiện rơi pháp khí Thiên / Tiên</h3>
-              <p className="dqNote">Mỗi lần một vùng, kéo dài 15 phút: tỷ lệ mỗi món rơi ra là Thiên hoặc Tiên được <b>cộng thêm {Math.round(B.dropEventShown * 100)}%</b> (cộng thẳng vào xác suất). Trong vùng đó, tỷ lệ gặp Linh Thú cũng tăng thêm <b>{Math.round((B.dropEventMonsterMult - 1) * 100)}%</b>, gặp Tu Sĩ và kỳ ngộ ít đi. Tin được báo trước ở đây.</p>
-              {st.events.length === 0 && <div className="empty">Hai giờ tới chưa có sự kiện nào. Quay lại sau.</div>}
+              {st.events.length === 0 && <div className="empty">Hai giờ tới chưa có sự kiện nào.</div>}
               <div className="dqEvents">
                 {st.events.map((e) => (
                   <div key={e.startsAt} className={`dqEvent ${e.active ? 'on' : ''}`}>
@@ -169,7 +166,6 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
 
             <section className="dqSec">
               <h3>Linh khí từng vùng</h3>
-              <p className="dqNote">Mỗi vùng đổi hiện tượng mỗi {Math.round(B.phenomenonSlotSec / 3600)} giờ. Số % là mức thay đổi thật.</p>
               <div className="dqZones">
                 {st.zones.map((z) => (
                   <div key={z.id} className="dqZone" style={{ backgroundImage: `linear-gradient(90deg, rgb(4 10 16 / 0.92), rgb(4 10 16 / 0.55)), url(${C.zoneArt(z.id)})` }}>

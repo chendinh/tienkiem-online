@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 // Linh Sủng (lib/pets.ts) on the equipment screen: the slot that was the "Cơ duyên" placeholder, the "Linh Sủng" tab of the bag (next to "Vật phẩm"),
 // and the popup of one Linh Sủng. Choosing or resting one is an instant action (lib/intents.ts): it changes at once and nothing is said when it works.
 // A Linh Sủng is an ink wash painting (it lives in its master's mind): paper behind every picture. Like the bag, it has nothing to do with Công việc.
@@ -69,12 +71,12 @@ export function PetTab({ st, eqx }: { st: GS; eqx: Eqx }) {
       <div className={`petNest ${egg ? 'on' : ''}`}>
         {egg ? <PetPic egg size={52} /> : <span className="petPic none egg" style={{ width: 52, height: 52 }}><i className="eggShape ghost" /></span>}
         <div>
-          <b>{egg ? 'Linh Noãn đang ấp' : 'Ổ ấp trống'}</b>
-          <small>{egg ? `Còn ${hatchLeft(st, egg)}. Mỗi lần chỉ ấp được một quả.` : 'Thắng trận có lúc nhặt được Linh Noãn. Mỗi lần chỉ ấp được một quả.'}</small>
+          <b>{egg ? 'Linh Noãn đang ấp' : 'Ổ ấp trống'} <InfoTip {...HELP.petNest()} /></b>
+          {egg && <small>Còn {hatchLeft(st, egg)}</small>}
         </div>
       </div>
       <PetLore />
-      {list.length === 0 ? <div className="hint">Chưa có Linh Sủng nào. Linh Noãn nở ra sẽ nhập vào tâm ngươi và tự theo ngươi ra trận.</div> : (
+      {list.length === 0 ? <div className="hint">Chưa có Linh Sủng nào.</div> : (
         <div className="petCards">
           {list.map((p) => {
             const s = PB.PSP(p.sp), on = p.id === box.on;
@@ -186,8 +188,6 @@ export function PetAlbum({ st }: { st: GS }) {
           );
         })}
       </div>
-      <p className="hint">Mỗi Linh Sủng có {PB.STAGES.length} bậc, tự hóa khi đủ cấp. Cấp của nó không vượt cấp của ngươi. Bấm vào tranh để xem lớn.</p>
-      <p className="hint">Linh Noãn nhặt được khi thắng trận. Nở ra loài đã có thì linh khí hòa vào con ấy.</p>
     </div>
   );
 }

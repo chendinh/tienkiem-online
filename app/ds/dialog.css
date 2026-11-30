@@ -38,3 +38,18 @@
   .hlNote { display: block; margin-top: 2px; color: var(--text-3); font-size: var(--fs-xs); line-height: 1.4; }
   .hlName { font-family: var(--font-display); color: var(--gold-300); }
 }
+
+/* the ⓘ button (components/ds/InfoTip.tsx) and its popup: the rules of a screen live here, not on the screen */
+@layer game {
+  .infoBtn { position: relative; flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 0 0 6px; padding: 0; vertical-align: middle; border-radius: 50%; border: 1px solid var(--line-gold-strong); background: rgb(0 0 0 / 0.35); color: var(--gold-300); -webkit-text-fill-color: var(--gold-300); font: italic 700 13px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0; text-transform: none; text-shadow: none; cursor: pointer; }
+  .infoBtn::after { content: ''; position: absolute; inset: -9px; }   /* a finger-sized target around the small seal */
+  .infoBtn:hover { filter: brightness(1.2); box-shadow: 0 0 10px -2px var(--gold-300); }
+  .infoBtn:focus-visible { outline: 2px solid var(--jade-300); outline-offset: 3px; }
+  /* above every window, the zoom view and the Linh Thú Viên popup */
+  .modal.infoModal { z-index: calc(var(--z-toast) + 15); }
+  .modalBody.infoBody { width: min(460px, 100%); text-align: left; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
+  .infoBody h2 { padding-right: 24px; font-size: var(--fs-xl); }
+  .infoBody ul { margin: var(--sp-3) 0 var(--sp-4); padding-left: 18px; display: grid; gap: var(--sp-2); }
+  .infoBody b { color: var(--gold-200); }
+  .infoBody .btn { width: 100%; }
+}

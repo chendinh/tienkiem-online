@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import * as R from '@/lib/raid';
@@ -170,21 +172,21 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
                     ? (
                       <div className="raidJoined">
                         <span className="seal" aria-hidden="true"><b>Đã</b><b>Ghi</b><b>Danh</b></span>
-                        <span className="txt"><b>Mọi tu sĩ cùng xuất chiến</b><small>Đang thử nghiệm: ai cũng tự có mặt trên sân, không cần ghi danh. Tới giờ cứ ngồi xem.</small></span>
+                        <span className="txt"><b>Mọi tu sĩ cùng xuất chiến</b><small>Đang thử nghiệm: không cần ghi danh.</small></span>
                       </div>
                     )
                     : t.joined
                     ? (
                       <div className="raidJoined">
                         <span className="seal" aria-hidden="true"><b>Đã</b><b>Ghi</b><b>Danh</b></span>
-                        <span className="txt"><b>Đã ghi danh xuất chiến</b><small>Tu sĩ của ngươi đã có mặt trên sân. Tới giờ cứ ngồi xem.</small></span>
+                        <span className="txt"><b>Đã ghi danh xuất chiến</b><small>Tới giờ tự ra trận.</small></span>
                         <button type="button" className="raidLeave" disabled={!!busy} onClick={() => void run('raid_leave')}>{busy === 'raid_leave' ? '…' : 'Rút tên'}</button>
                       </div>
                     )
                     : (
                       <button type="button" className="raidJoinBtn" disabled={!!busy} onClick={() => void run('raid_join')}>
                         <span className="ico" aria-hidden="true"><Icon name="atk" size={22} /></span>
-                        <span className="txt"><b>{busy === 'raid_join' ? 'Đang ghi danh…' : 'Ghi danh xuất chiến'}</b><small>Một chạm. Tới giờ tu sĩ của ngươi tự bay ra đánh.</small></span>
+                        <span className="txt"><b>{busy === 'raid_join' ? 'Đang ghi danh…' : 'Ghi danh xuất chiến'}</b><small>Tới giờ tự ra trận.</small></span>
                       </button>
                     )}
                   {!t.all && <button type="button" role="switch" aria-checked={t.auto} className={`raidSwitch${t.auto ? ' on' : ''}`} disabled={!!busy} onClick={() => void run('raid_auto', { on: !t.auto })}>
@@ -218,7 +220,6 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
 
             {/* the board of the film on the stage */}
             {film && mode === 'result' && <Board film={film} myPid={myPid} />}
-            <p className="hint raidRules">Mỗi ngày một Dị Thú. Ai ghi danh trước {R.FIGHT_HOUR}:00 (giờ Việt Nam) đều xuất chiến với chỉ số lúc đó. Kết quả do máy chủ đánh một lần cho mọi người; màn này chỉ chiếu lại. Thắng hay thua, ba món Thiên của trận đều có chủ: mỗi món bốc riêng, cơ hội của mỗi người bằng phần trăm sát thương người đó gây ra (gục giữa trận vẫn tính). Thắng còn có Linh Thạch, Khế Ước Phù, Hồi Khí Đan, nguyên liệu; ba người gây sát thương cao nhất có thể nhận Bí Kíp hệ {boss.el}. Thua vẫn có quà nhỏ.</p>
           </div>
         </div>
       </div>
@@ -260,6 +261,7 @@ function Bar({ close, sub }: { close: () => void; sub: string }) {
       <button type="button" className="jobsBack" onClick={close} aria-label="Quay lại hành trình" title="Quay lại hành trình (Esc)"><Icon name="back" size={20} /></button>
       <span className="winSeal"><Icon name="atk" size={20} /></span>
       <div className="jobsTitle"><h2>Phó Bản</h2><small>Trảm Dị Thú · {sub}</small></div>
+      <InfoTip {...HELP.raid()} />
     </header>
   );
 }
@@ -320,8 +322,7 @@ export function LootCard({ drops, level }: { drops: L.LootDrop[]; level: number 
           </button>
         ))}
       </div>
-      {sel !== null && items[sel] && <div className="lootOpen"><ItemCard it={items[sel]} /><small>Chỉ số theo cấp của ngươi (Lv{level}). Món về tay ai thì làm theo cấp người đó.</small></div>}
-      <p className="lootNote">Mỗi món bốc riêng: ngươi gây bao nhiêu phần trăm tổng sát thương thì có bấy nhiêu phần trăm cơ hội nhận mỗi món. Gục giữa trận vẫn được tính, miễn đã ra đòn.</p>
+      {sel !== null && items[sel] && <div className="lootOpen"><ItemCard it={items[sel]} /><small>Chỉ số theo cấp của ngươi (Lv{level}).</small></div>}
     </section>
   );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { ModalClose } from './ds/ModalClose';
 import { askConfirm, Toast } from './ds/Dialog';
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as RKey, type MutableRefObject } from 'react';
@@ -257,8 +259,7 @@ export function EquipPanel({ st, eqx }: { st: GS; eqx: Eqx }) {
   const pets = st.pets ? st.pets.list.length : 0, egg = !!st.pets?.eggs.length;
   return (
     <div className="eqPanel">
-      <h4 className="eqTitle">Trang bị pháp bảo</h4>
-      <div className="hint">Kéo món từ túi thả vào ô trang bị để mặc. Bấm vào ô để tháo hoặc xem thông tin.</div>
+      <h4 className="eqTitle">Trang bị pháp bảo <InfoTip {...HELP.equip()} /></h4>
       <EquipDoll st={st} eqx={eqx} />
       {!eqx.sel && eqx.petSel === null && <Toast msg={eqx.msg} />}
       <div className="bagHead">
@@ -276,7 +277,7 @@ export function EquipPanel({ st, eqx }: { st: GS; eqx: Eqx }) {
       {tab === 'pets' ? <PetTab st={st} eqx={eqx} /> : <>
       {cleaning && (
         <div className="cleanBox" role="group" aria-label="Dọn túi">
-          <div className="cleanHead"><b>Dọn túi</b><small>Phân giải ra Linh Thạch mọi món không khóa, tới hạng ngươi chọn.</small></div>
+          <div className="cleanHead"><b>Dọn túi</b><small>Món khóa được giữ.</small></div>
           <SealPick label="Phân giải tới hạng" upTo value={clean} onChange={setClean} options={C.RARITY.slice(0, 4).map((n, i) => ({ v: i, label: n, color: C.RCOLOR[i], hint: `Phân giải mọi món từ hạng Phàm tới hạng ${n}` }))} />
           <div className="cleanSum">
             <span className="cs go"><b>{plan.n}</b> món sẽ phân giải{plan.n > 0 && <> · <Icon name="stone" size={12} /> ≈ {fmt(plan.stones)} Linh Thạch</>}</span>
@@ -304,11 +305,11 @@ export function EquipPanel({ st, eqx }: { st: GS; eqx: Eqx }) {
         </div>
         {fromEq && dragging && <div className="dropHint">Thả vào túi để tháo</div>}
       </div>
-      {st.bag.length === 0 && <div className="hint">Túi trống. Đồ nhặt được nằm ở đây cho ngươi tự quyết định.</div>}
+      {st.bag.length === 0 && <div className="hint">Túi trống.</div>}
       {st.stash.length > 0 && (
         <>
           <div className="bagHead stashHead"><h4>Kho Tạm <small>{st.stash.length}/{st.caps.stash}</small></h4></div>
-          <div className="hint">Túi đầy thì đồ mới vào đây. Khi cả hai đầy, món yếu nhất không khóa bị phân giải.</div>
+          {st.stash.length >= st.caps.stash && <div className="hint warn">Kho đầy: món yếu nhất không khóa sẽ bị phân giải.</div>}
           <div className="bagGrid">{st.stash.map((it) => tile(it, 'stash'))}</div>
         </>
       )}

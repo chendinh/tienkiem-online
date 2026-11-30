@@ -10,6 +10,8 @@ import { allSpecies } from '@/lib/daily';
 import type { Report, Beast, TameMode } from '@/lib/game';
 import { releaseValue, upkeepDue, SP, heartDemonTicks, tribulationPurityMult } from '@/lib/game';
 import { Icon } from './ds/Icon';
+import { HELP } from './Help';
+import { InfoTip, type Guide } from './ds/InfoTip';
 import * as TK from '@/lib/tasks';
 import { useLookPic } from '@/lib/useLookPic';
 import { MultiSelect } from './ds/MultiSelect';
@@ -80,8 +82,7 @@ export function ShopPanel({ st, act }: { st: GS; act: Act }) {
         <span className="mwLbl"><Icon name="stone" size={22} /> Linh Thạch</span>
         <b>{fmt(st.stones)}</b>
       </div>
-      <div className="marketBanner" style={{ backgroundImage: `url(${C.MARKET_ART})` }}><b>Phường Thị</b><span>Hàng bán không giới hạn, mua bán công khai</span></div>
-      <div className="hint">Giá bán lại bằng {Math.round((st.shop[0].sell / st.shop[0].price) * 100)}% giá mua.</div>
+      <div className="marketBanner" style={{ backgroundImage: `url(${C.MARKET_ART})` }}><b>Phường Thị</b></div>
       <Toast msg={msg} />
       <div className="shopScroll">
         <div className="shopGrid">
@@ -100,7 +101,7 @@ export function ShopPanel({ st, act }: { st: GS; act: Act }) {
           ))}
         </div>
         <h4>Nguyên liệu</h4>
-        {mats.length === 0 && <div className="empty">Chưa có nguyên liệu. Gặp Tài Nguyên khi lịch luyện sẽ nhặt được.</div>}
+        {mats.length === 0 && <div className="empty">Chưa có nguyên liệu.</div>}
         <div className="shopGrid">
           {mats.map((m) => (
             <div key={m.id} className="shopCard">
@@ -147,7 +148,7 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
     <div className="modal" onClick={close} role="dialog" aria-modal="true" aria-label="Cài đặt">
       <ModalClose onClose={close} />
       <div className="modalBody" onClick={(e) => e.stopPropagation()}>
-        <h2>Cài đặt</h2>
+        <h2>Cài đặt <InfoTip {...HELP.settings(B.autoBuy.markup)} /></h2>
         <Toast msg={msg} />
         <div className="setGrid">
           <h3>Âm nhạc và âm thanh</h3>
@@ -162,27 +163,24 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
             </div>
           </div>
           <div className="row">
-            <label className="tg"><input type="checkbox" checked={d.autoPill} onChange={(e) => up({ autoPill: e.target.checked })} /> Tự dùng Hồi Khí Đan sau mỗi trận cho đầy sinh lực: vết thương nhỏ dùng đan hạng 1, đan lớn để dành lúc mất nhiều máu; Bế Quan thì không dùng</label>
-            <label className="tg"><input type="checkbox" checked={d.autoBuyPill} onChange={(e) => up({ autoBuyPill: e.target.checked })} /> Tự mua Hồi Khí Đan khi hết (hạng 1: hồi nhiều sinh lực nhất cho mỗi Linh Thạch), giá ×{B.autoBuy.markup} giá Phường Thị (cần bật mục trên)</label>
+            <label className="tg"><input type="checkbox" checked={d.autoPill} onChange={(e) => up({ autoPill: e.target.checked })} /> Tự dùng Hồi Khí Đan sau mỗi trận</label>
+            <label className="tg"><input type="checkbox" checked={d.autoBuyPill} onChange={(e) => up({ autoBuyPill: e.target.checked })} /> Tự mua Hồi Khí Đan khi hết (giá ×{B.autoBuy.markup})</label>
           </div>
           <h3>Tự động</h3>
           <div className="row">
-            <label className="tg"><input type="checkbox" checked={d.autoEquip} onChange={(e) => up({ autoEquip: e.target.checked })} /> Tự mặc đồ mạnh hơn (tắt: đồ nhặt được nằm trong túi để ngươi chọn)</label>
+            <label className="tg"><input type="checkbox" checked={d.autoEquip} onChange={(e) => up({ autoEquip: e.target.checked })} /> Tự mặc đồ mạnh hơn</label>
             <label className="tg"><input type="checkbox" checked={d.autoBreak} onChange={(e) => up({ autoBreak: e.target.checked })} /> Tự đột phá khi đủ an toàn</label>
-            <label className="tg"><input type="checkbox" checked={d.autoLearn} onChange={(e) => up({ autoLearn: e.target.checked })} /> Tự học Bí Công khi nhặt được (tắt: Bí Công nằm trong tab Thần Thông để ngươi tự học)</label>
+            <label className="tg"><input type="checkbox" checked={d.autoLearn} onChange={(e) => up({ autoLearn: e.target.checked })} /> Tự học Bí Công khi nhặt được</label>
             <label className="tg"><input type="checkbox" checked={d.autoFight} onChange={(e) => up({ autoFight: e.target.checked })} /> Tự giao chiến với Tu Sĩ</label>
           </div>
-          <div className="hint">Tắt tự động thì hành trình dừng lại chờ ngươi chọn: thu phục Linh Thú đáng chú ý, giao chiến hay tránh Tu Sĩ, đột phá khi tới Bình Cảnh. Khi ngươi vắng mặt, hành trình dừng ở câu hỏi đó cho tới khi ngươi quay lại.</div>
-          <label className="field">Tự phân giải pháp khí chưa mặc có hạng không cao hơn
+          <label className="field">Tự phân giải pháp khí tới hạng
             <select value={d.dissolveMax} onChange={(e) => up({ dissolveMax: Number(e.target.value) })}>
               <option value={-1}>Tắt (không tự phân giải)</option>
               {TIERS.map((t) => <option key={t.v} value={t.v}>{t.n}</option>)}
             </select>
           </label>
-          <div className="hint">Mặc định tắt: đồ nhặt được vào túi để ngươi tự quyết định. Khi bật, chỉ phân giải món không khóa khi ô trang bị tương ứng đang có đồ khác.</div>
           <h3>Tự thu phục</h3>
           <label className="tg"><input type="checkbox" checked={d.autoTame} onChange={(e) => up({ autoTame: e.target.checked })} /> Tự thu phục sau khi thắng</label>
-          {!d.autoTame && <div className="hint tameOffNote">Đang tắt: sau mỗi trận thắng, game dừng lại hỏi ngươi với quái đáng chú ý (Dị Biến, Tinh Anh, loài mới, rất nhỏ hoặc rất lớn).</div>}
           {d.autoTame && <div className="tameModes">
             <div role="radiogroup" aria-label="Thu phục loại nào" className="tameModeList two">
               {TAME_MODE_OPTS.map((o) => (
@@ -193,9 +191,9 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
               ))}
             </div>
             {d.tame.mode === 'special' && <div className="tameKinds">
-              <label className="tg"><input type="checkbox" checked={d.tame.mut} onChange={(e) => upTame({ mut: e.target.checked })} /> <span><b>Dị Thú</b><small>Mọi con Dị Biến. Luôn dùng phù mạnh nhất đang có.</small></span></label>
-              <label className="tg"><input type="checkbox" checked={d.tame.strong} onChange={(e) => upTame({ strong: e.target.checked })} /> <span><b>Thú mạnh</b><small>Mạnh hơn con yếu nhất trong đội xuất chiến, hoặc bất kỳ con nào khi đội chưa đủ {st.caps.party} con.</small></span></label>
-              <label className="tg"><input type="checkbox" checked={d.tame.pick} onChange={(e) => upTame({ pick: e.target.checked })} /> <span><b>Thú lựa chọn</b><small>Các loài ngươi chọn.</small></span></label>
+              <label className="tg"><input type="checkbox" checked={d.tame.mut} onChange={(e) => upTame({ mut: e.target.checked })} /> <span><b>Dị Thú</b><small>Mọi con Dị Biến.</small></span></label>
+              <label className="tg"><input type="checkbox" checked={d.tame.strong} onChange={(e) => upTame({ strong: e.target.checked })} /> <span><b>Thú mạnh</b><small>Mạnh hơn con yếu nhất trong đội.</small></span></label>
+              <label className="tg"><input type="checkbox" checked={d.tame.pick} onChange={(e) => upTame({ pick: e.target.checked })} /> <span><b>Thú lựa chọn</b></span></label>
               {d.tame.pick && <div className="field">
                 <MultiSelect label="Loài yêu thú muốn thu phục" allText="Chưa chọn loài nào" placeholder="Tìm loài theo tên hoặc hệ…" value={d.tame.species}
                   options={allSpecies().slice().sort((a, b) => a.name.localeCompare(b.name, 'vi')).map((sp) => ({ value: sp.id, label: sp.name, hint: sp.el.join('/') }))}
@@ -204,13 +202,12 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
               </div>}
               {!d.tame.mut && !d.tame.strong && !d.tame.pick && <div className="hint warn">Chưa tick loại nào: game sẽ không tự thu phục con nào.</div>}
             </div>}
-            {(d.tame.mode === 'all' || d.tame.strong || d.tame.pick) && <label className="field">Hạng Khế Ước Phù dùng{d.tame.mode === 'all' ? '' : ' cho Thú mạnh, Thú lựa chọn'} (từ hạng này trở xuống)
+            {(d.tame.mode === 'all' || d.tame.strong || d.tame.pick) && <label className="field">Khế Ước Phù dùng từ hạng này trở xuống
                 <select value={d.tame.grade} onChange={(e) => upTame({ grade: Number(e.target.value) })}>
                   {C.GRADES.map((g, i) => <option key={g} value={i}>{g} (đang có {st.inv.taming[i]})</option>)}
                 </select>
-                <small className="hint">Hết hạng này thì dùng hạng thấp hơn đang có. Dị Thú luôn dùng phù mạnh nhất.</small>
               </label>}
-            <label className="tg"><input type="checkbox" checked={d.autoBuyTal} onChange={(e) => up({ autoBuyTal: e.target.checked })} /> Tự mua Khế Ước Phù khi hết, giá ×{B.autoBuy.markup} giá Phường Thị</label>
+            <label className="tg"><input type="checkbox" checked={d.autoBuyTal} onChange={(e) => up({ autoBuyTal: e.target.checked })} /> Tự mua Khế Ước Phù khi hết (giá ×{B.autoBuy.markup})</label>
           </div>}
           {onGuide && <>
             <h3>Hướng dẫn</h3>
@@ -218,7 +215,6 @@ export function SettingsModal({ st, act, onClose, onCredits, onGuide, onBook }: 
               {onBook && <button type="button" className="btn hot" onClick={() => { onClose(); onBook(); }}>Mở Cẩm nang</button>}
               <button type="button" className="btn" onClick={() => { onClose(); onGuide(); }}>Xem lại phần giới thiệu</button>
             </div>
-            <div className="hint">Cẩm nang giải thích cách chơi và cách game hoạt động. Phần giới thiệu là cốt truyện mở đầu. Cả hai không thay đổi gì trong game.</div>
           </>}
         </div>
         <div className="setBar">
@@ -376,19 +372,19 @@ export function ReportModal({ rep, title, onClose, st, onDaily }: { rep: Report;
 
 // ---------- Zone as a popup (the main screen only shows the name)
 // A window of its own for one part of the game (Phường Thị, Linh Thú, Sưu Tập, Thần Thông): a title, the content, and the close seal.
-export function Window({ title, icon, sub, wide, onClose, children }: { title: string; icon: string; sub?: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Window({ title, icon, sub, info, wide, onClose, children }: { title: string; icon: string; sub?: string; info?: Guide; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="modal" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <ModalClose onClose={onClose} label={`Đóng ${title}`} />
       <div className={`modalBody gameWindow ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()}>
-        <div className="winHead"><span className="winSeal"><Icon name={icon} size={22} /></span><div><h2>{title}</h2>{sub && <small>{sub}</small>}</div></div>
+        <div className="winHead"><span className="winSeal"><Icon name={icon} size={22} /></span><div><h2>{title}</h2>{sub && <small>{sub}</small>}</div>{info && <InfoTip {...info} />}</div>
         {children}
       </div>
     </div>
   );
 }
 export function MarketModal({ st, act, onClose }: { st: GS; act: Act; onClose: () => void }) {
-  return <Window title="Phường Thị" icon="stone" sub="Mua Khế Ước Phù, Đan Dược; bán nguyên liệu" onClose={onClose}><ShopPanel st={st} act={act} /></Window>;
+  return <Window title="Phường Thị" icon="stone" info={HELP.market(Math.round((st.shop[0].sell / st.shop[0].price) * 100))} onClose={onClose}><ShopPanel st={st} act={act} /></Window>;
 }
 // Luyện Đan: materials become Hồi Khí Đan. Free; only the materials are used.
 export function AlchemyModal({ st, act, onClose }: { st: GS; act: Act; onClose: () => void }) {
@@ -397,8 +393,7 @@ export function AlchemyModal({ st, act, onClose }: { st: GS; act: Act; onClose: 
   const maxOf = (r: C.Recipe) => Math.min(B.stackMax - st.inv.hp[r.grade], ...Object.entries(r.need).map(([m, n]) => Math.floor(have(m) / n)));
   const run = async (id: string, qty: number) => { const r = await act('craft', { id, qty }); setMsg({ t: r.msg, ok: r.ok }); };
   return (
-    <Window title="Luyện Đan" icon="lotus" sub="Ghép linh thảo và khoáng vật nhặt được thành Hồi Khí Đan, không tốn Linh Thạch" onClose={onClose}>
-      <div className="hint">Đang có Hồi Khí Đan: {st.inv.hp.map((n, i) => `hạng ${i + 1}: ${n}`).join(' · ')}. Đan luyện ra được dùng để hồi sinh lực sau mỗi trận khi bật tự dùng đan.</div>
+    <Window title="Luyện Đan" icon="lotus" info={HELP.alchemy()} onClose={onClose}>
       {msg && <div className={`eqMsg ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.t}</div>}
       <div className="recipes">
         {C.RECIPES.map((r) => {
@@ -418,7 +413,6 @@ export function AlchemyModal({ st, act, onClose }: { st: GS; act: Act; onClose: 
           );
         })}
       </div>
-      <div className="hint">Linh thảo hái ở Thanh Vân Sơn Cốc, Thanh Trúc Tinh ở Thanh Vân và Hàn Nguyệt Lâm, Hàn Ngọc Tủy ở Hàn Nguyệt Lâm. Vật liệu không dùng vẫn bán được ở Phường Thị.</div>
     </Window>
   );
 }
@@ -630,9 +624,9 @@ export function PenPanel({ st, act, say }: { st: GS; act: Act; say: (t: string, 
   const due = upkeepDue(st);
   return (
     <div>
-      <div className="hint">Chuồng Linh Thú {st.beasts.length}/{st.caps.pen}. Ba Linh Thú mạnh nhất (★) xuất chiến cùng ngươi. Phí nuôi {fmt(due)} Linh Thạch mỗi 10 phút.</div>
+      <div className="hint">Phí nuôi {fmt(due)} Linh Thạch / 10 phút</div>
       <div className="cleanRow"><button className="btn sm" disabled={beasts.length <= st.caps.party} onClick={sellMany}>Bán nhanh các con dư</button></div>
-      {beasts.length === 0 && <div className="empty">Chưa có Linh Thú. Thắng yêu thú rồi dùng Khế Ước Phù, hoặc bật “Tự thu phục” trong Cài đặt.</div>}
+      {beasts.length === 0 && <div className="empty">Chưa có Linh Thú. Thắng yêu thú rồi dùng Khế Ước Phù để thu phục.</div>}
       <div className="penGrid">
         {beasts.map((b) => <PenTile key={b.id} b={b} inParty={party.has(b.id)} onOpen={setSel} />)}
       </div>

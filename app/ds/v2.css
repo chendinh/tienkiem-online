@@ -179,7 +179,6 @@
   .tameMode small { opacity: 0.75; }
   .tameMode.on { border-color: var(--jade-300); background: color-mix(in srgb, var(--jade-400) 18%, transparent); }
   .tameMode:has(input:focus-visible) { outline: 2px solid var(--jade-400); }
-  .tameOffNote { margin: 0; }
   .tameModeList.two { grid-template-columns: 1fr 1fr; }
   @media (max-width: 360px) { .tameModeList.two { grid-template-columns: 1fr; } }
   /* the special kinds, ticked under "Bắt thú đặc biệt": hung from it like a sub-list */

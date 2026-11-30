@@ -69,8 +69,7 @@ export function OrdersPanel({ st, act }: { st: GS; act: Act }) {
   if (!list.length) return <div className="empty">Khách đang tới Phường Thị, đợi vài giây rồi xem lại.</div>;
   return (
     <div className="ordPanel">
-      <div className="hint">Khách ở lại đến khi ngươi giao đủ, không tiễn đi để đổi khách khác được. Mỗi món giao được trả ngay gấp nhiều lần giá phân giải, giao đủ thì thưởng thêm và có khách mới tới. Món khách cần có nhãn <Icon name="scroll" size={12} /> trong túi. Đồ thấp chỉ được hỏi theo bộ, đồ lẻ chỉ có hạng Địa và Thiên, kèm hệ hoặc cấp. Tự phân giải chừa lại một món cho mỗi phần khách cần, còn Dọn túi thì dọn hết như thường.</div>
-      {wasted && <div className="hint ordWarn">Ngươi đang cài tự phân giải đồ hạng {C.RARITY[st.set.dissolveMax]} trở xuống. Món khách đang cần vẫn được chừa lại một cái cho mỗi phần, nhưng các món thừa khác thì mất.</div>}
+      {wasted && <div className="hint ordWarn">Đang tự phân giải đồ tới hạng {C.RARITY[st.set.dissolveMax]}: món thừa sẽ mất.</div>}
       {err && <div className="hint ordWarn" role="alert">{err}</div>}
       <div className="ordList">
         {list.map((o, slot) => {

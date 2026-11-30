@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import type { CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import { Icon } from './ds/Icon';
@@ -130,8 +132,7 @@ export function BattleLog({ log, foe }: { log: string[]; foe?: string }) {
         );
       })}
       <div className="blegend">
-        <b>Cách đọc:</b> mỗi dòng là một đòn đánh. Ấn hệ bên trái là hệ của chiêu thức. Con số bên phải là sát thương.
-        <em className="strong">Khắc chế ×1.50</em> nghĩa là hệ chiêu thắng hệ đối phương; <em className="weak">Bị chế ×0.67</em> là ngược lại.
+        <b>Cách đọc</b> <InfoTip {...HELP.battleLog()} />
       </div>
     </div>
   );

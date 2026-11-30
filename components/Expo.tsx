@@ -51,7 +51,6 @@ function BoxView({ b }: { b: XP.Box }) {
 
 // The asking price of a piece on a stand: the base (lib/expo.ts basePrice) and what the player adds with the buttons (round sums that fit the rarity, priceSteps), up to the base again.
 // The line under it says how many buyers still ask at that price, so the player sees what adding costs.
-const fmtX = (k: number) => `x${(Math.round(k * 100) / 100).toLocaleString('vi-VN')}`;
 /** What a stand's piece is worth to a buyer before anything is added: what it dissolves for, or what the pen pays for the creature. */
 const worthOf = (v: StandView): number => (!v ? 0 : v.kind === 'item' ? dissolveValue(v.item) : beastWorth(v.beast));
 function Price({ v, extra, set }: { v: StandView; extra: number; set: (extra: number) => void }) {
@@ -69,7 +68,7 @@ function Price({ v, extra, set }: { v: StandView; extra: number; set: (extra: nu
         {XP.priceSteps(base).map((s) => <button key={s} type="button" className="btn sm" disabled={add >= max} onClick={() => set(Math.min(max, add + s))}>+{fmt(s)}</button>)}
         <button type="button" className="btn sm ghost" disabled={!add} onClick={() => set(0)}>Về giá gốc</button>
       </div>
-      <small className={`xPriceNote${chance < 60 ? ' warn' : ''}`}>{add ? `Giá gấp ${fmtX((base + add) / base)} giá gốc: còn khoảng ${chance}% số khách chịu giá này.${add >= base ? ' Từ x2 trở lên hầu như không ai mua.' : ''}` : `Giá gốc bằng ${v && v.kind === 'beast' ? 'giá trị Linh Thú (theo cấp, cỡ và lực chiến)' : 'giá phân giải'}. Cộng thêm một ít thì bán được giá hơn, tối đa gấp 3, nhưng càng đắt càng ít khách mua.`} Khách trả quanh giá bán, thấp hơn hay cao hơn tới 30%. Thỉnh thoảng có Phú Thương trả gấp 2 đến 3 giá gốc.</small>
+      {add > 0 && <small className={`xPriceNote${chance < 60 ? ' warn' : ''}`}>Khoảng {chance}% số khách chịu giá này.</small>}
     </div>
   );
 }
@@ -95,7 +94,7 @@ function Pick({ st, e, slot, act, onClose, onErr }: { st: GS; e: XP.Expo | null;
       </div>
       {cur && cur.tally.some((n) => n > 0) && <Strip tally={cur.tally} label={`Khách nghĩ gì về món ở bệ ${slot + 1}`} />}
       {priced && cur && <Price v={priced} extra={cur.extra || 0} set={(extra) => void act('expoPrice', { slot, extra }).then((r) => { if (!r.ok) onErr(r.msg); })} />}
-      {curView && curView.kind === 'beast' && curView.beast.mut && <p className="xMutNote">✦ Dị Biến không bán. Khách mê nó chỉ có thể đổi lấy một món <b>Thiên</b> ngang cấp ngươi, chỉ số cao hơn món Thiên thường.</p>}
+      {curView && curView.kind === 'beast' && curView.beast.mut && <p className="xMutNote">✦ Dị Biến không bán, chỉ đổi.</p>}
       <div className="xPickTabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'item'} className={tab === 'item' ? 'on' : ''} onClick={() => setTab('item')}>Pháp khí ({items.length})</button>
         <button type="button" role="tab" aria-selected={tab === 'beast'} className={tab === 'beast' ? 'on' : ''} onClick={() => setTab('beast')}>Linh Thú ({beasts.length})</button>
@@ -325,8 +324,8 @@ export function ExpoPanel({ st, act }: { st: GS; act: Act }) {
           : offer && offerView
           ? <OfferCard key={offer.n} o={offer} v={offerView} eq={st.eq} s={st} onGone={onGone} onYes={onYes} />
           : n < XP.MIN_OPEN
-            ? <p className="xState warn">Bày thêm <b>{XP.MIN_OPEN - n}</b> món nữa thì mở cửa đón khách (cần {XP.MIN_OPEN} đến {XP.STANDS} món).</p>
-            : <p className="xState">Treo máy ở màn Triển Lãm này thì khách mới hỏi mua, hỏi đổi món ngươi bày. Đóng màn này thì khách chỉ xem và tặng quà.</p>}
+            ? <p className="xState warn">Bày thêm <b>{XP.MIN_OPEN - n}</b> món nữa để mở cửa.</p>
+            : <p className="xState">Đang đón khách. Ở lại màn này để khách hỏi mua, hỏi đổi.</p>}
         {shown && <BoxView b={shown.box} />}
         <button type="button" className="btn hot" disabled={!has} onClick={collect}>Thu quà</button>
       </div>

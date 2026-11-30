@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import type { GS } from '@/lib/client/types';
 import { Icon, type IconName } from './ds/Icon';
@@ -9,16 +11,16 @@ import { WorkPanel, workReady } from './Work';
 import type { Act } from './Panels';
 
 // Công việc: a place of its own for jobs a player may take up if they like (it is not the daily quests, and nothing is lost by leaving a job alone).
-// A kind of job is one entry of JOB_KINDS: a name, a line about it, how many jobs of it could be done right now (for the badge), and the panel that shows them.
+// A kind of job is one entry of JOB_KINDS (its guide is HELP.job in Help.tsx): a name, how many jobs of it could be done right now (for the badge), and the panel that shows them.
 // To add a kind, write its panel and add an entry here; the window, the tabs and the badges follow.
-export interface JobKind { id: string; slug: string /* in the address: ?cong-viec=<slug> */; name: string; icon: IconName; line: string; ready: (st: GS) => number; Panel: ComponentType<{ st: GS; act: Act }> }
+export interface JobKind { id: string; slug: string /* in the address: ?cong-viec=<slug> */; name: string; icon: IconName; ready: (st: GS) => number; Panel: ComponentType<{ st: GS; act: Act }> }
 export const JOB_KINDS: JobKind[] = [
-  { id: 'items', slug: 'tim-do', name: 'Tìm đồ', icon: 'robe', line: 'Khách ở Phường Thị nhờ tìm đồ. Có món nào đưa món đó, đủ thì có thưởng.', ready: fillableCount, Panel: OrdersPanel },
-  { id: 'beasts', slug: 'tim-thu', name: 'Tìm thú', icon: 'paw', line: 'Khách nhờ tìm Linh Thú. Con nào hợp thì giao, giá cao hơn bán ở chuồng.', ready: (st) => readyCount(st, 'beast'), Panel: BeastJobs },
-  { id: 'pills', slug: 'dat-dan', name: 'Đặt đan', icon: 'flame', line: 'Khách đặt Hồi Khí Đan. Luyện được bao nhiêu giao bấy nhiêu.', ready: (st) => readyCount(st, 'pill'), Panel: PillJobs },
-  { id: 'mats', slug: 'nguyen-lieu', name: 'Nguyên liệu', icon: 'sparkle', line: 'Khách thu nguyên liệu. Gom được bao nhiêu giao bấy nhiêu.', ready: (st) => readyCount(st, 'mat'), Panel: MatJobs },
-  { id: 'work', slug: 'thu-di-lam', name: 'Thú đi làm', icon: 'zoo', line: 'Cử Linh Thú hợp yêu cầu đi làm. Làm xong nhận thưởng, thú vẫn là của ngươi.', ready: workReady, Panel: WorkPanel },
-  { id: 'expo', slug: 'trien-lam', name: 'Triển lãm', icon: 'cloud', line: 'Bày 3 đến 6 món của ngươi trên mây. Khách tu sĩ ghé xem, ai mê thì tặng quà, ai chê thì ngươi cũng chẳng mất gì.', ready: () => 0 /* a place to look at, not a job to finish: no green dot */, Panel: ExpoPanel },
+  { id: 'items', slug: 'tim-do', name: 'Tìm đồ', icon: 'robe', ready: fillableCount, Panel: OrdersPanel },
+  { id: 'beasts', slug: 'tim-thu', name: 'Tìm thú', icon: 'paw', ready: (st) => readyCount(st, 'beast'), Panel: BeastJobs },
+  { id: 'pills', slug: 'dat-dan', name: 'Đặt đan', icon: 'flame', ready: (st) => readyCount(st, 'pill'), Panel: PillJobs },
+  { id: 'mats', slug: 'nguyen-lieu', name: 'Nguyên liệu', icon: 'sparkle', ready: (st) => readyCount(st, 'mat'), Panel: MatJobs },
+  { id: 'work', slug: 'thu-di-lam', name: 'Thú đi làm', icon: 'zoo', ready: workReady, Panel: WorkPanel },
+  { id: 'expo', slug: 'trien-lam', name: 'Triển lãm', icon: 'cloud', ready: () => 0 /* a place to look at, not a job to finish: no green dot */, Panel: ExpoPanel },
 ];
 /** How many jobs could be done right now, over every kind (the badge on the Công việc buttons). */
 export const jobsReady = (st: GS): number => JOB_KINDS.reduce((n, k) => n + k.ready(st), 0);
@@ -53,7 +55,6 @@ export function JobsPanel({ st, act, tab, setTab }: { st: GS; act: Act; tab: str
           </div>
         )
         : <h4 className="jobKind"><Icon name="job" size={16} /> {k.name}</h4>}
-      <div className="hint">{k.line}</div>
       {shown ? <div className={`jobsBody${kind !== tab ? ' stale' : ''}`}><k.Panel st={st} act={act} /></div> : <div className="jobsWait" aria-busy="true" />}
     </div>
   );
@@ -118,6 +119,7 @@ export function JobsScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
         <button type="button" className="jobsBack" onClick={close} aria-label="Quay lại hành trình" title="Quay lại hành trình (Esc)"><Icon name="back" size={20} /></button>
         <span className="winSeal"><Icon name="job" size={20} /></span>
         <div className="jobsTitle"><h2>Công việc</h2><small>{k.name}</small></div>
+        <InfoTip {...HELP.job(k.id)} />
         {/* the kinds of job as a menu (a phone: the row of tabs is hidden); the way out is the back button, so there is no close seal */}
         <div className="jobsMenuWrap">
           <button type="button" className={`jobsMenuBtn${menu ? ' on' : ''}`} aria-haspopup="menu" aria-expanded={menu} aria-label={`Loại công việc: ${k.name}. Bấm để chọn loại khác`} onClick={() => setMenu((m) => !m)}>

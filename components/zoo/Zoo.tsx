@@ -1,4 +1,5 @@
 'use client';
+import { InfoTip } from '../ds/InfoTip';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer } from 'react';
 import { ASPECT, DEFAULT_PERCHES, HEIGHT, K_RANGE, frameOf, newUid, sizeOf, snapPerch, type Box } from '@/lib/garden';
 import type { ZooViews } from '@/lib/server/zoovisit';
@@ -300,7 +301,6 @@ export function Zoo() {
         <div className="zv-mode" role="group" aria-label="Cách hiển thị thú">
           <button type="button" aria-pressed={mode === 'video'} onClick={() => setMode('video')}>Hoạt động</button>
           <button type="button" aria-pressed={mode === 'still'} onClick={() => setMode('still')}>Ảnh tĩnh</button>
-          <small>{mode === 'still' ? 'Một ảnh tách nền, nhẹ máy và nhanh vẽ hơn.' : 'Thú cử động như video, vẽ lâu hơn.'}</small>
         </div>
       )}
       {editing && <nav className="zv-bgs" aria-label="Chọn nền">
@@ -364,7 +364,7 @@ export function Zoo() {
 
       {editing && <section className="zv-dock" aria-label="Khay Dị Thú">
         {beasts.length === 0
-          ? <p className="zv-note">Bạn chưa có Linh Thú Dị Biến nào. Dị Biến hiếm gặp khi đi Lịch Luyện; thu phục được là đưa vào đây được.</p>
+          ? <p className="zv-note">Bạn chưa có Linh Thú Dị Biến nào.</p>
           : <>
             <p className="zv-count">{beasts.length} Dị Thú · vuốt ngang hoặc lăn chuột để xem hết</p>
             <div ref={tray} className="zv-tray">
@@ -385,19 +385,19 @@ export function Zoo() {
       {reap && views && (
         <div className="zv-pop" onClick={() => setReap(false)}>
           <div className="zv-popbox" role="dialog" aria-modal="true" aria-labelledby="zv-poptitle" onClick={(e) => e.stopPropagation()}>
-            <h2 id="zv-poptitle">Thu hoạch</h2>
+            <h2 id="zv-poptitle">Thu hoạch <InfoTip title="Khách ghé vườn" lines={[
+              `Mỗi khách ghé vườn được ${views.pay} Linh Thạch, mỗi người tính một lần trong ngày.`,
+              `Tối đa ${(views.max * views.pay).toLocaleString('vi-VN')} Linh Thạch mỗi ngày.`,
+              `Chỉ tính khách đã liên kết email và đạt cấp ${ZOO_VIEWER_LEVEL}.`,
+              'Thu trong ngày. Qua 0 giờ chưa thu là mất.',
+              'Vườn phải có Dị Thú thì khách ghé mới được tính.',
+            ]} /></h2>
             <div className="zv-stats">
               <div><small>Khách ghé hôm nay</small><b>{views.today.toLocaleString('vi-VN')}<i>/{views.max.toLocaleString('vi-VN')}</i></b></div>
               <div className="gold"><small>Linh Thạch chờ thu</small><b><Icon name="stone" size={18} /> {views.pending.toLocaleString('vi-VN')}</b></div>
             </div>
             <p className="zv-got">Đã thu hôm nay: {(views.today * views.pay - views.pending).toLocaleString('vi-VN')} Linh Thạch</p>
-            <ul>
-              <li>Mỗi khách ghé vườn được {views.pay} Linh Thạch, mỗi người tính một lần trong ngày.</li>
-              <li>Tối đa {(views.max * views.pay).toLocaleString('vi-VN')} Linh Thạch mỗi ngày.</li>
-              <li>Chỉ tính khách đã liên kết email và đạt cấp {ZOO_VIEWER_LEVEL}.</li>
-              <li>Thu trong ngày. Qua 0 giờ chưa thu là mất.</li>
-              <li>Vườn phải có Dị Thú thì khách ghé mới được tính.</li>
-            </ul>
+            <p className="zv-got">Thu trong ngày, qua 0 giờ là mất.</p>
             {items.length === 0 && <p className="zv-warn">Vườn đang trống. Bấm Bày trí, đặt Dị Thú rồi Lưu.</p>}
             {note && <p className="zv-got ok" role="status">{note}</p>}
             <div className="zv-popbtns">

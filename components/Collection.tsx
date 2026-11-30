@@ -42,7 +42,6 @@ export function MutAlbum({ st }: { st: GS }) {
     <div className="mut">
       <div className="alHead">
         <div className="alBig"><b>{owner.size}</b><span>Dị Biến đã có · {kinds}/{X.MUT_LOOKS.length} dạng</span></div>
-        <p>Mỗi Dị Biến mang một trong mười dạng, tùy loài và số hiệu của nó, nên cùng một loài có thể hiện ra nhiều dạng. Chọn một dạng để xem mọi loài.</p>
       </div>
       <div className="lookRow" role="tablist" aria-label="Dạng Dị Biến">
         {X.MUT_LOOKS.map((l) => (
@@ -82,7 +81,6 @@ export function ItemAlbum({ st }: { st: GS }) {
       <div className="alHead">
         <div className="alBig"><b>{entries}</b><span>/ {X.ALBUM_TOTAL} kiểu pháp khí đã từng cầm</span></div>
         <div className="alTiers">{C.RARITY.map((r, i) => <span key={r} className="tierPill" style={{ '--rar': C.RCOLOR[i] } as CSSProperties} title={`Hạng cao nhất đã đạt của từng kiểu: ${r}`}><i />{r} <b>{tiers[i]}</b></span>)}</div>
-        <p>Mỗi ô là một loại pháp khí ở một hệ. Ô có dấu tích là loại ngươi từng cầm; màu khung và dấu tích là hạng cao nhất đã có.</p>
       </div>
       <div className="slotRow" role="tablist" aria-label="Loại pháp khí">
         {C.SLOTS.map((s) => (

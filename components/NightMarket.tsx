@@ -1,4 +1,6 @@
 'use client';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import * as C from '@/lib/content';
 import type { GS } from '@/lib/client/types';
@@ -65,14 +67,6 @@ const Delta = ({ a, b }: { a: Goods; b: Goods | null | undefined }) => {
 };
 const WhoLine = ({ w }: { w: Who }) => <>{w.name} · {C.REALMS[w.realm]} · {C.SUBS[w.sub]} (Lv{w.level})</>;
 
-// The three steps, with the one the player is on lit up.
-function Steps({ at, labels }: { at: number; labels: [string, string, string] }) {
-  return (
-    <ol className="nmSteps" aria-label="Các bước">
-      {labels.map((l, i) => <li key={l} className={i + 1 === at ? 'on' : i + 1 < at ? 'done' : ''}><b>{i + 1}</b><span>{l}</span></li>)}
-    </ol>
-  );
-}
 
 // ---- the player's own things, in tabs with names under the pictures
 type Cat = 'gear' | 'book' | 'mat' | 'pill';
@@ -207,14 +201,13 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
   const badge = count.inbox + count.offersIn;
   const selV = sel ? view(sel.item) : null;
   const cur = sel && !isStack(sel.item) ? st.eq[sel.item.slot] : null;
-  const step = !sel ? 1 : sel.my ? 3 : give ? 3 : 2;
 
   return (
     <div className="modal nmModal" onClick={onClose} role="dialog" aria-modal="true" aria-label="Chợ Đêm">
       <ModalClose onClose={onClose} />
       <div className={`modalBody nmShell ${sel && tab === 'browse' ? 'viewing' : ''}`} onClick={(e) => e.stopPropagation()}>
         <header className="nmBanner" style={{ backgroundImage: `linear-gradient(90deg, rgb(8 6 20 / 0.92), rgb(8 6 20 / 0.4)), url(${C.NIGHT_ART})` }}>
-          <div className="nmTitle"><h2>Chợ Đêm</h2><small>Nơi tu sĩ đổi đồ cho nhau. Không bán, không mua: ngươi đưa một món, người kia đưa một món.</small></div>
+          <div className="nmTitle"><h2>Chợ Đêm <InfoTip {...HELP.night()} /></h2></div>
           <Seg<Tab> label="Mục" value={tab} onChange={(t) => { setTab(t); setSelId(null); }} options={[
             { v: 'browse' as const, label: <><Icon name="chest" size={15} /><span>Xem quầy</span></>, title: 'Xem đồ người khác bày và gửi đề nghị' },
             { v: 'mine' as const, label: <><Icon name="scroll" size={15} /><span>Của ta{badge > 0 ? ` (${badge})` : ''}</span></>, title: 'Quầy của ngươi, đề nghị nhận được, hòm thư' },
@@ -226,13 +219,12 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
         {tab === 'browse' && (
           <div className="nmBody">
             <section className="nmList" aria-label="Quầy hàng">
-              <Steps at={step} labels={['Chọn một quầy', 'Chọn món của ngươi để đổi', 'Chờ chủ quầy trả lời']} />
               {!rows && !err && <div className="empty" aria-busy="true">Đang đi dạo chợ…</div>}
-              {rows && rows.length === 0 && <div className="nmEmpty"><Img src={C.NIGHT_EMPTY_ART} className="nmEmptyImg" fb={<Icon name="chest" size={40} />} /><p>Chưa có quầy nào. Hãy là người đầu tiên: sang mục “Của ta” để bày một món.</p></div>}
+              {rows && rows.length === 0 && <div className="nmEmpty"><Img src={C.NIGHT_EMPTY_ART} className="nmEmptyImg" fb={<Icon name="chest" size={40} />} /><p>Chưa có quầy nào. Sang “Của ta” để bày món đầu tiên.</p></div>}
               {rows && rows.length > 0 && <div className="nmGrid">{rows.map(card)}</div>}
             </section>
             <aside className="nmDetail" aria-label="Chi tiết">
-              {!sel && <div className="nmHint"><Icon name="scroll" size={34} /><p>Bấm vào một quầy bên trái để xem món đó. Thấy ưng thì chọn một món trong túi của ngươi gửi làm đề nghị.</p></div>}
+              {!sel && <div className="nmHint"><Icon name="scroll" size={34} /><p>Chọn một quầy để xem.</p></div>}
               {sel && selV && (
                 <div className="nmDetailIn">
                   <button type="button" className="btn sm ghost nmBack" onClick={() => setSelId(null)}><Icon name="back" size={15} /> Về danh sách quầy</button>
@@ -247,8 +239,8 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
                     </div>
                   )}
                   <div className="nmSeller"><span>Chủ quầy</span><b>{sel.mine ? 'Là ngươi' : sel.seller.name}</b>{!sel.mine && <small>{sel.seller.dao ? `${sel.seller.dao} · ` : ''}<WhoLine w={sel.seller} /></small>}</div>
-                  <div className="hint"><b>Chủ quầy muốn đổi lấy:</b> {wantText(sel.want)}. Chỉ là gợi ý, chủ quầy tự chọn đề nghị ưng ý nhất. Quầy đang có {sel.offers} đề nghị, {left(sel.expires, st.now)}.</div>
-                  {sel.mine && <div className="hint">Đây là quầy của ngươi. Xem đề nghị và trả lời ở mục “Của ta”.</div>}
+                  <div className="hint"><b>Chủ quầy muốn đổi lấy:</b> {wantText(sel.want)}. Quầy đang có {sel.offers} đề nghị, {left(sel.expires, st.now)}.</div>
+                  {sel.mine && <div className="hint">Quầy của ngươi. Trả lời đề nghị ở “Của ta”.</div>}
                   {!sel.mine && sel.my && (
                     <>
                       <h4 className="nmSec">Đề nghị của ngươi (đang chờ chủ quầy)</h4>
@@ -273,10 +265,9 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
         {tab === 'mine' && (
           <div className="nmMine">
             <section className="nmBox wide">
-              <Steps at={mine && mine.open.some((s) => s.offers.length) ? 3 : mine && mine.open.length ? 2 : 1} labels={['Bày một món lên quầy', 'Chờ người khác gửi đề nghị', 'Chọn đề nghị ưng ý']} />
               <h3>Quầy của ta {mine && <small>({mine.open.length}/{mine.max})</small>}</h3>
               {!mine && !err && <div className="empty">Đang xem…</div>}
-              {mine && mine.open.length === 0 && <div className="empty">Ngươi chưa bày món nào. Bày ở khung “Bày món mới” phía dưới.</div>}
+              {mine && mine.open.length === 0 && <div className="empty">Ngươi chưa bày món nào.</div>}
               {mine && mine.open.map((s) => { const v = view(s.item); return (
                 <div key={s.id} className="nmStall" style={{ '--rc': C.RCOLOR[v.tier] } as CSSProperties}>
                   <div className="nmMailRow"><GoodsIcon g={s.item} size={56} /><span><b style={{ color: C.RCOLOR[v.tier] }}>{v.name}</b><small>{v.sub} · muốn đổi lấy {wantText(s.want)} · {left(s.expires, st.now)}</small></span>
@@ -298,19 +289,17 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
 
             <section className="nmBox wide">
               <h3>Bày món mới</h3>
-              <Steps at={offerItem ? 2 : 1} labels={['Chọn món muốn đổi đi', 'Ghi điều ngươi mong', 'Bày lên quầy']} />
               <PickBox st={st} value={offerItem} onChange={setOfferItem} title="Chọn món trong túi để bày" />
               <div className="nmForm">
                 <label>Ngươi mong nhận phẩm từ <select className="inp" value={wTier} onChange={(e) => setWTier(Number(e.target.value))}>{C.RARITY.map((r, i) => <option key={r} value={i}>{i === 0 ? 'Phàm (tuỳ ý)' : r}</option>)}</select></label>
                 <label>Loại trang bị <select className="inp" value={wSlot} onChange={(e) => setWSlot(e.target.value)}><option value="">Tuỳ ý</option>{C.SLOTS.map((s) => <option key={s} value={s}>{C.SLOT_VI[s]}</option>)}</select></label>
                 <button type="button" className="btn hot" disabled={busy || !offerItem || (mine ? mine.open.length >= mine.max : false)} onClick={doList}>Bày lên quầy</button>
               </div>
-              <div className="hint">Phần “mong” chỉ là lời nhắn cho người xem. Món bày rời khỏi túi tới khi ngươi nhận đề nghị hoặc dọn quầy (quầy tự đóng sau 3 ngày, món về hòm thư).</div>
             </section>
 
             <section className="nmBox">
               <h3>Đề nghị ta đã gửi {mine && <small>({mine.sent.length}/{mine.maxOffers})</small>}</h3>
-              {mine && mine.sent.length === 0 && <div className="empty">Ngươi chưa gửi đề nghị nào. Sang “Xem quầy” để chọn.</div>}
+              {mine && mine.sent.length === 0 && <div className="empty">Ngươi chưa gửi đề nghị nào.</div>}
               {mine && mine.sent.map((o) => (
                 <div key={o.id} className="nmMailRow"><GoodsIcon g={o.item} size={44} /><span><b>{isStack(o.item) ? `${o.item.qty} ${view(o.item).name}` : view(o.item).name}</b><small>Để đổi {view(o.target).name} của {o.seller.name}. Đang chờ trả lời.</small></span>
                   <button type="button" className="btn sm" disabled={busy} onClick={() => run('market_withdraw', { offer: o.id })}>Rút về</button></div>
@@ -319,7 +308,7 @@ export function NightMarketModal({ st, act, onClose }: { st: GS; act: Act; onClo
 
             <section className="nmBox">
               <h3>Hòm thư {mine && mine.inbox.length > 0 && <small>({mine.inbox.length} món)</small>}</h3>
-              {mine && mine.inbox.length === 0 && <div className="empty">Hòm thư trống. Món đổi được và món được trả về sẽ nằm đây.</div>}
+              {mine && mine.inbox.length === 0 && <div className="empty">Hòm thư trống.</div>}
               {mine && mine.inbox.length > 0 && (
                 <>
                   <div className="nmMail">{mine.inbox.map((m) => (

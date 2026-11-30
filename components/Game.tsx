@@ -1,5 +1,7 @@
 'use client';
 import { ModalClose, XSeal } from './ds/ModalClose';
+import { HELP } from './Help';
+import { InfoTip } from './ds/InfoTip';
 import { Toast, toast, askConfirm } from './ds/Dialog';
 import { addPasskey, passkeySupported, PASSKEY_UNSUPPORTED } from '@/lib/client/passkey';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -766,7 +768,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             <div className="pop-head"><b>Menu</b></div>
             <div className="pop-sect">Tài khoản</div>
             {guest
-              ? <><p className="pop-note muted">Tài khoản khách: tiến trình chỉ nằm trong trình duyệt này. Liên kết email để chơi trên mọi thiết bị và đổi được mật khẩu.</p>
+              ? <><p className="pop-note muted">Tài khoản khách: tiến trình chỉ nằm trong trình duyệt này.</p>
                 <div className="pop-grid" style={{ marginBottom: 10 }}><button className="btn sm hot" onClick={go(() => setLinkOpen(true))}>Liên kết email</button><button className="btn sm" onClick={signOut}>Đăng xuất</button></div></>
               : <><p className="pop-note muted">{email}</p><div className="pop-grid" style={{ marginBottom: 10 }}><button className="btn sm" onClick={signOut}>Đăng xuất</button></div></>}
             {<div className="pop-grid" style={{ marginBottom: 10 }}>{user.passkeys ? <button className="btn sm ghost" onClick={removePk}>Gỡ passkey ({user.passkeys})</button> : <button className="btn sm" disabled={pkBusy} onClick={addPk}>Thêm passkey (vân tay / khuôn mặt)</button>}</div>}
@@ -781,11 +783,11 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
                 <div className="menuGrid">{tile('zoo', 'Linh Thú Viên', goZoo)}{tile('galaxy', 'Tinh Đồ', goGalaxy)}{tile('scroll', 'Thiên Thư', () => setCodex('story'))}{tile('luck', 'Xác suất', () => setModal('odds'))}</div></div>
               <div className="menuGroup"><div className="menuTitle">Thiết lập</div>
                 <div className="menuGrid one" style={{ marginBottom: 10 }}>{tile('bulb', 'Cẩm nang hướng dẫn', () => setBook(true))}</div>
-                <div className="menuGrid one">{tile('gear', 'Cài đặt: âm nhạc, nghỉ ngơi, tự động, thu phục', () => setModal('settings'), true)}</div></div>
+                <div className="menuGrid one">{tile('gear', 'Cài đặt', () => setModal('settings'), true)}</div></div>
             </div>
             <div className="pop-sect">Hiệu ứng hình ảnh</div>
             <Seg label="Mức hiệu ứng" value={fx.chosen} onChange={fx.setLevel} options={[{ v: 'low' as const, label: 'Nhẹ' }, { v: 'mid' as const, label: 'Vừa' }, { v: 'high' as const, label: 'Nhiều' }]} />
-            <p className="pop-note muted">Hạ xuống Nhẹ khi máy yếu. Nếu hệ thống đang yêu cầu giảm chuyển động, game tự dùng mức Nhẹ.</p>
+            <p className="pop-note muted">Máy yếu thì chọn Nhẹ.</p>
             </>);
           }}</Popover>
         </div>
@@ -794,7 +796,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {guest && !nagGone && (
         <div className="guestNag" role="status">
           <img src="/brand/emblem.webp" width={36} height={36} alt="" draggable={false} />
-          <p><b>Ngươi đang chơi bằng tài khoản khách.</b> Xoá dữ liệu trình duyệt là mất đạo đồ. Liên kết email để giữ tiến trình và đổi mật khẩu khi cần.</p>
+          <p><b>Tài khoản khách.</b> Xoá dữ liệu trình duyệt là mất đạo đồ.</p>
           <button className="btn sm hot" onClick={() => setLinkOpen(true)}>Liên kết email</button>
           <button className="btn sm ghost" onClick={() => setNagGone(true)} aria-label="Để sau">Để sau</button>
         </div>
@@ -846,7 +848,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
               {bott && !storm && <button className="btn hot sm" onClick={() => setBreakOpen(true)}><Icon name="bolt" size={15} /> Đột Phá lên {C.REALMS[target]}</button>}
             </div>
           </div>
-          <div className="phead"><h3>Hành trình</h3><small>Mỗi lần gặp đều được máy chủ sinh ngẫu nhiên: loài, kích thước, tính cách, Dị Biến</small></div>
+          <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
           {stage && modal !== 'jobs' && modal !== 'raid' && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} />}
           <div className="feed" ref={feedRef} aria-live="polite">{(visFeed() || st.feed).map((e) => <FeedRow key={e.id} e={e} />)}</div>
         </section>
@@ -873,7 +875,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       </main>
 
       <footer className="foot">
-        <div>Máy chủ quyết định mọi kết quả và tiếp tục tính giờ khi ngươi vắng mặt (tối đa {st.config.offlineCapH} giờ). Ảnh minh họa tạm do AI tạo, chưa kiểm tra giấy phép thương mại.</div>
+        <div>Ảnh minh họa tạm do AI tạo, chưa kiểm tra giấy phép thương mại.</div>
         <div className="row"><button className="link" onClick={() => setCredits(true)}>Ghi công</button><a className="link" href="/design">Bộ quy chuẩn giao diện</a></div>
       </footer>
 
@@ -959,15 +961,14 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {zoneOpen && <ZoneModal st={st} act={act} onClose={() => setZoneOpen(false)} />}
       {breakOpen && bott && <BreakModal st={st} onBreak={doBreak} onClose={() => setBreakOpen(false)} onLater={st.decision?.kind === 'break' ? () => { setBreakOpen(false); act('decide', { id: st.decision!.id, choice: 'later' }); } : undefined} />}
       {st.decision && !rep && !stage && p.prologueSeen && <DecisionBar st={st} act={act} onOpenBreak={() => setBreakOpen(true)} />}
-      {modal === 'arts' && <Window title="Thần Thông" icon="bolt" sub="Môn pháp theo pháp khí đang cầm, chiêu đã học, Bí Công và Công Pháp" wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}
-      {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú ngươi đã thu phục`} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} /></Window>}
-      {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : dexTab === 'sung' ? 'Tâm Họa Lục: những Linh Sủng đã nhập tâm ngươi' : 'Album Pháp Khí'} wide onClose={() => setModal(null)}>
+      {modal === 'arts' && <Window title="Thần Thông" icon="bolt" info={HELP.arts()} wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}
+      {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú`} info={HELP.pen(st.caps.party)} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} /></Window>}
+      {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : dexTab === 'sung' ? 'Tâm Họa Lục' : 'Album Pháp Khí'} info={HELP.dex(dexTab)} wide onClose={() => setModal(null)}>
         <div className="dexTabs"><Seg<'thu' | 'di' | 'khi' | 'sung'> label="Sưu Tập" value={dexTab} onChange={setDexTab} options={[{ v: 'thu', label: 'Linh Thú' }, { v: 'sung', label: 'Linh Sủng' }, { v: 'di', label: 'Dị Biến' }, { v: 'khi', label: 'Pháp Khí' }]} /></div>
         {dexTab === 'sung' && <PetAlbum st={st} />}
         {dexTab === 'di' && <MutAlbum st={st} />}
         {dexTab === 'khi' && <ItemAlbum st={st} />}
         {dexTab === 'thu' && <>
-            <div className="dexHead"><b>Linh Thú Đồ Giám</b> là sổ sưu tập các loài yêu thú ngươi đã gặp. Bấm vào một loài đã gặp để xem ảnh lớn, số liệu và truyền thuyết.</div>
             <div className="dexList">
               {speciesAll.map((s) => {
                 const e = st.best[s.id], seen = !!(e && e.seen > 0);

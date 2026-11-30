@@ -207,7 +207,6 @@
   .artEmpty p { margin: 0; max-width: 46ch; font-size: var(--fs-sm); line-height: 1.55; color: var(--text-2); }
 
   /* ===== Bí kíp: three or more slots in a row at the top (used in the fight), the shelf of unused books below ===== */
-  .bkGuide { line-height: 1.6; }
   .bkRar { display: inline-block; margin: 0 2px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-2xs); color: var(--rc); border: 1px solid color-mix(in srgb, var(--rc) 60%, transparent); }
   .bkH { display: flex; align-items: baseline; gap: var(--sp-2); margin: var(--sp-4) 0 var(--sp-2); color: var(--gold-300); font-size: var(--fs-md); letter-spacing: 0.05em; }
   .bkH small { color: var(--text-3); font-size: var(--fs-xs); letter-spacing: 0; }

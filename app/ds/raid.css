@@ -222,7 +222,6 @@
   .lootTile small { display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); font-size: 11px; }
   .lootOpen { display: grid; gap: 6px; animation: jobs-in 0.25s ease-out both; }
   .lootOpen > small { color: var(--text-3); font-size: var(--fs-xs); }
-  .lootNote { margin: 0; color: var(--text-3); font-size: var(--fs-xs); line-height: 1.45; }
   .raidLootWon { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .raidLootWon > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 6px 8px 6px 6px; border-radius: 12px 4px 12px 4px; background: rgb(0 0 0 / 0.22); border: 1px solid color-mix(in srgb, var(--thien, #ffb454) 22%, transparent); }
   .raidLootWon > li.me { border-color: var(--thien, #ffb454); background: color-mix(in srgb, var(--thien, #ffb454) 16%, rgb(0 0 0 / 0.3)); box-shadow: 0 0 20px -10px var(--thien, #ffb454); }
@@ -262,7 +261,6 @@
   .raidBoard .nm small { color: var(--text-3); font-size: var(--fs-xs); }
   .raidBoard .dm { display: grid; gap: 3px; text-align: right; font-variant-numeric: tabular-nums; }
   .raidBoard .dm i { justify-self: end; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #e2452f, #ffb35c); }
-  .raidRules { font-size: var(--fs-xs); }
 
   /* the button of the top bar: today's Dị Thú in the round frame; a red dot pulses while the fight is on */
   .nav.raid { position: relative; }

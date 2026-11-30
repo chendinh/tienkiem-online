@@ -156,7 +156,7 @@ function JobCard({ st, act, j, hold, party, fin, finish, onErr }: { st: GS; act:
         <>
           {open && j.type === 'beast' && (
             <>
-              <div className="hint wkPickHint">Đã chọn sẵn những con yếu nhất hợp yêu cầu. Bấm vào ô để chọn hoặc đổi con, bấm lại con đã chọn để bỏ, bấm vào ảnh để xem kỹ. Con đang xuất chiến không có trong danh sách.</div>
+              <div className="hint wkPickHint">Giao rồi thì không lấy lại được.</div>
               <div className="ordPick jobBeasts" role="group" aria-label="Chọn Linh Thú để giao">
                 {cands.map((b) => {
                   const on = sel.includes(b.id), off = !on && !takes.has(b.id);
@@ -185,7 +185,6 @@ function JobCard({ st, act, j, hold, party, fin, finish, onErr }: { st: GS; act:
             : j.type === 'beast'
               ? <button type="button" className={`btn${spareN > 0 || have === 0 ? '' : ' ghost'}`} disabled={have === 0} onClick={start}>{spareN > 0 ? `Giao nộp (${spareN} con hợp)` : have > 0 ? `Chỉ con đang trưng bày hợp (${have})` : 'Chưa có con nào hợp'}</button>
               : <button type="button" className="btn" disabled={have === 0} onClick={(e) => give(e.currentTarget.closest('.ordCard'))}>{have > 0 ? `Giao ${take}${have < left ? ` (ngươi có ${have})` : ''} · +${fmt(pay)}` : `Chưa có ${a.t === 'pill' ? 'viên đan' : 'nguyên liệu'} nào`}</button>}
-          {j.type !== 'beast' && have === 0 && <div className="hint">{a.t === 'pill' ? 'Luyện Hồi Khí Đan bằng nguyên liệu thu được khi đi thám hiểm.' : 'Nguyên liệu rơi ra khi thám hiểm, mỗi vùng một loại.'}</div>}
         </>
       )}
     </div>
@@ -203,7 +202,7 @@ function RankBar({ done }: { done: number }) {
   );
 }
 
-function JobList({ st, act, type, hint }: { st: GS; act: Act; type: J.JobType; hint: string }) {
+function JobList({ st, act, type }: { st: GS; act: Act; type: J.JobType }) {
   const list = board(st, type), [err, setErr] = useState('');
   const { fin, mark, patch, clear } = useFin(), cue = useCue();
   const hold = useMemo(() => (type === 'beast' ? holdOf(st) : NOBODY), [type, st.beasts, st.caps.party, st.player.showcase, st.expo, st.work]);
@@ -221,7 +220,6 @@ function JobList({ st, act, type, hint }: { st: GS; act: Act; type: J.JobType; h
   if (!list.length) return <div className="empty">Khách đang tới Phường Thị, đợi vài giây rồi xem lại.</div>;
   return (
     <div className="ordPanel">
-      <div className="hint">{hint}</div>
       {J.RANKED.includes(type) && <RankBar done={J.doneOf(st.jobs, type)} />}
       {err && <div className="hint ordWarn" role="alert">{err}</div>}
       <div className="ordList">
@@ -232,6 +230,6 @@ function JobList({ st, act, type, hint }: { st: GS; act: Act; type: J.JobType; h
     </div>
   );
 }
-export const BeastJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="beast" hint="Khách cần linh thú theo hệ, loài nào cũng được. Mỗi con giao được trả ngay gấp ba giá bán; giao đủ thì thưởng thêm gấp đôi, tặng Khế Ước Phù hạng Huyền trở lên và Hồi Khí Đan. Linh Thú Dị Biến không giao được; các con dư được chọn sẵn, đội xuất chiến thì ngươi tự chọn." />;
-export const PillJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="pill" hint="Khách thu đan của ngươi giá cao hơn giá thu mua của tiệm. Giao bao nhiêu có bấy nhiêu, đủ thì có thêm nguyên liệu. Làm xong càng nhiều việc, bậc càng cao: đơn lớn hơn, đan hạng cao hơn, nguyên liệu tặng hiếm hơn." />;
-export const MatJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="mat" hint="Khách thu nguyên liệu gấp đôi giá tiệm trở lên. Gom đủ số khách cần thì thưởng thêm và có quà. Làm xong càng nhiều việc, bậc càng cao: đơn lớn hơn, nguyên liệu hiếm hơn, thưởng hậu hơn." />;
+export const BeastJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="beast" />;
+export const PillJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="pill" />;
+export const MatJobs = ({ st, act }: { st: GS; act: Act }) => <JobList st={st} act={act} type="mat" />;
