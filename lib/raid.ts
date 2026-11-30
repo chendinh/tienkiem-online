@@ -371,7 +371,7 @@ export function rewardOf(boss: Boss, res: Result, fs: Fighter[], i: number, day:
   const stones = Math.round(f.level * (res.win ? 120 : 50) * (0.7 + 0.3 * c) * (rank === 1 && n > 1 ? 1.5 : 1));
   const goods: Reward['goods'] = [];
   if (res.win) {
-    goods.push({ key: 'shop:taming1', qty: 2 }, { key: 'shop:hp1', qty: 2 }, { key: `mat:${boss.mat}`, qty: 3 + Math.min(5, Math.floor(c * 2)) });
+    goods.push({ key: 'shop:taming1', qty: 2 }, { key: 'shop:hp1', qty: 2 }, { key: `mat:${boss.mat}`, qty: 3 + Math.min(5, Math.floor(c * 2)) }, { key: 'mat:linhthao', qty: 60 });
     const r = rng(`raid|book|${day}|${f.pid}`)();
     if (rank <= 3 && (rank === 1 || r < 0.5)) {
       const pool = A.ARTS.flatMap((a) => A.attackTechs(a.id)).filter((t) => t.el === boss.el && t.tier >= 1 && t.tier <= 2);
@@ -379,6 +379,6 @@ export function rewardOf(boss: Boss, res: Result, fs: Fighter[], i: number, day:
       const list = own.length ? own : pool;
       if (list.length) goods.push({ key: `book:${list[Math.floor(rng(`raid|bk|${day}|${f.pid}`)() * list.length)].name}`, qty: 1 });
     }
-  } else goods.push({ key: 'shop:hp0', qty: 2 });
+  } else goods.push({ key: 'shop:hp0', qty: 2 }, { key: 'mat:linhthao', qty: 25 });
   return { stones, goods, rank, share };
 }

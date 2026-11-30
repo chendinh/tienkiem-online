@@ -95,17 +95,17 @@ export const payFor = O.payFor;
  *  and Hồi Khí Đan of grade 1 or 2, more of both the more creatures are asked. */
 export function beastGifts(need: number, key: string): O.Extra[] {
   const r = hash32(`jt|${key}`) % 100, big = need >= 5, mid = need >= 3;
-  const taming: O.Extra = big && r < 8 ? { kind: 'taming', idx: 3, n: 1 }
-    : r < (big ? 38 : mid ? 25 : 10) ? { kind: 'taming', idx: 2, n: big ? 2 : 1 }
-    : { kind: 'taming', idx: 1, n: 1 + Math.ceil(need / 2) };
+  const taming: O.Extra = big && r < 2 ? { kind: 'taming', idx: 3, n: 1 }
+    : r < (big ? 20 : mid ? 10 : 3) ? { kind: 'taming', idx: 2, n: 1 }
+    : { kind: 'taming', idx: 1, n: Math.ceil(need / 3) };
   const g = hash32(`jp|${key}`) % 2;
   return [taming, { kind: 'hp', idx: g, n: g === 0 ? 2 + Math.ceil(need / 2) : 1 + Math.floor(need / 2) }];
 }
 // What a material buyer gives grows with the rank: better pills and scrolls, and more of them.
 const MAT_EXTRA: O.Extra[][] = [
-  [{ kind: 'hp', idx: 0, n: 2 }, { kind: 'taming', idx: 0, n: 1 }, { kind: 'hp', idx: 1, n: 1 }],
-  [{ kind: 'hp', idx: 1, n: 2 }, { kind: 'taming', idx: 1, n: 1 }, { kind: 'hp', idx: 0, n: 4 }],
-  [{ kind: 'hp', idx: 1, n: 3 }, { kind: 'taming', idx: 1, n: 2 }, { kind: 'hp', idx: 0, n: 8 }],   // grades 1 and 2 only (2026-11-28: grade 3 was too common)
+  [{ kind: 'hp', idx: 0, n: 2 }, { kind: 'taming', idx: 0, n: 1 }, { kind: 'hp', idx: 1, n: 1 }, { kind: 'mat', id: 'linhthao', n: 20 }],
+  [{ kind: 'hp', idx: 1, n: 2 }, { kind: 'taming', idx: 1, n: 1 }, { kind: 'hp', idx: 0, n: 4 }, { kind: 'mat', id: 'linhthao', n: 30 }],
+  [{ kind: 'hp', idx: 1, n: 3 }, { kind: 'taming', idx: 1, n: 2 }, { kind: 'hp', idx: 0, n: 8 }, { kind: 'mat', id: 'linhthao', n: 40 }],   // grades 1 and 2 only (2026-11-28: grade 3 was too common)
 ];
 const scaled = (x: O.Extra, k: number): O.Extra => ({ ...x, n: Math.max(1, Math.round(x.n * k)) });
 /** The goods a pill buyer gives: materials worth (at the full price of the material) at most 40% of the gap between the shop price of the pills and what the buyer pays for them, so buying pills at the shop to hand them over always loses. */

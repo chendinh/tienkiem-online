@@ -113,12 +113,12 @@ test('work: the pay grows with the tier, the special work pays four times as muc
   const st = fresh(8); for (const p of st.work!.list) assert.equal(p.stones, WK.payFor(lvl(st), p.tier, p.secs));
 });
 
-test('work: the special work gives two goods, the others one or none, all of them goods of the shop', () => {
+test('work: the special work gives two goods, the others one or none, goods of the shop or Linh Thảo', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const st = fresh(seed);
     for (const p of st.work!.list) {
       if (p.tier === 3) assert.equal(p.extra!.length, 2); else if (p.tier > 0) assert.equal(p.extra!.length, 1); else assert.ok(!p.extra || p.extra.length === 1);
-      for (const x of p.extra || []) assert.ok(x.n >= 1 && ['taming', 'hp', 'trib'].includes(x.kind));
+      for (const x of p.extra || []) assert.ok(x.n >= 1 && ['taming', 'hp', 'trib'].includes(x.kind) || (x.kind === 'mat' && x.id === 'linhthao'));
     }
   }
 });

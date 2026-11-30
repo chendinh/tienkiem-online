@@ -174,11 +174,11 @@ test('jobs: the gifts of a beast buyer grow with the order: Huyền always, Đ�
     const g = J.beastGifts(need, `t${k}`), tam = g.find((x) => x.kind === 'taming') as { idx: number; n: number }, hp = g.find((x) => x.kind === 'hp') as { idx: number; n: number };
     n++; assert.equal(g.length, 2);
     assert.ok(tam.idx >= 1 && tam.idx <= 3 && tam.n >= 1); assert.ok(hp.idx === 0 || hp.idx === 1); assert.ok(hp.n >= 2);
-    if (tam.idx === 1) assert.equal(tam.n, 1 + Math.ceil(need / 2));
+    if (tam.idx === 1) assert.equal(tam.n, Math.ceil(need / 3));
     if (tam.idx === 2) dia++;
     if (tam.idx === 3) { thien++; assert.ok(need >= 5); }
   }
-  assert.ok(dia / n > 0.1 && dia / n < 0.4, `Địa ${dia / n}`); assert.ok(thien > 0 && thien / n < 0.06, `Thiên ${thien / n}`);
+  assert.ok(dia / n > 0.04 && dia / n < 0.15, `Địa ${dia / n}`); assert.ok(thien > 0 && thien / n < 0.02, `Thiên ${thien / n}`);
   // bigger orders give more
   const worth = (need: number) => { let v = 0; for (let k = 0; k < 300; k++) for (const x of J.beastGifts(need, `w${k}`)) v += x.n * (C.SHOP_ITEM(O.extraId(x))?.price || 0); return v / 300; };
   assert.ok(worth(2) < worth(4) && worth(4) < worth(6), `${worth(2)} ${worth(4)} ${worth(6)}`);

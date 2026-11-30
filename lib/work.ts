@@ -31,15 +31,15 @@ export const RATE = 30;
 export const RATE_MULT = [1, 1.4, 2, 4];
 export const payFor = (level: number, tier: Tier, secs: number): number => Math.max(10, Math.round((RATE * level * RATE_MULT[tier] * secs) / 3600 / 5) * 5);
 
-// ---- the goods on top: shop goods only (Khế Ước Phù, Hồi Khí Đan, Độ Kiếp Phù). Easy work gives them rarely, the special work always gives two.
+// ---- the goods on top: Khế Ước Phù, Hồi Khí Đan, Độ Kiếp Phù, Linh Thảo. Easy work gives them rarely, the special work always gives two.
 const GOODS: O.Extra[][] = [
-  [{ kind: 'hp', idx: 0, n: 2 }, { kind: 'taming', idx: 0, n: 1 }],
-  [{ kind: 'taming', idx: 0, n: 2 }, { kind: 'hp', idx: 0, n: 4 }, { kind: 'hp', idx: 1, n: 1 }],
-  [{ kind: 'taming', idx: 1, n: 2 }, { kind: 'hp', idx: 1, n: 3 }, { kind: 'taming', idx: 0, n: 5 }],
+  [{ kind: 'hp', idx: 0, n: 2 }, { kind: 'taming', idx: 0, n: 1 }, { kind: 'mat', id: 'linhthao', n: 15 }],
+  [{ kind: 'taming', idx: 0, n: 2 }, { kind: 'hp', idx: 0, n: 4 }, { kind: 'hp', idx: 1, n: 1 }, { kind: 'mat', id: 'linhthao', n: 40 }],
+  [{ kind: 'taming', idx: 1, n: 2 }, { kind: 'hp', idx: 1, n: 3 }, { kind: 'taming', idx: 0, n: 5 }, { kind: 'mat', id: 'linhthao', n: 90 }],
 ];
 const BIG_GOODS: [O.Extra[], O.Extra[]] = [
-  [{ kind: 'taming', idx: 2, n: 2 }, { kind: 'taming', idx: 1, n: 5 }],
-  [{ kind: 'hp', idx: 1, n: 4 }, { kind: 'hp', idx: 1, n: 6 }, { kind: 'trib', n: 1 }],   // no grade-3 pill (2026-11-28: there were too many of them)
+  [{ kind: 'taming', idx: 2, n: 1 }, { kind: 'taming', idx: 1, n: 3 }],
+  [{ kind: 'mat', id: 'linhthao', n: 150 }, { kind: 'hp', idx: 1, n: 4 }, { kind: 'trib', n: 1 }],   // no grade-3 pill (2026-11-28: there were too many of them)
 ];
 const goodsOf = (tier: Tier, key: string): O.Extra[] | undefined => {
   if (tier === 3) return [pick(BIG_GOODS[0], `wg0|${key}`), pick(BIG_GOODS[1], `wg1|${key}`)];
