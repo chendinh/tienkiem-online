@@ -21,17 +21,19 @@ import { useFx } from './fx/FxProvider';
 // React does not draw a single frame of it. A page that wants calm (prefers-reduced-motion, effects off) gets the still stage and no visitors; the tallies under each stand and the chest still tell what happened.
 const RCOL: Record<XP.Reaction, string> = { love: '#ff6fb0', wow: '#ffb02e', like: '#ffd95a', sad: '#9aa6d6', angry: '#ef4a2a' };   // the colour of each emoji (components/ReactIcon.tsx): the glow and sparks of a look match its face
 const GIFT_COL = { weapon: '#ff9a4a', pill: '#5fe0a4', book: '#b58cff' } as const;
+const REST_MS = 20000;
 const MAX_LIVE = 4;   // visitors on the stage at once (one comes about every 5 seconds and a visit lasts 3 to 10, so two or three at a time is usual)
 
 // ---- a slow device: the stage measures how smooth it runs for a few seconds (twice: once when it opens, once later when visitors fly) and, under LITE_FPS, steps down for the
 // rest of the session: 3 far visitors instead of 5 to 7, and the robes, hair and talismans of every cultivator stop swaying (the whole figure still flies, rocks and reacts).
 // Nothing is measured while the tab is hidden (no frames come). The answer is kept for the page, so reopening Triển Lãm does not measure again.
+const LITE_AFTER_MS = 180000;   // 3 minutes
 const LITE_FPS = 40, LITE_AT = [1200, 15000] as const, LITE_WINDOW = 2000;
 let liteKnown: boolean | null = null;
 export function useLite(off: boolean): boolean {
   const [lite, setLite] = useState(liteKnown === true);
   useEffect(() => {
-    if (off || liteKnown !== null || typeof requestAnimationFrame !== 'function') return;
+    if (off || liteKnown === true || typeof requestAnimationFrame !== 'function') return;
     let raf = 0, alive = true, round = 0;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const measure = () => {
@@ -45,11 +47,12 @@ export function useLite(off: boolean): boolean {
         const fps = (frames * 1000) / (t - t0);
         if (fps < LITE_FPS) { liteKnown = true; setLite(true); return; }
         if (++round < LITE_AT.length) timers.push(setTimeout(measure, LITE_AT[round] - LITE_AT[round - 1] - LITE_WINDOW));
-        else liteKnown = false;
       };
       raf = requestAnimationFrame(step);
     };
     timers.push(setTimeout(measure, LITE_AT[0]));
+    // the phone cannot tell us it is getting warm, and a fast one never drops under LITE_FPS: after LITE_AFTER_MS on the stage it steps down anyway
+    timers.push(setTimeout(() => { if (alive && liteKnown !== true) { liteKnown = true; setLite(true); } }, LITE_AFTER_MS));
     return () => { alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); };
   }, [off]);
   return lite;
@@ -256,7 +259,7 @@ const Stand = memo(function Stand({ i, v, onStand, pieces }: StandProps) {
   return (
     <div className={`xStand${v ? ' on' : ' empty'}`} role="button" tabIndex={0} aria-label={v ? `Bệ ${i + 1}: ${nameOf(v)}` : `Bệ ${i + 1}, còn trống`} style={{ left: `${p.x}%`, top: `${p.y}%`, '--rc': C.RCOLOR[tier] } as CSSProperties}
       onClick={() => onStand(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStand(i); } }}>
-      {v && <i className="xAura" style={{ '--dl': `${-(i * 0.9)}s` } as CSSProperties} />}
+      {v && tier >= 4 && <i className="xAura" style={{ '--dl': `${-(i * 0.9)}s` } as CSSProperties} />}
       <span className="xPed"><i className="xPuff" /><CutImg id="expo_slab" className="xPedImg" fb={<i className="xStone" />} /></span>
       <div key={key} ref={(el) => { pieces.current[i] = el; }} className={`xPiece${v ? '' : ' empty'}`} style={{ '--pd': `${i * 0.07}s` } as CSSProperties}>
         {v ? (v.kind === 'item' ? <ItemIcon it={v.item} size={56} /> : <BeastArt b={v.beast} box={64} mine onOpen={openNothing} />) : null /* the empty slot and its "+" are drawn by CSS (.xPiece.empty) */}
@@ -286,7 +289,7 @@ export function ExpoScene({ st, onStand, onChest, h, calm }: SceneProps) {
   const [burst, setBurst] = useState(0);
   const [amb, setAmb] = useState<Amb[]>([]);
   const lite = useLite(calm);
-  useEffect(() => { if (!calm) setAmb(makeAmb(lite ? 3 : 5 + Math.floor(Math.random() * 3))); else setAmb([]); }, [calm, lite]);
+  useEffect(() => { if (!calm) setAmb(makeAmb(3)); else setAmb([]); }, [calm, lite]);
   const pieces = useRef<(HTMLElement | null)[]>([]), chest = useRef<HTMLButtonElement>(null), launched = useRef(h.from), had = useRef(false);
   const top = real && real.log.length ? real.log[real.log.length - 1].n : 0, has = !!real && XP.boxCount(real.box) > 0, shows = !!e && XP.boxCount(e.box) > 0;
   // what the chest says without opening it: how many Linh Thạch, and how many gifts besides (weapons, pills, books)
@@ -315,9 +318,12 @@ export function ExpoScene({ st, onStand, onChest, h, calm }: SceneProps) {
     }
     had.current = has;
   }, [has, calm]);
+  // no visitor on the stage for REST_MS: every looping glow, cloud and particle pauses (the GPU gets to sleep); the next visitor wakes it at once
+  const [rest, setRest] = useState(false);
+  useEffect(() => { if (flights.length) { setRest(false); return; } const t = setTimeout(() => setRest(true), REST_MS); return () => clearTimeout(t); }, [flights.length]);
   const done = useCallback((key: string) => setFlights((cur) => cur.filter((x) => x.key !== key)), []);
   return (
-    <div className={`xStage${lite ? ' lite' : ''}`} role="group" aria-label="Triển lãm trên mây">
+    <div className={`xStage${lite ? ' lite' : ''}${rest ? ' rest' : ''}`} role="group" aria-label="Triển lãm trên mây">
       <div className="xSky" />
       {WISPS.map((w, i) => <i key={i} className="xWisp" style={{ top: `${w.top}%`, '--d': `${w.d}s`, '--dl': `${w.dl}s` } as CSSProperties} />)}
       {QI.map((q, i) => <i key={i} className="xQi" style={{ left: `${q.l}%`, '--d': `${q.d}s`, '--dl': `${q.dl}s`, '--sw': `${q.sw}px`, '--s': `${q.s}px`, '--c': q.c } as CSSProperties} />)}

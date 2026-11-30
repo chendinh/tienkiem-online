@@ -19,8 +19,8 @@
       radial-gradient(ellipse 15% 70% at 68% 40%, #fffdf8, rgb(255 253 248 / 0) 72%),
       radial-gradient(ellipse 12% 56% at 82% 54%, rgb(255 252 246 / 0.96), rgb(255 252 246 / 0) 72%),
       radial-gradient(ellipse 9% 40% at 94% 66%, rgb(255 250 244 / 0.88), rgb(255 250 244 / 0) 72%);
-    opacity: 0.94; animation: xCloud 22s ease-in-out infinite alternate; }
-  .xTier::after { content: ''; position: absolute; left: 6%; right: 6%; top: 46%; height: 50%; background: radial-gradient(ellipse 50% 46% at 50% 40%, rgb(236 186 206 / 0.42), rgb(236 186 206 / 0) 74%); animation: xCloud 22s ease-in-out infinite alternate; }
+    opacity: 0.94;  }
+  .xTier::after { content: ''; position: absolute; left: 6%; right: 6%; top: 46%; height: 50%; background: radial-gradient(ellipse 50% 46% at 50% 40%, rgb(236 186 206 / 0.42), rgb(236 186 206 / 0) 74%);  }
   .xTier.t0 { top: 19.5%; } .xTier.t1 { top: 45.5%; } .xTier.t2 { top: 71.5%; } .xTier.t3 { top: 86.5%; height: 18%; }
   .xTier.t1::before, .xTier.t1::after { animation-delay: -7s; animation-direction: alternate-reverse; }
   .xTier.t2::before, .xTier.t2::after { animation-delay: -13s; }
@@ -77,8 +77,8 @@
   @keyframes xPlace { from { opacity: 0; transform: translateY(18px) scale(0.5); } to { opacity: 1; transform: translateY(0) scale(1); } }
   @keyframes xFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   /* an empty stand: a small jade-and-gold ring with a slow turning ring of dashes around it and a "+" made of two bars set dead in the middle (no icon, so nothing can sit off centre) */
-  .xPiece.empty { width: 44px; height: 44px; margin-left: -22px; top: 9px; border-radius: 50%; border: 1.5px solid rgb(255 224 160 / 0.8); background: radial-gradient(circle, rgb(255 236 196 / 0.22), rgb(26 34 78 / 0.5) 72%); box-shadow: 0 0 12px rgb(255 210 130 / 0.4), inset 0 0 10px rgb(255 228 170 / 0.25); animation: xBreath 3s ease-in-out infinite; }
-  .xPiece.empty::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed rgb(255 240 210 / 0.6); animation: xSpin 16s linear infinite; }
+  .xPiece.empty { width: 44px; height: 44px; margin-left: -22px; top: 9px; border-radius: 50%; border: 1.5px solid rgb(255 224 160 / 0.8); background: radial-gradient(circle, rgb(255 236 196 / 0.22), rgb(26 34 78 / 0.5) 72%); box-shadow: 0 0 12px rgb(255 210 130 / 0.4), inset 0 0 10px rgb(255 228 170 / 0.25); }
+  .xPiece.empty::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed rgb(255 240 210 / 0.6); }
   .xPiece.empty::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); background: linear-gradient(#fff6dc, #fff6dc) center / 100% 2px no-repeat, linear-gradient(#fff6dc, #fff6dc) center / 2px 100% no-repeat; filter: none; }
   .xStand.empty:hover .xPiece.empty, .xStand.empty:focus-visible .xPiece.empty { border-color: #ffe3a6; box-shadow: 0 0 18px rgb(255 214 140 / 0.7), inset 0 0 12px rgb(255 228 170 / 0.4); }
   @keyframes xBreath { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
@@ -104,7 +104,7 @@
   /* everything a flight puts on the stage: made hidden, shown by its animation */
   .xFly { position: absolute; left: 0; top: 0; z-index: 5; width: 22%; pointer-events: none; transform-origin: 50% 62%; will-change: transform; opacity: 0; }
   .xRock { position: relative; transform-origin: 50% 80%; animation: xRock 1.25s ease-in-out infinite; animation-delay: calc(var(--ph, 0) * -1s); }
-  .xRock::before { content: ''; position: absolute; right: 78%; top: 79%; width: 72%; height: 9%; border-radius: 50%; background: linear-gradient(90deg, rgb(255 255 255 / 0), var(--glow, #bfe3ff)); opacity: 0.6; animation: xTrail 0.7s ease-in-out infinite alternate; }
+  .xRock::before { display: none; content: ''; position: absolute; right: 78%; top: 79%; width: 72%; height: 9%; border-radius: 50%; background: linear-gradient(90deg, rgb(255 255 255 / 0), var(--glow, #bfe3ff)); opacity: 0.6; animation: xTrail 0.7s ease-in-out infinite alternate; }
   @keyframes xRock { 0%, 100% { transform: translateY(1px) rotate(-2.4deg); } 50% { transform: translateY(-3px) rotate(2.6deg); } }
   @keyframes xTrail { from { transform: scaleX(0.6); opacity: 0.35; } to { transform: scaleX(1.1); opacity: 0.75; } }
   .cu { display: block; width: 100%; height: auto; overflow: visible; }
@@ -238,4 +238,14 @@
 
   :root[data-fx='off'] .xStage .xFly, :root[data-fx='off'] .xStage .xBub { display: none; }
   @media (prefers-reduced-motion: reduce) { .xStage .xFly, .xStage .xBub { display: none; } .xPick { animation: none; } }
+
+  /* Heat: looping CSS animations keep the GPU compositing at 120 Hz on ProMotion phones even when nothing happens. The clouds stay still (they used to drift 1.6%),
+     the empty stand neither spins nor breathes, a glow only rings a Thiên/Tiên piece, and the far visitors have no trail. */
+  /* No visitor for a while (.rest) or the picking sheet open over the stage: every loop pauses and the far visitors leave, so the GPU can sleep. */
+  .xStage.rest *, .xStage.rest *::before, .xStage.rest *::after { animation-play-state: paused !important; }
+  .xStage.rest .xAmb, .xStage.rest .xQi, .xStage.rest .xWisp { visibility: hidden; }
+  body:has(.xPick) .xStage *, body:has(.xPick) .xStage *::before, body:has(.xPick) .xStage *::after { animation-play-state: paused !important; }
+  /* lite (slow phone, or 3 minutes on the stage): only the pieces float; particles, mist and glows stop */
+  .xStage.lite .xQi, .xStage.lite .xWisp { display: none; }
+  .xStage.lite .xAura, .xStage.lite .xChest.full .xChestIn::before { animation: none; }
 }
