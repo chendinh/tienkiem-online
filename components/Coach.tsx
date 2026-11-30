@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // the way Genshin, AFK Arena or Melvor show a new player where things are. No library: the hole is one div with a giant box-shadow,
 // placed from getBoundingClientRect and re-measured on resize / scroll, so it costs nothing once closed.
 // A step whose element is not on screen (another layout, a feature hidden for this account) is skipped quietly.
-export interface CoachStep { sel: string; title: string; text: string; view?: 'hero' | 'journey'; pad?: number }
+// `phone`: what to light instead on a phone, where the tour stays on the Nhân vật tab the whole time (switching tabs redraws a whole panel and stutters)
+export interface CoachStep { sel: string; phone?: string; title: string; text: string; view?: 'hero' | 'journey'; pad?: number }
 
 export const COACH_STEPS: CoachStep[] = [
   { sel: '.heroPanel', view: 'hero', title: 'Đây là ngươi',
@@ -15,8 +16,8 @@ export const COACH_STEPS: CoachStep[] = [
     text: 'Thanh này đầy dần khi ngươi đánh thắng hoặc ngồi tu. Đầy thì nút Đột Phá sáng lên: vượt qua là lên cảnh giới mới, mạnh hơn hẳn.' },
   { sel: '.modeHero, .topMid', view: 'hero', title: 'Lịch Luyện hay Bế Quan',
     text: 'Lịch Luyện: ra ngoài săn thú, nhặt pháp khí. Bế Quan: ngồi thiền, tu vi gấp đôi nhưng không gặp gì. Người mới nên Lịch Luyện.' },
-  { sel: '.feedPanel', view: 'journey', title: 'Hành trình',
-    text: 'Mọi trận đánh, món đồ nhặt được và cơ duyên hiện ở đây. Nhân vật tự đi, ngươi chỉ cần xem và quyết khi game dừng lại hỏi.' },
+  { sel: '.feedPanel', phone: '.mobView', view: 'journey', title: 'Hành trình',
+    text: 'Mọi trận đánh, món đồ nhặt được và cơ duyên hiện ở tab Hành trình. Nhân vật tự đi, ngươi chỉ cần xem và quyết khi game dừng lại hỏi.' },
   { sel: '.starter', title: 'Nhập Môn', pad: 4,
     text: 'Việc tiếp theo nên làm và phần thưởng. Bấm vào để xem cách làm. Xong hết sẽ nhận Lễ Nhập Môn.' },
   { sel: '.topNav .nav.kho', title: 'Kho báu',
@@ -56,6 +57,11 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
   // The page itself never scrolls during the tour: it is pinned, and the game (.app) is slid up and down with a GPU transform from the same
   // frame loop, so the page, the hole and the card all move together in one smooth motion and nothing reflows.
   const off = useRef(0), offT = useRef(0);
+  const phone = !!onView;
+  useLayoutEffect(() => {
+    if (onView) onView('hero');
+    return () => { if (onView) onView('journey'); };
+  }, [onView]);
   useLayoutEffect(() => {
     const y0 = window.scrollY, b = document.body, prev = { position: b.style.position, top: b.style.top, width: b.style.width, overflow: b.style.overflow };
     off.current = offT.current = y0;
@@ -72,21 +78,21 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
   // find the element of this step: switch the phone view first, wait a frame for it to draw, skip the step if it is not there
   useLayoutEffect(() => {
     if (!step) return;
-    if (step.view) onView?.(step.view);
     let gone = false;
     const t = setTimeout(() => {
       if (gone) return;
-      const el = visible(step.sel);
+      const el = visible(phone && step.phone ? step.phone : step.sel);
       if (!el) { setI((n) => Math.max(0, Math.min(steps.length, n + dir.current))); return; }
       elRef.current = el;
       // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle: only the target is set here,
       // the frame loop slides the game there
       const r = el.getBoundingClientRect(), vh = window.innerHeight, app = document.querySelector<HTMLElement>('.app');
       const top = r.top + off.current, max = Math.max(0, (app?.scrollHeight ?? vh) - vh);
-      offT.current = Math.max(0, Math.min(max, r.height > vh * 0.5 ? top - 72 : top - (vh - r.height) / 2 + 60));
-    }, step.view ? 120 : 20);
+      const head = (document.querySelector('.app > .top')?.getBoundingClientRect().bottom ?? 60) + 12;
+      offT.current = Math.max(0, Math.min(max, r.height > (vh - head) * 0.6 ? top - head : top - head - (vh - head - r.height) / 2 + 40));
+    }, i === 0 && phone ? 160 : 20);
     return () => { gone = true; clearTimeout(t); };
-  }, [i, step, steps.length, onView]);
+  }, [i, step, steps.length, phone]);
 
   useEffect(() => {
     let id = 0, last = performance.now();
@@ -102,7 +108,8 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) return;   // the old element was just hidden (the phone view switched): stay put until the new one is found
       // only the part of the element that is on screen is lit, so a tall panel never pushes the hole (or the card) off the screen
-      const top = Math.max(r.top - pad, 8), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
+      const head = (document.querySelector('.app > .top')?.getBoundingClientRect().bottom ?? 0) + 6;   // the sticky header covers the top of the page: never light what is under it
+      const top = Math.max(r.top - pad, head), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
       const tx = r.left - pad, ty = top, tw = r.width + pad * 2, th = Math.max(40, bottom - top);
       const ch = card.offsetHeight || 190, cw = card.offsetWidth || 340;
       const below = ty + th + ch + 24 < vh || ty < vh - ty - th;
