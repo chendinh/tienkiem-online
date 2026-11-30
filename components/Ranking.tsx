@@ -198,6 +198,11 @@ function ProfileView({ pid, onBack, focusMut = false }: { pid: string; onBack: (
           ))}
         </div>
       )}
+      {mut.length > 0 && (
+        <div className="rkVisit">
+          <button type="button" className="btn sm" onClick={() => window.location.assign(`/linh-thu-vien?ghe=${p.pid}`)}><Icon name="zoo" size={15} /> Ghé Linh Thú Viên</button>
+        </div>
+      )}
     </>
   );
   return (
@@ -221,8 +226,6 @@ function ProfileView({ pid, onBack, focusMut = false }: { pid: string; onBack: (
         <div><small>Hạng Chiến Lực</small><b>{p.rank.power || '–'}</b></div>
         <div><small>Chiến Lực</small><b><Icon name="atk" size={15} /> {fmt(p.power)}</b></div>
       </div>
-
-      {mut.length > 0 && <button type="button" className="btn sm" onClick={() => window.location.assign(`/linh-thu-vien?ghe=${p.pid}`)}><Icon name="zoo" size={15} /> Ghé Linh Thú Viên</button>}
 
       {p.showcase && <><h3>Trưng Bày</h3><ShowFrame show={p.showcase} /></>}
 

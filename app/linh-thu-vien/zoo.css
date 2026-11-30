@@ -8,8 +8,22 @@
 .zv-top h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zv-act { padding: 0 10px; white-space: nowrap; flex: none; }
 @media (max-width: 400px) { .zv-act { font-size: 0.8rem; padding: 0 8px; } .zv-act svg { display: none; } }
-.zv-visits { margin: 0; padding: 6px 10px; text-align: center; font-size: 0.76rem; opacity: 0.85; }
-.zv.view:has(.zv-visits) .zv-stage { width: min(100%, 480px, calc((100dvh - 98px) * 0.5625)); }
+/* the harvest button's count of today's visitors, and the window it opens */
+.zv-badge { min-width: 1.25rem; padding: 1px 5px; border-radius: 999px; background: #b8322c; color: #fff; font-size: 0.68rem; line-height: 1.35; text-align: center; }
+.zv-pop { position: fixed; inset: 0; z-index: 90; display: flex; padding: 16px; overflow-y: auto; background: rgba(2, 6, 10, 0.74); }
+.zv-popbox { width: min(100%, 360px); margin: auto; box-sizing: border-box; padding: 18px 16px 16px; border-radius: 16px; border: 1px solid rgba(212, 175, 55, 0.5); background: #0c1822; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.zv-popbox h2 { margin: 0 0 12px; text-align: center; font-size: 1.15rem; color: #e4bf55; }
+.zv-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.zv-stats div { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); text-align: center; }
+.zv-stats small { font-size: 0.72rem; opacity: 0.75; }
+.zv-stats b { display: inline-flex; align-items: center; gap: 4px; font-size: 1.35rem; line-height: 1.2; }
+.zv-stats i { font-style: normal; font-size: 0.8rem; font-weight: 400; opacity: 0.6; }
+.zv-stats .gold { border-color: rgba(228, 191, 85, 0.55); color: #f1d173; }
+.zv-got { margin: 8px 0 0; text-align: center; font-size: 0.78rem; opacity: 0.75; }
+.zv-got.ok { opacity: 1; color: #8fe0a8; font-size: 0.86rem; }
+.zv-popbox ul { margin: 12px 0 0; padding: 10px 12px 10px 28px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); font-size: 0.8rem; line-height: 1.5; }
+.zv-warn { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(228, 150, 60, 0.18); font-size: 0.8rem; text-align: center; }
+.zv-popbtns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 14px; }
 .zv-bgs { height: 44px; display: flex; gap: 6px; justify-content: center; align-items: center; padding: 0 8px; }
 .zv-chip { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 0.84rem; cursor: pointer; }
 .zv-chip[aria-pressed='true'] { border-color: #e4bf55; background: rgba(228, 191, 85, 0.18); }

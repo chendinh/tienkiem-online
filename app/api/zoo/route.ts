@@ -20,6 +20,7 @@ export const maxDuration = 300;   // a clip is made after the answer is sent: th
 // POST { step: 'save', bg, lay }  keep the layout (nothing is spent)
 // GET  ?ghe=<public id>  another player's pen, to look at only: the creatures on its backgrounds and the pictures that exist (nothing is made); `self` when it is the caller's own
 // POST { step: 'visit', pid }     count the caller as a visitor of that pen (once a day)
+// POST { step: 'views' }           the caller's visitor numbers now (asked when the harvest window opens)
 // POST { step: 'harvest', rid }   take the reward for the visitors (lib/server/zoovisit.ts)
 const PID = /^[a-f0-9]{12}$/;
 async function penOf(pid: string, viewer: string) {
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
       if (who) await countView(who.acc, u.id, serverNow());
       return json({ ok: true });
     }
+    if (b?.step === 'views') return json({ ok: true, views: await viewsOf(u.id, serverNow()) });
     if (b?.step === 'harvest') {
       const out = await actGame(u.id, { type: 'zoo_harvest', rid: b.rid });
       return json({ ok: out.ok, code: out.code, data: out.data, views: await viewsOf(u.id, serverNow()) });

@@ -112,6 +112,8 @@
   .rkPet .mold { display: grid; place-items: center; width: 54px; height: 54px; }
   .rkPet .rkPetStats { color: var(--text-3); white-space: nowrap; }
   .rkParty { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-3); }
+  .rkVisit { display: flex; justify-content: center; margin-top: var(--sp-4); }
+  .rkVisit .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 40px; padding-inline: var(--sp-4); }
   .rkBeast { display: grid; justify-items: center; gap: 2px; text-align: center; padding: var(--sp-3); border-radius: var(--r-sm); border: 1px solid var(--line); background: rgb(0 0 0 / 0.2); }
   .rkBeast.mutc { border-color: var(--gold-300); }
   .rkBeast small { color: var(--text-3); font-size: var(--fs-xs); }

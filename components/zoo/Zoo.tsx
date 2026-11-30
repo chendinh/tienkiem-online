@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer } from 'react';
 import { ASPECT, DEFAULT_PERCHES, HEIGHT, K_RANGE, frameOf, newUid, sizeOf, snapPerch, type Box } from '@/lib/garden';
 import type { ZooViews } from '@/lib/server/zoovisit';
-import { AIR, GLOW, LIGHT, LOOK_COLOR, ZOO_BGS, etaText, sparks, specks, variantName, type Stage, type ZooItem, type ZooMode } from '@/lib/zoo';
+import { AIR, GLOW, ZOO_VIEWER_LEVEL, LIGHT, LOOK_COLOR, ZOO_BGS, etaText, sparks, specks, variantName, type Stage, type ZooItem, type ZooMode } from '@/lib/zoo';
 import { useGenImage } from '@/lib/useGenImage';
 import { useLookPic } from '@/lib/useLookPic';
 import { monsterSpec } from '@/lib/avatarSpec';
@@ -82,6 +82,7 @@ export function Zoo() {
   // ?ghe=<public id>: another player's pen, to look at only (nothing is made, moved or saved)
   const [guest, setGuest] = useState<string | null>(null), guestRef = useRef(false);
   const [views, setViews] = useState<ZooViews | null>(null), [reaping, setReaping] = useState(false), [note, setNote] = useState('');
+  const [reap, setReap] = useState(false);   // the harvest window
   const rid = useRef('');   // kept until the harvest is answered, so trying again never pays twice
   const stage = useRef<HTMLDivElement>(null), drag = useRef<string | null>(null), alive = useRef(true), loops = useRef(new Set<string>());
   const tray = useRef<HTMLDivElement>(null);
@@ -234,20 +235,30 @@ export function Zoo() {
   useEffect(() => { if (editing) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight })); }, [editing]);   // the perches are in the lower part of the picture
   const leave = (e: ReactMouse) => { if (dirty && !window.confirm('Chưa lưu thay đổi. Rời đi vẫn bỏ chúng?')) e.preventDefault(); };
 
+  async function openReap() {
+    setReap(true); setNote('');
+    try { const r = await post({ step: 'views' }); if (r.status === 401) { window.location.assign('/'); return; } const j = await r.json(); if (j.views) setViews(j.views); } catch { /* the numbers of the page's load stay */ }
+  }
+  useEffect(() => {
+    if (!reap) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setReap(false); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [reap]);
   async function harvest() {
     if (reaping || !views) return;
-    setReaping(true); setErr(''); setNote('');
+    setReaping(true); setNote('');
     rid.current ||= `zoo-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     try {
       const r = await post({ step: 'harvest', rid: rid.current });
       if (r.status === 401) { window.location.assign('/'); return; }
       const j = await r.json();
       if (j.views) setViews(j.views);
-      if (j.ok) setNote(`Thu hoạch ${Number(j.data?.stones || 0).toLocaleString('vi-VN')} Linh Thạch từ ${j.data?.views || 0} khách.`);
+      if (j.ok) setNote(`Đã nhận ${Number(j.data?.stones || 0).toLocaleString('vi-VN')} Linh Thạch từ ${j.data?.views || 0} khách.`);
       else if (j.code === 'E_ZOO_EMPTY') setNote('Chưa có khách mới ghé vườn.');
       else throw new Error('harvest');
       rid.current = '';
-    } catch { setErr('Chưa thu hoạch được, thử lại.'); } finally { setReaping(false); }
+    } catch { setNote('Chưa thu hoạch được, thử lại.'); } finally { setReaping(false); }
   }
 
   const setMode = (m: ZooMode) => { setModeState(m); try { window.localStorage.setItem('zoo.mode', m); } catch { /* not kept */ } };
@@ -276,12 +287,15 @@ export function Zoo() {
           ? <button type="button" className={`zv-btn ${dirty ? 'hot' : ''}`} disabled={!dirty || saving} onClick={save}>{saving ? 'Đang lưu…' : 'Lưu'}</button>
           : guest === null && (
             <>
-              {views && <button type="button" className={`zv-btn zv-act ${views.pending ? 'hot' : ''}`} disabled={reaping} onClick={harvest}><Icon name="stone" size={16} /> {reaping ? 'Đang thu…' : views.pending ? `Thu ${views.pending.toLocaleString('vi-VN')}` : 'Thu hoạch'}</button>}
+              {views && (
+                <button type="button" className={`zv-btn zv-act ${views.pending ? 'hot' : ''}`} onClick={openReap} aria-haspopup="dialog" aria-label={`Thu hoạch, ${views.today} khách ghé hôm nay`}>
+                  <Icon name="stone" size={16} /> Thu hoạch{views.today > 0 && <b className="zv-badge">{views.today.toLocaleString('vi-VN')}</b>}
+                </button>
+              )}
               <button type="button" className="zv-btn zv-act" onClick={() => setEditing(true)} aria-label="Bày trí"><Icon name="brush" size={17} /> Bày trí</button>
             </>
           )}
       </header>
-      {!editing && views && <p className="zv-visits" role="status">{note || (items.length ? `Khách ghé hôm nay: ${views.today}/${views.max.toLocaleString('vi-VN')} · mỗi khách ${views.pay} Linh Thạch · thu trong ngày, để qua ngày là mất` : 'Đặt Dị Thú vào vườn thì khách ghé mới có thưởng.')}</p>}
       {!stillOnly && beasts.length > 0 && (
         <div className="zv-mode" role="group" aria-label="Cách hiển thị thú">
           <button type="button" aria-pressed={mode === 'video'} onClick={() => setMode('video')}>Hoạt động</button>
@@ -368,6 +382,31 @@ export function Zoo() {
             </div>
           </>}
       </section>}
+      {reap && views && (
+        <div className="zv-pop" onClick={() => setReap(false)}>
+          <div className="zv-popbox" role="dialog" aria-modal="true" aria-labelledby="zv-poptitle" onClick={(e) => e.stopPropagation()}>
+            <h2 id="zv-poptitle">Thu hoạch</h2>
+            <div className="zv-stats">
+              <div><small>Khách ghé hôm nay</small><b>{views.today.toLocaleString('vi-VN')}<i>/{views.max.toLocaleString('vi-VN')}</i></b></div>
+              <div className="gold"><small>Linh Thạch chờ thu</small><b><Icon name="stone" size={18} /> {views.pending.toLocaleString('vi-VN')}</b></div>
+            </div>
+            <p className="zv-got">Đã thu hôm nay: {(views.today * views.pay - views.pending).toLocaleString('vi-VN')} Linh Thạch</p>
+            <ul>
+              <li>Mỗi khách ghé vườn được {views.pay} Linh Thạch, mỗi người tính một lần trong ngày.</li>
+              <li>Tối đa {(views.max * views.pay).toLocaleString('vi-VN')} Linh Thạch mỗi ngày.</li>
+              <li>Chỉ tính khách đã liên kết email và đạt cấp {ZOO_VIEWER_LEVEL}.</li>
+              <li>Thu trong ngày. Qua 0 giờ chưa thu là mất.</li>
+              <li>Vườn phải có Dị Thú thì khách ghé mới được tính.</li>
+            </ul>
+            {items.length === 0 && <p className="zv-warn">Vườn đang trống. Bấm Bày trí, đặt Dị Thú rồi Lưu.</p>}
+            {note && <p className="zv-got ok" role="status">{note}</p>}
+            <div className="zv-popbtns">
+              <button type="button" className="zv-btn" onClick={() => setReap(false)}>Đóng</button>
+              <button type="button" className={`zv-btn ${views.pending ? 'hot' : ''}`} disabled={!views.pending || reaping} onClick={harvest}>{reaping ? 'Đang thu…' : views.pending ? `Nhận ${views.pending.toLocaleString('vi-VN')}` : 'Chưa có để nhận'}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {ghost && <div className="zv-ghost" style={{ left: ghost.x, top: ghost.y }}><Pic b={ghost.b} /></div>}
     </main>
   );
