@@ -11,6 +11,11 @@ export const variantOf = (sp: string, beastId: number): string => MUTATIONS[fnv(
 export const lookOf = (b: { sp: string; id: number; mut?: boolean } | null | undefined): string | null => (b && b.mut ? variantOf(b.sp, b.id) : null);
 export const variantName = (id: string) => MUTATIONS.find((m) => m.id === id)?.name || id;
 
+// Visitors: every different player who looks at a pen on a day (Vietnam time) is one view for its owner, who takes the reward with "Thu hoạch" the SAME day (else it is lost).
+// Only a visitor with a linked e-mail and at least ZOO_VIEWER_LEVEL counts, and only when there is a creature to see. Who visited is never shown.
+export const ZOO_VIEWER_LEVEL = 4;
+export const ZOO_VIEW_PAY = 10;     // Linh Thạch for one view
+export const ZOO_VIEW_MAX = 1000;   // views that count for one pen in one day (10.000 Linh Thạch)
 export const ZOO_MAX = 8;   // creatures on one background: each is two videos and a WebGL canvas, so a phone holds only a few
 export interface ZooBg { id: string; name: string; src: string }
 // Only pictures the game already has (nothing is drawn for a player): the tall versions of three zones.

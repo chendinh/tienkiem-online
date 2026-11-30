@@ -14,6 +14,7 @@ import { publish } from './ranking';
 import * as M from './market';
 import { MARKET_ON } from '../features';
 import * as RD from './raid';
+import { harvest as zooHarvest } from './zoovisit';
 import { PURE_INTENTS } from '../intents';
 import { ensureDaily, claimRelic, giveRelic, releaseHeld } from './dailystore';
 import { dailyVersion, dailyPacks, relicSig } from '../daily';
@@ -147,6 +148,7 @@ type AsyncHandler = (acc: string, st: G.GameState, b: any, now: number) => Promi
 const ASYNC_INTENTS: Record<string, AsyncHandler> = {
   ...(MARKET_ON ? { market_list: M.list, market_cancel: M.cancel, market_offer: M.offer, market_withdraw: M.withdraw, market_accept: M.accept, market_decline: M.decline, market_claim: M.claim } : {}),
   raid_join: RD.join, raid_leave: RD.leave, raid_auto: RD.setAuto, raid_claim: RD.claim,
+  zoo_harvest: zooHarvest,
 };
 const READ_ONLY = new Set(['preview']);
 

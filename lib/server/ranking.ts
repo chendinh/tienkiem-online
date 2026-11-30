@@ -71,6 +71,13 @@ function secret(): Promise<string> {
 /** The public id of an account (the one the boards show), for other features that show players to each other (Phó Bản). */
 export async function publicId(acc: string): Promise<string> { return pidOf(await secret(), acc); }
 
+/** The account behind a public id (to visit a player's Linh Thú Viên); never sent to a browser. */
+export async function ownerOfPid(pid: string): Promise<{ acc: string; name: string } | null> {
+  await secret();
+  const e = (await query<{ entry: RankEntry }>(`SELECT entry FROM rank_entries WHERE entry->>'pid' = $1`, [pid])).rows[0]?.entry;
+  return e ? { acc: e.acc, name: e.name } : null;
+}
+
 export async function publish(acc: string, st: G.GameState, now: number) {
   const e = entryOf(st, pidOf(await secret(), acc), acc, now);
   // a player online changes the account every few seconds: write the row again only when something shown on the board changed, or after a minute

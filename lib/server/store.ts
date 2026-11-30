@@ -29,4 +29,4 @@ export async function saveAccount(a: AccountFile) {
     [a.id, a.email, a.created, a.state === null ? null : encodeState(a.state)],
   );
 }
-export async function removeAccount(id: string) { await query('UPDATE relics SET holder = NULL WHERE holder = $1', [id]); await purgeMarket(id); await query('DELETE FROM accounts WHERE id = $1', [id]); }
+export async function removeAccount(id: string) { await query('UPDATE relics SET holder = NULL WHERE holder = $1', [id]); await purgeMarket(id); await query('DELETE FROM zoo_views WHERE owner = $1 OR viewer = $1', [id]); await query('DELETE FROM accounts WHERE id = $1', [id]); }

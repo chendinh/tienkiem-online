@@ -91,6 +91,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS raid_auto (acc text PRIMARY KEY, fighter jsonb NOT NULL, at bigint NOT NULL)`,
   // the day's three Thiên prize pieces (lib/raidloot.ts), fixed when the day's row is made so the lobby shows what the fight gives
   `ALTER TABLE raids ADD COLUMN IF NOT EXISTS loot jsonb`,
+  // Linh Thú Viên visitors (lib/server/zoovisit.ts): one row per (pen owner, day, visitor); claimed once the owner has taken its reward
+  `CREATE TABLE IF NOT EXISTS zoo_views (owner text NOT NULL, day text NOT NULL, viewer text NOT NULL, claimed boolean NOT NULL DEFAULT false, PRIMARY KEY (owner, day, viewer))`,
+  `CREATE INDEX IF NOT EXISTS zoo_views_due ON zoo_views (owner) WHERE NOT claimed`,
 ];
 
 // Create the tables once per server process. Everything runs in ONE transaction under a transaction-level advisory lock, so two

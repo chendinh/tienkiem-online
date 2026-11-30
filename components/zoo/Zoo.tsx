@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouse, type PointerEvent as ReactPointer } from 'react';
 import { ASPECT, DEFAULT_PERCHES, HEIGHT, K_RANGE, frameOf, newUid, sizeOf, snapPerch, type Box } from '@/lib/garden';
+import type { ZooViews } from '@/lib/server/zoovisit';
 import { AIR, GLOW, LIGHT, LOOK_COLOR, ZOO_BGS, etaText, sparks, specks, variantName, type Stage, type ZooItem, type ZooMode } from '@/lib/zoo';
 import { useGenImage } from '@/lib/useGenImage';
 import { useLookPic } from '@/lib/useLookPic';
@@ -54,8 +55,9 @@ function Glow({ bg }: { bg: string }) {
 }
 
 // the picture of the beast's own look (Ngọc Bích ...); until it is drawn, the game's picture of the species
-function Pic({ b }: { b: { id: number; sp: string; look: string } }) {
-  const own = useLookPic({ sp: b.sp, id: b.id, mut: true }, true), g = useGenImage(monsterSpec(b.sp, b.look === 'ngusac'), 3);
+// `mine`: a missing picture is ordered only for the player's own beast, never while visiting
+function Pic({ b, mine = true }: { b: { id: number; sp: string; look: string }; mine?: boolean }) {
+  const own = useLookPic({ sp: b.sp, id: b.id, mut: true }, mine), g = useGenImage(monsterSpec(b.sp, b.look === 'ngusac'), 3);
   return own ? <img src={`${own}?s=sm`} alt="" draggable={false} /> : g.url ? <img src={`${g.url}?s=sm`} alt="" draggable={false} /> : <i />;
 }
 
@@ -77,6 +79,10 @@ export function Zoo() {
   const [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false), [savedAt, setSavedAt] = useState(0);
   const [err, setErr] = useState('');
   const [vis, setVis] = useState(true);
+  // ?ghe=<public id>: another player's pen, to look at only (nothing is made, moved or saved)
+  const [guest, setGuest] = useState<string | null>(null), guestRef = useRef(false);
+  const [views, setViews] = useState<ZooViews | null>(null), [reaping, setReaping] = useState(false), [note, setNote] = useState('');
+  const rid = useRef('');   // kept until the harvest is answered, so trying again never pays twice
   const stage = useRef<HTMLDivElement>(null), drag = useRef<string | null>(null), alive = useRef(true), loops = useRef(new Set<string>());
   const tray = useRef<HTMLDivElement>(null);
   const want = useRef(0);   // a beast asked for in the address (?add=), still to be put on the picture
@@ -93,7 +99,7 @@ export function Zoo() {
   // ---- making what is missing: ask the server every few seconds; it starts the next step and says which one it is at
   const run = useCallback(async (b: Beast, m0?: ZooMode) => {
     const md = m0 || modeRef.current, k = keyOf(b), lk = `${k}|${md}`;
-    if (loops.current.has(lk) || have(k, md)) return;
+    if (guestRef.current || loops.current.has(lk) || have(k, md)) return;
     loops.current.add(lk);
     try {
       while (alive.current) {
@@ -113,10 +119,14 @@ export function Zoo() {
     alive.current = true;
     (async () => {
       try {
-        const r = await fetch('/api/zoo', { cache: 'no-store' });
+        const ghe = new URLSearchParams(window.location.search).get('ghe');
+        const r = await fetch(ghe ? `/api/zoo?ghe=${encodeURIComponent(ghe)}` : '/api/zoo', { cache: 'no-store' });
         if (r.status === 401) { window.location.assign('/'); return; }
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) { setErr('Không mở được Linh Thú Viên. Thử tải lại trang.'); setBeasts([]); return; }
+        if (j.self) { window.location.replace('/linh-thu-vien'); return; }
+        if (ghe) { guestRef.current = true; setGuest(String(j.owner || '')); void post({ step: 'visit', pid: ghe }).catch(() => {}); }
+        else setViews(j.views || null);
         const list = j.beasts as Beast[];
         setBeasts(list); setBg(j.zoo.bg); setLay(j.zoo.lay || {});
         const c: Record<string, Cut> = {};
@@ -224,6 +234,22 @@ export function Zoo() {
   useEffect(() => { if (editing) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight })); }, [editing]);   // the perches are in the lower part of the picture
   const leave = (e: ReactMouse) => { if (dirty && !window.confirm('Chưa lưu thay đổi. Rời đi vẫn bỏ chúng?')) e.preventDefault(); };
 
+  async function harvest() {
+    if (reaping || !views) return;
+    setReaping(true); setErr(''); setNote('');
+    rid.current ||= `zoo-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    try {
+      const r = await post({ step: 'harvest', rid: rid.current });
+      if (r.status === 401) { window.location.assign('/'); return; }
+      const j = await r.json();
+      if (j.views) setViews(j.views);
+      if (j.ok) setNote(`Thu hoạch ${Number(j.data?.stones || 0).toLocaleString('vi-VN')} Linh Thạch từ ${j.data?.views || 0} khách.`);
+      else if (j.code === 'E_ZOO_EMPTY') setNote('Chưa có khách mới ghé vườn.');
+      else throw new Error('harvest');
+      rid.current = '';
+    } catch { setErr('Chưa thu hoạch được, thử lại.'); } finally { setReaping(false); }
+  }
+
   const setMode = (m: ZooMode) => { setModeState(m); try { window.localStorage.setItem('zoo.mode', m); } catch { /* not kept */ } };
   const selItem = items.find((i) => i.uid === sel);
   const placed = new Set(items.map((i) => i.beast));
@@ -245,11 +271,17 @@ export function Zoo() {
               <button type="button" onClick={() => { edit((l) => l.filter((i) => i.uid !== selItem.uid)); setSel(null); }} aria-label="Gỡ khỏi nền">✕<span>Gỡ</span></button>
             </div>
           )
-          : <h1>Linh Thú Viên</h1>}
+          : <h1>{guest !== null ? `Vườn của ${guest}` : 'Linh Thú Viên'}</h1>}
         {editing
           ? <button type="button" className={`zv-btn ${dirty ? 'hot' : ''}`} disabled={!dirty || saving} onClick={save}>{saving ? 'Đang lưu…' : 'Lưu'}</button>
-          : <button type="button" className="zv-btn" onClick={() => setEditing(true)} aria-label="Bày trí"><Icon name="brush" size={17} /> Bày trí</button>}
+          : guest === null && (
+            <>
+              {views && <button type="button" className={`zv-btn zv-act ${views.pending ? 'hot' : ''}`} disabled={reaping} onClick={harvest}><Icon name="stone" size={16} /> {reaping ? 'Đang thu…' : views.pending ? `Thu ${views.pending.toLocaleString('vi-VN')}` : 'Thu hoạch'}</button>}
+              <button type="button" className="zv-btn zv-act" onClick={() => setEditing(true)} aria-label="Bày trí"><Icon name="brush" size={17} /> Bày trí</button>
+            </>
+          )}
       </header>
+      {!editing && views && <p className="zv-visits" role="status">{note || (items.length ? `Khách ghé hôm nay: ${views.today}/${views.max.toLocaleString('vi-VN')} · mỗi khách ${views.pay} Linh Thạch · thu trong ngày, để qua ngày là mất` : 'Đặt Dị Thú vào vườn thì khách ghé mới có thưởng.')}</p>}
       {!stillOnly && beasts.length > 0 && (
         <div className="zv-mode" role="group" aria-label="Cách hiển thị thú">
           <button type="button" aria-pressed={mode === 'video'} onClick={() => setMode('video')}>Hoạt động</button>
@@ -304,15 +336,15 @@ export function Zoo() {
               return (
                 <div key={it.uid} data-side={it.x > 0.66 ? 'r' : it.x < 0.34 ? 'l' : 'c'} className={`zv-med${editing && sel === it.uid ? ' on' : ''}${down ? ' down' : ''}${editing ? '' : ' still'}`} style={{ left: pc(it.x * 100), top: pc(it.y * 100), height: pc(HEIGHT * size * 100 * 0.8), zIndex: z + 2, ['--hue' as string]: LOOK_COLOR[b.look] }}
                   onPointerDown={editing ? (e) => grab(it.uid, e) : undefined} onPointerMove={editing ? carry : undefined} onPointerUp={editing ? drop : undefined} onPointerCancel={editing ? drop : undefined}>
-                  <span className="zv-medtag">{!m || m.status === 'making' || m.status === 'wait' ? `Nhập định · ${eta(b)}` : m.status === 'limited' ? 'Tạm nghỉ, chạm để thử lại' : m.status === 'disabled' ? 'Chưa mở' : 'Chưa xong, chạm để thử lại'}</span>
-                  <Pic b={b} />
+                  {guest === null && <span className="zv-medtag">{!m || m.status === 'making' || m.status === 'wait' ? `Nhập định · ${eta(b)}` : m.status === 'limited' ? 'Tạm nghỉ, chạm để thử lại' : m.status === 'disabled' ? 'Chưa mở' : 'Chưa xong, chạm để thử lại'}</span>}
+                  <Pic b={b} mine={guest === null} />
                   {down && <button type="button" className="zv-retry" aria-label="Thử lại" onPointerDown={(e) => e.stopPropagation()} onClick={() => run(b)}><Icon name="rise" size={16} /></button>}
                 </div>
               );
             })}
           </div>
           {(moving || ghost) && perches.map((p) => <i key={p.id} className="zv-perch" style={{ left: pc((p.x - p.w / 2) * 100), top: pc(p.y * 100), width: pc(p.w * 100) }} />)}
-          {items.length === 0 && beasts.length > 0 && <p className="zv-hint">{editing ? 'Kéo một Dị Thú từ khay xuống, hoặc chạm vào nó.' : 'Vườn còn trống. Bấm Bày trí để đặt Dị Thú vào.'}</p>}
+          {items.length === 0 && (guest !== null || beasts.length > 0) && <p className="zv-hint">{guest !== null ? 'Nền này còn trống.' : editing ? 'Kéo một Dị Thú từ khay xuống, hoặc chạm vào nó.' : 'Vườn còn trống. Bấm Bày trí để đặt Dị Thú vào.'}</p>}
         </div>
       </div>
 

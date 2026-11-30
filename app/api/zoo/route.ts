@@ -4,6 +4,9 @@ import { idle } from '@/lib/server/anim';
 import { mutationOf } from '@/lib/anim';
 import { ensureDaily } from '@/lib/server/dailystore';
 import { json, guard, checkWrite, readBody, requireUser } from '@/lib/server/http';
+import { ownerOfPid } from '@/lib/server/ranking';
+import { actGame, serverNow } from '@/lib/server/service';
+import { countView, viewsOf } from '@/lib/server/zoovisit';
 import { ZOO_BGS, ZOO_MAX } from '@/lib/zoo';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +18,22 @@ export const maxDuration = 300;   // a clip is made after the answer is sent: th
 // GET  ?pics=<species>:<look>,...  the pictures of those looks that exist already (nothing is made)
 // POST { step: 'portrait', beast }  make the picture of that beast's look if it is missing (once for everybody); answers 'ready' with its url, or 'making': ask again
 // POST { step: 'save', bg, lay }  keep the layout (nothing is spent)
+// GET  ?ghe=<public id>  another player's pen, to look at only: the creatures on its backgrounds and the pictures that exist (nothing is made); `self` when it is the caller's own
+// POST { step: 'visit', pid }     count the caller as a visitor of that pen (once a day)
+// POST { step: 'harvest', rid }   take the reward for the visitors (lib/server/zoovisit.ts)
+const PID = /^[a-f0-9]{12}$/;
+async function penOf(pid: string, viewer: string) {
+  const who = PID.test(pid) ? await ownerOfPid(pid) : null;
+  if (!who) return json({ ok: false, code: 'E_NOT_FOUND' }, 404);
+  if (who.acc === viewer) return json({ ok: true, self: true });
+  await ensureDaily();
+  const all = await beastsOf(who.acc);
+  if (!all) return json({ ok: false, code: 'E_NOT_FOUND' }, 404);
+  const zoo = await loadZoo(who.acc, new Set(all.map((b) => b.id)));
+  const placed = new Set(Object.values(zoo.lay).flat().map((i) => i.beast));
+  const beasts = all.filter((b) => placed.has(b.id)), keys = beasts.map((b) => ({ sp: b.sp, look: b.look })), cuts = stillOnly() ? new Map() : await cutsFor(keys), stills = await stillsFor(keys);
+  return json({ ok: true, owner: who.name, stillOnly: stillOnly(), zoo, beasts: beasts.map((b) => ({ ...b, cut: cuts.get(`${b.sp}:${b.look}`) || null })), stills: Object.fromEntries(stills) });
+}
 export async function GET(req: Request) {
   return guard(async () => {
     const u = await requireUser(req);
@@ -24,6 +43,8 @@ export async function GET(req: Request) {
       const m = await picsFor(keys);
       return json({ ok: true, pics: Object.fromEntries(m) });
     }
+    const ghe = new URL(req.url).searchParams.get('ghe');
+    if (ghe !== null) return penOf(ghe, u.id);
     await ensureDaily();   // the species of the day are known only after this
     const beasts = await beastsOf(u.id, true);
     if (!beasts) return json({ ok: false, code: 'E_NOT_FOUND' }, 404);
@@ -32,6 +53,7 @@ export async function GET(req: Request) {
       ok: true, max: ZOO_MAX, stillOnly: stillOnly(), bgs: ZOO_BGS, zoo: await loadZoo(u.id, own),
       beasts: beasts.map((b) => ({ ...b, cut: cuts.get(`${b.sp}:${b.look}`) || null })),
       stills: Object.fromEntries(stills),   // `species:look` -> the still cut-out picture
+      views: await viewsOf(u.id, serverNow()),
     });
   });
 }
@@ -41,6 +63,15 @@ export async function POST(req: Request) {
     checkWrite(req);
     const u = await requireUser(req);
     const b = await readBody(req);
+    if (b?.step === 'visit') {
+      const who = typeof b.pid === 'string' && PID.test(b.pid) ? await ownerOfPid(b.pid) : null;
+      if (who) await countView(who.acc, u.id, serverNow());
+      return json({ ok: true });
+    }
+    if (b?.step === 'harvest') {
+      const out = await actGame(u.id, { type: 'zoo_harvest', rid: b.rid });
+      return json({ ok: out.ok, code: out.code, data: out.data, views: await viewsOf(u.id, serverNow()) });
+    }
     await ensureDaily();
     const beasts = await beastsOf(u.id, b?.step === 'save');
     if (!beasts) return json({ ok: false, code: 'E_NOT_FOUND' }, 404);
