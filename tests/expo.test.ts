@@ -130,7 +130,7 @@ test('expo: it draws nothing from the journey: with and without stands the same 
   const a = mk(true), b = mk(false);
   assert.ok(a.expo!.n > 0);
   assert.deepEqual(a.streams, b.streams);
-  assert.equal(a.player.xp ?? 0, b.player.xp ?? 0);
+  assert.equal(a.player.cp, b.player.cp);
   assert.equal(a.tick, b.tick);
 });
 

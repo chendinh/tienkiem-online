@@ -448,7 +448,7 @@ test('report: AI spend by day, online minutes, items by rarity, beasts and the d
   assert.ok(rep.ai.image.spent >= 0.12 && rep.ai.image.cap > 0 && Math.abs(rep.ai.image.remaining - Math.max(0, rep.ai.image.cap - rep.ai.image.spent)) < 1e-3);
   assert.equal(rep.ai.days.length, 30); assert.equal(rep.ai.days[29].estimated, false);
   assert.equal(rep.online.todayPlayers, 1); assert.ok(Math.abs(rep.online.todayHours - 2 / 60) < 0.01, String(rep.online.todayHours));
-  assert.equal(rep.online.top[0].hours >= 0.03, true); assert.ok(!JSON.stringify(rep).includes('rp-a@example.com'), 'e-mail addresses are masked');
+  assert.equal(rep.online.top[0].hours >= 0.03, true); assert.equal(rep.online.top[0].email, 'rp-a@example.com', 'the report is for the owner only: the whole address');
   assert.ok(rep.players.real >= 2 && rep.players.registered >= 2);
   assert.ok(rep.items.dropped[0] >= 10 && rep.items.dropped[4] >= 1 && rep.items.held[4] >= 1);
   assert.ok(rep.beasts.total >= 1 && rep.beasts.mutants >= 1 && rep.beasts.tamedEver >= 3 && rep.beasts.species.some((s) => s.id === 'ho'));

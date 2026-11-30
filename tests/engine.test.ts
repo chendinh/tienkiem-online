@@ -279,11 +279,12 @@ test('Hồi Khí Đan found on the road: 10% of a drop roll, one or two pills, o
 });
 test('release value follows the formula (Requirement 24.8)', () => {
   const st = fresh(6);
-  const b = { level: 10, apt: [1, 1, 1, 1, 1], cls: 2, mut: false } as G.Beast;
-  assert.equal(G.releaseValue(b), 20);
-  assert.equal(G.releaseValue({ ...b, mut: true } as G.Beast), 20 * B.releaseMutationFactor);
+  const b = { level: 10, apt: [1, 1, 1, 1, 1], cls: 2, mut: false, power: 0 } as G.Beast;   // no power: the lowest strength factor, 0.5
+  const plain = B.releaseBase * 10 * B.releaseSizeFactors[2] * 0.5;
+  assert.equal(G.releaseValue(b), plain);
+  assert.equal(G.releaseValue({ ...b, mut: true } as G.Beast), Math.max(B.releaseMutationMin, plain * B.releaseMutationFactor));
   st.beasts.push({ ...b, id: 5, name: 'x', sp: 'ho' } as G.Beast);
-  const s0 = st.stones; assert.ok(G.releaseBeast(st, 5).ok); assert.equal(st.stones, s0 + 20); assert.equal(st.beasts.length, 0);
+  const s0 = st.stones; assert.ok(G.releaseBeast(st, 5).ok); assert.equal(st.stones, s0 + plain); assert.equal(st.beasts.length, 0);
 });
 
 test('settings validation (Requirement 3.15)', () => {
