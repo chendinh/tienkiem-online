@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 // "Tiên Linh dẫn đường": the spotlight tour that runs once right after the story intro (and again from Cài đặt or the Cẩm nang).
 // It dims the whole screen, cuts a soft hole around one real element of the game and puts a short card from the guide spirit beside it,
@@ -46,10 +46,11 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
   const measure = useCallback(() => {
     const el = elRef.current;
     if (!el || !el.isConnected) return;
-    const r = el.getBoundingClientRect(), pad = step?.pad ?? 8;
-    // a very tall panel is cut to the top of the screen, the card then sits under it
-    const h = Math.min(r.height + pad * 2, window.innerHeight * 0.62);
-    setBox({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h });
+    const r = el.getBoundingClientRect(), pad = step?.pad ?? 8, vh = window.innerHeight;
+    // only the part of the element that is on screen is lit, so a tall panel never pushes the hole (or the card) off the screen
+    const top = Math.max(r.top - pad, 8), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
+    const nb = { x: r.left - pad, y: top, w: r.width + pad * 2, h: Math.max(40, bottom - top) };
+    setBox((b) => (b && Math.abs(b.x - nb.x) < 1 && Math.abs(b.y - nb.y) < 1 && Math.abs(b.w - nb.w) < 1 && Math.abs(b.h - nb.h) < 1 ? b : nb));
   }, [step]);
 
   // find the element of this step: switch the phone view first, wait a frame for it to draw, skip the step if it is not there
@@ -62,16 +63,20 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const el = visible(step.sel);
       if (!el) { setI((n) => Math.max(0, Math.min(steps.length, n + dir.current))); return; }
       elRef.current = el;
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      setTimeout(() => { if (!gone) measure(); }, 380);
-    }, step.view ? 90 : 20);
+      // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle
+      const r = el.getBoundingClientRect(), vh = window.innerHeight;
+      const y = r.height > vh * 0.5 ? window.scrollY + r.top - 72 : window.scrollY + r.top - (vh - r.height) / 2 + 60;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }, step.view ? 120 : 20);
     return () => { gone = true; clearTimeout(t); };
-  }, [i, step, steps.length, onView, measure]);
+  }, [i, step, steps.length, onView]);
 
+  // follow the element every frame while the tour is open (smooth scroll, a panel that grows, the keyboard on a phone): cheap, one rect per frame
   useEffect(() => {
-    const on = () => measure();
-    window.addEventListener('resize', on); window.addEventListener('scroll', on, true);
-    return () => { window.removeEventListener('resize', on); window.removeEventListener('scroll', on, true); };
+    let id = 0;
+    const loop = () => { measure(); id = requestAnimationFrame(loop); };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
   }, [measure]);
 
   useEffect(() => { if (i >= steps.length) onDone(); }, [i, steps.length, onDone]);
@@ -79,15 +84,15 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone(); if (e.key === 'ArrowRight' || e.key === 'Enter') go(1); if (e.key === 'ArrowLeft') go(-1); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   });
-  const go = (d: number) => { dir.current = d; setBox(null); setI((n) => Math.max(0, n + d)); };
+  const go = (d: number) => { dir.current = d; elRef.current = null; setI((n) => Math.max(0, n + d)); };
   if (!step) return null;
 
   // the card goes under the hole when there is room, else above it; on a phone it is always full width
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800, vw = typeof window !== 'undefined' ? window.innerWidth : 400;
-  const below = box ? box.y + box.h + 210 < vh || box.y < 230 : true;
+  const below = box ? box.y + box.h + 210 < vh || box.y < vh - box.y - box.h : true;
   const cardW = Math.min(360, vw - 24);
-  const cardStyle: React.CSSProperties = box
-    ? { width: cardW, left: Math.max(12, Math.min(vw - cardW - 12, box.x + box.w / 2 - cardW / 2)), ...(below ? { top: Math.min(vh - 200, box.y + box.h + 14) } : { bottom: Math.max(12, vh - box.y + 14) }) }
+  const cardStyle: CSSProperties = box
+    ? { width: cardW, left: Math.max(12, Math.min(vw - cardW - 12, box.x + box.w / 2 - cardW / 2)), ...(below ? { top: Math.min(vh - 210, box.y + box.h + 14) } : { bottom: Math.max(12, vh - box.y + 14) }) }
     : { width: cardW, left: (vw - cardW) / 2, top: vh / 2 - 90 };
 
   return (

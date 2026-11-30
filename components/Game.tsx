@@ -437,7 +437,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   }, [commit]);
   // While the Công việc screen is open the journey is hidden: no fight is replayed (its result is in the journey at once), and the state is never held back for a replay,
   // so the boards of Công việc always show the latest numbers. A fight on stage when it opens ends at once.
-  const jobsOn = useRef(false);
+  const jobsOn = useRef(false), introOn = useRef(false);
   useEffect(() => {
     jobsOn.current = modal === 'jobs' || modal === 'raid';   // Phó Bản is a full screen too
     if (modal === 'jobs' || modal === 'raid') { fightQ.current.length = 0; if (stageNow.current || held.current) nextFight(); }
@@ -574,11 +574,11 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     poll().finally(() => setReady(true));
     // The timer wakes twice per POLL_MS; whether a request goes out is decided here.
     const id = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || introOn.current) return;   // while the intro or the guided tour is open the journey stands still, so nothing moves under the spotlight
       if (performance.now() - lastPoll.current < POLL_MS - 250) return;
       poll();
     }, POLL_MS / 2);
-    const vis = () => { if (!document.hidden) poll(); };
+    const vis = () => { if (!document.hidden && !introOn.current) poll(); };
     document.addEventListener('visibilitychange', vis);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); };
   }, [poll]);
@@ -698,6 +698,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const target = p.realm + 1, waves = L < BALANCE.playableLevelCap ? C.WAVES[target] || 0 : 0;
   const speciesAll = D.allSpecies();
   const seenSpecies = speciesAll.filter((s) => (st.best[s.id]?.seen || 0) > 0).length;
+  introOn.current = coach || replay || !p.prologueSeen || !!p.fresh;
   if (st.starter && st.starter.done.length < STARTER_IDS.length) gradNew.current = true;   // the Lễ Nhập Môn card is only for a character that finished Nhập Môn while playing, not an old save
   const jobs = jobsReady(st);   // how many jobs (components/Jobs.tsx) could be done right now; the Công việc buttons only show a green dot when it is above 0
   const rep = st.pending.find((r) => !acked.includes(r.id));   // a report the player just closed is hidden at once, not after the server answers
