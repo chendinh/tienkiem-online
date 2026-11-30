@@ -10,6 +10,7 @@ import type { Eqx } from './Equip';
 import { ModalClose } from './ds/ModalClose';
 import { Toast } from './ds/Dialog';
 import { Icon } from './ds/Icon';
+import { useZoom } from './ui';
 
 const keyAct = (fn: () => void) => (e: RKey) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
 
@@ -151,7 +152,7 @@ export function PetLore({ open }: { open?: boolean }) {
 // The "Linh Sủng" tab of the Sưu Tập: the story, then one page per species. One already in the heart shows its painting at its form and its legend;
 // one not met yet is blank paper with an empty circle (the heart it has not entered).
 export function PetAlbum({ st }: { st: GS }) {
-  const box = st.pets || PB.newBox();
+  const box = st.pets || PB.newBox(), zoom = useZoom();
   return (
     <div className="petAlbum">
       <PetLore open />
@@ -167,10 +168,25 @@ export function PetAlbum({ st }: { st: GS }) {
                 <small>{p ? `${PB.STAGES[stage].name} · Lv${p.lv} · ${s.skill}` : 'Chưa gặp'}</small>
                 <p><i>Nhập tâm như {s.enter}.</i> {s.lore}</p>
               </div>
+              <ol className="petForms" aria-label={`Các bậc tiến hóa của ${s.name}`}>
+                {PB.STAGES.map((f, i) => {
+                  const now = !!p && i === stage, got = !!p && i <= stage, when = i === 0 ? 'Khi nở' : `Đạt Lv${f.from}`;
+                  return (
+                    <li key={f.name} className={now ? 'now' : got ? 'got' : 'later'}>
+                      <button type="button" aria-label={`Xem tranh ${s.name}, ${f.name}`} onClick={() => zoom({ kind: 'prop', src: PB.petArt(s.id, i), name: `${s.name} · ${f.name}`, text: `${when}. ${PB.GUARD}: hồi ${String(PB.PET.guardPct[i]).replace('.', ',')}% Sinh Lực mỗi hiệp.` })}>
+                        <PetPic sp={s.id} stage={i} />
+                      </button>
+                      <b>{f.name}</b>
+                      <small>{now ? 'Đang ở bậc này' : got ? 'Đã qua' : when}</small>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           );
         })}
       </div>
+      <p className="hint">Mỗi Linh Sủng có {PB.STAGES.length} bậc, tự hóa khi đủ cấp. Cấp của nó không vượt cấp của ngươi. Bấm vào tranh để xem lớn.</p>
       <p className="hint">Linh Noãn nhặt được khi thắng trận. Nở ra loài đã có thì linh khí hòa vào con ấy.</p>
     </div>
   );

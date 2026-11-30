@@ -108,8 +108,11 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
       const p = point(target, layer.getBoundingClientRect()), el = document.createElement('span');
       el.className = `stNum ${toFoe ? 'foe' : 'you'}${a.c ? ' crit' : ''}${a.f ? ' fx' : ''}${a.w === 'q' ? ' pet' : ''}`;
       el.style.setProperty('--el', color); el.style.left = `${p.x}px`; el.style.top = `${p.y - 10}px`;
-      el.textContent = a.f ? (FX_LABEL[a.f] || (() => ''))(a.a ?? 0) : `${a.c ? 'Bạo kích! ' : ''}−${a.d.toLocaleString('vi-VN')}`;
+      el.textContent = a.f ? (FX_LABEL[a.f] || (() => ''))(a.a ?? 0) : `${a.c ? 'Bạo kích!\n' : ''}−${a.d.toLocaleString('vi-VN')}`;   // the number of a critical hit sits under its words
       layer.appendChild(el);
+      // the stage cuts what leaves it: keep the whole number inside (it grows to about 1.3x and drifts up to 32px sideways)
+      const edge = el.offsetWidth * 0.66 + 32, wide = layer.clientWidth;
+      if (wide > edge * 2) el.style.left = `${Math.min(wide - edge, Math.max(edge, p.x))}px`;
       const dx = (seq++ % 2 ? 1 : -1) * (14 + Math.random() * 18), big = a.c ? 1.1 : 1;
       const run = el.animate([
         { opacity: 0, transform: 'translate(-50%, 10px) scale(0.6)' },
