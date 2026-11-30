@@ -6,6 +6,8 @@ import * as D from '../lib/daily';
 import { BALANCE as B, cultRate, cultThreshold, validateBalance } from '../lib/balance';
 import { validateCatalog } from '../lib/validate';
 
+// a character past the first five creatures, whose Khế Ước Phù always catch (lib/game.ts FIRST_SURE): the normal taming rate applies
+const seasoned = (st: G.GameState) => { st.best[C.SPECIES[C.SPECIES.length - 1].id] = { seen: 5, tamed: 5, maxCm: 1, minCm: 1, mutSeen: 0, mutTamed: 0 }; };
 const T0 = 1_800_000_000_000;
 const fresh = (seed = 42, gender?: 'f' | 'm') => G.newGame(seed, gender, T0);
 const strip = (st: G.GameState) => { const c = structuredClone(st); c.settleSeq = 0; c.reports = []; c.ledger = []; c.ledgerBase = 0; c.ledgerDaily = []; c.pend = {}; return JSON.stringify(c); };
@@ -129,7 +131,7 @@ test('Mutation and item pity reach a guarantee at the hard count (Requirement 10
   assert.ok(G.pityP(0.005, 600, 400, 800) > 0.5);
 });
 test('taming probability: grade and level difference are monotone, bounded (Requirement 9)', () => {
-  const st = fresh(2), sp = C.SPECIES[0];
+  const st = fresh(2), sp = C.SPECIES[0]; seasoned(st);
   const m = (level: number) => ({ level, pers: 0 }) as G.Beast;
   let prev = 0;
   for (let g = 0; g < 4; g++) { const p = G.tameProb(st, sp, m(1), g); assert.ok(p >= prev && p >= B.tameMin && p <= B.tameMax); prev = p; }
@@ -1004,7 +1006,7 @@ test('fal usage: the day-by-day charge is read from time_series, pages are follo
 // ---------- journey rows for taming, plain drops and the Thiên/Tiên event
 test('every taming attempt writes its own journey row: success, failure and a miss', () => {
   const sp = C.SPECIES[0];
-  const mk = (seed: number) => { const st = fresh(seed); st.set.autoTame = true; st.set.tame.grade = 0; st.best[sp.id] = { seen: 1, tamed: 0, maxCm: 1, minCm: 1, mutSeen: 0, mutTamed: 0 }; return st; };
+  const mk = (seed: number) => { const st = fresh(seed); seasoned(st); st.set.autoTame = true; st.set.tame.grade = 0; st.best[sp.id] = { seen: 1, tamed: 0, maxCm: 1, minCm: 1, mutSeen: 0, mutTamed: 0 }; return st; };
   // no Khế Ước Phù: the miss is told
   const none = mk(900); none.inv.taming = [0, 0, 0, 0]; none.set.autoBuyTal = false;
   const missNote = G.tryTame(none, beastP(1, 10), sp, []);
@@ -1257,7 +1259,7 @@ test('weekly theme: reaches Tu Vi, encounters and taming in the engine', () => {
   const kyngo = G.encounterWeights(z, G.phenomenonAt(z.id, weekWith('kyngo')));
   const plain = G.encounterWeights(z, null);
   assert.ok(kyngo[3] >= plain[3] * 2 - 1e-9 && kyngo[0] <= plain[0] + 1e-9);
-  const st = fresh(2), sp = C.SPECIES[0], b = { level: 5, pers: 0 } as G.Beast;
+  const st = fresh(2), sp = C.SPECIES[0], b = { level: 5, pers: 0 } as G.Beast; seasoned(st);
   st.clock = weekWith('quyphuc'); const up = G.tameProb(st, sp, b, 0);
   st.clock = weekWith('ngodao'); const base = G.tameProb(st, sp, b, 0);
   assert.ok(up > base && up <= B.tameMax); assert.ok(Math.abs(up / base - 1.2) < 1e-9 || up === B.tameMax);
@@ -1456,5 +1458,6 @@ test('Nhập Môn taming job: a creature at every step, always asked, cannot be 
   const r = G.decide(st, { id: st.decision!.id, choice: 'tame', grade: 0 });
   assert.equal(r.ok, true); assert.equal(st.beasts.length, 1);
   assert.equal(G.tutorTame(st), false, 'the help ends with the first creature');
+  seasoned(st);   // and past the first five sure catches
   assert.ok(G.tameProb(st, sp, d.beast, 0) < 1, 'the rate is the normal one again');
 });

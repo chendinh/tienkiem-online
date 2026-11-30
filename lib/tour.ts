@@ -10,7 +10,7 @@ export const TOPICS: Topic[] = [
     guide: 'Lịch Luyện: nhân vật ra ngoài săn linh thú và nhặt pháp khí. Bế Quan: ngồi tu một chỗ, tu vi tăng gấp đôi nhưng không gặp yêu thú, không nhặt đồ. Máu xuống thấp thì nhân vật tự vào trạng thái Điều Tức để hồi phục rồi mới đi tiếp.' },
   { id: 'tame', ch: 'beast', title: 'Thu phục linh thú',
     hint: 'Game dừng lại hỏi: thu phục con này không? Bấm nút hạng Khế Ước Phù để thu phục, hoặc “Bỏ qua”. Để quá {tameSec} giây là tự bỏ qua. Muốn game tự quyết, bật “Tự thu phục” trong Cài đặt.',
-    guide: 'Sau mỗi trận thắng, nếu có linh thú đáng giữ, game dừng lại hỏi. Mỗi nút là một hạng Khế Ước Phù kèm xác suất thành công và số phù còn lại. Phù hạng cao có xác suất cao hơn. Quá {tameSec} giây không chọn thì tự bỏ qua. Bật “Tự thu phục” trong Cài đặt để game tự bắt theo kiểu ngươi chọn.' },
+    guide: 'Sau mỗi trận thắng, nếu có linh thú đáng giữ, game dừng lại hỏi. Mỗi nút là một hạng Khế Ước Phù kèm xác suất thành công và số phù còn lại. Phù hạng cao có xác suất cao hơn. Năm con đầu tiên ngươi thu phục luôn thành công 100%. Quá {tameSec} giây không chọn thì tự bỏ qua. Bật “Tự thu phục” trong Cài đặt để game tự bắt theo kiểu ngươi chọn.' },
   { id: 'mut', ch: 'beast', title: 'Dị Biến',
     hint: 'Một Dị Biến! Linh thú hiếm mang hình dáng riêng, rất đáng thu phục. Hãy dùng phù hạng cao nhất để có xác suất tốt nhất.',
     guide: 'Dị Biến là linh thú hiếm, có hình dáng khác thường và mỗi loài có nhiều kiểu. Chúng có thể thu phục như thú thường và là món sưu tầm đáng giá. Khi tự thu phục, game luôn dùng phù cao nhất cho Dị Biến.' },

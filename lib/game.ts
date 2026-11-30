@@ -1012,8 +1012,11 @@ export const bestParty = (st: GameState) => st.beasts.slice().sort((a, b) => b.p
 // Nhập Môn, the taming job: until the first creature is tamed, every step of the journey meets a weak creature and the first Khế Ước Phù cannot fail.
 // It ends by itself with the first creature (or the finished job), so it is a one-time help for a new player, never a rate the rest of the game has.
 export const tutorTame = (st: GameState) => !!st.starter && st.starter.done.includes('kill') && !st.starter.done.includes('tame') && st.beasts.length === 0;
+export const FIRST_SURE = 5;
+export const tamedEver = (st: GameState) => Object.values(st.best).reduce((n, e) => n + (e?.tamed || 0), 0);
 export const tameProb = (st: GameState, sp: C.Species, m: Beast, grade: number) => {
   if (tutorTame(st)) return 1;
+  if (tamedEver(st) < FIRST_SURE) return 1;   // the first five creatures a character ever tames cannot fail, so a new player sees at once that a Khế Ước Phù catches
   const d = levelOf(st.player) - m.level;
   return clamp(B.tameBase * sp.tame * C.PERS[m.pers].tame * B.tameGradeMult[grade] * Math.max(0, 1 + B.tameLevelStep * d) * W.tameMult(st.clock), B.tameMin, B.tameMax);
 };
