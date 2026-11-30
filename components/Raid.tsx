@@ -115,6 +115,8 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
 
   // ---- actions
   const [busy, setBusy] = useState(''), [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
+  // a refused claim is said under its own button: the general line sits at the top of the side panel, out of sight on a phone once scrolled down to the chest
+  const [claimErr, setClaimErr] = useState<{ day: string; t: string } | null>(null);
   const run = async (type: string, payload: any = {}) => {
     setBusy(type); setMsg(null);
     const r = await act(type, payload);
@@ -214,7 +216,12 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
               <section key={c.day} className={`raidCard claim${c.win ? ' win' : ''}`}>
                 <header><Icon name="chest" size={18} /><div><h3>Thưởng Trảm Dị Thú {dayName(c.day)}</h3><small>{R.BOSS(c.boss).name} · {c.win ? 'Đại thắng' : 'Dị Thú trốn thoát'} · hạng {c.reward.rank}</small></div></header>
                 <RewardList r={c.reward} />
-                <button type="button" className="btn primary" disabled={!!busy} onClick={() => void run('raid_claim', { day: c.day })}>{busy === 'raid_claim' ? 'Đang nhận…' : 'Nhận thưởng'}</button>
+                <button type="button" className="btn primary" disabled={!!busy} onClick={() => void (async () => {
+                  setClaimErr(null);
+                  const r = await run('raid_claim', { day: c.day });
+                  if (!r.ok) { setMsg(null); setClaimErr({ day: c.day, t: r.code === 'E_BAG_FULL' ? `Túi Càn Khôn và kho đều đã đầy, không còn chỗ cho ${c.reward.items?.length || 0} món Thiên. Hãy phân giải hoặc bán bớt đồ rồi nhận lại.` : r.msg }); }
+                })()}>{busy === 'raid_claim' ? 'Đang nhận…' : 'Nhận thưởng'}</button>
+                {claimErr && claimErr.day === c.day && <p className="hint bad" role="alert">{claimErr.t}</p>}
               </section>
             ))}
 
