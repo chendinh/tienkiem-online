@@ -37,6 +37,15 @@ const visible = (sel: string): HTMLElement | null => {
   return null;
 };
 
+// What slides during the tour: the parts of the page that scroll (the sticky header, the sky behind and anything pinned to the screen stay put,
+// exactly as with a real scroll)
+const slid = () => [...(document.querySelector('.app')?.children ?? [])].filter((e): e is HTMLElement => {
+  if (!(e instanceof HTMLElement) || e.classList.contains('top')) return false;
+  const p = getComputedStyle(e).position;
+  return p === 'static' || p === 'relative';
+});
+const slide = (parts: HTMLElement[], y: number) => { for (const e of parts) { e.style.willChange = 'transform'; e.style.transform = `translate3d(0, ${-y}px, 0)`; } };
+
 export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachStep[]; onView?: (v: 'hero' | 'journey') => void; onDone: () => void }) {
   const [i, setI] = useState(0);
   const elRef = useRef<HTMLElement | null>(null), dir = useRef(1);
@@ -44,6 +53,20 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
   // where the hole and the card are now and where they are heading: moved by hand every frame (no React render, no CSS transition
   // chasing a moving target), each frame a fixed share of the way, so a step change glides and a scroll is followed without a jolt
   const cur = useRef<{ x: number; y: number; w: number; h: number; cx: number; cy: number } | null>(null);
+  // The page itself never scrolls during the tour: it is pinned, and the game (.app) is slid up and down with a GPU transform from the same
+  // frame loop, so the page, the hole and the card all move together in one smooth motion and nothing reflows.
+  const off = useRef(0), offT = useRef(0);
+  useLayoutEffect(() => {
+    const y0 = window.scrollY, b = document.body, prev = { position: b.style.position, top: b.style.top, width: b.style.width, overflow: b.style.overflow };
+    off.current = offT.current = y0;
+    b.style.position = 'fixed'; b.style.top = '0'; b.style.width = '100%'; b.style.overflow = 'hidden';
+    const parts = slid(); slide(parts, y0);
+    return () => {
+      for (const e of parts) { e.style.transform = ''; e.style.willChange = ''; }
+      Object.assign(b.style, prev);
+      window.scrollTo({ top: off.current, behavior: 'instant' as ScrollBehavior });
+    };
+  }, []);
   const step = steps[i];
 
   // find the element of this step: switch the phone view first, wait a frame for it to draw, skip the step if it is not there
@@ -56,20 +79,24 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const el = visible(step.sel);
       if (!el) { setI((n) => Math.max(0, Math.min(steps.length, n + dir.current))); return; }
       elRef.current = el;
-      // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle
-      const r = el.getBoundingClientRect(), vh = window.innerHeight;
-      const y = r.height > vh * 0.5 ? window.scrollY + r.top - 72 : window.scrollY + r.top - (vh - r.height) / 2 + 60;
-      if (Math.abs(y - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, y), behavior: 'instant' as ScrollBehavior });   // jump the page at once: the spotlight glides instead, a smooth page scroll on iOS fights with it
+      // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle: only the target is set here,
+      // the frame loop slides the game there
+      const r = el.getBoundingClientRect(), vh = window.innerHeight, app = document.querySelector<HTMLElement>('.app');
+      const top = r.top + off.current, max = Math.max(0, (app?.scrollHeight ?? vh) - vh);
+      offT.current = Math.max(0, Math.min(max, r.height > vh * 0.5 ? top - 72 : top - (vh - r.height) / 2 + 60));
     }, step.view ? 120 : 20);
     return () => { gone = true; clearTimeout(t); };
   }, [i, step, steps.length, onView]);
 
   useEffect(() => {
     let id = 0, last = performance.now();
+    const parts = slid();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const loop = (now: number) => {
       id = requestAnimationFrame(loop);
       const el = elRef.current, hole = holeRef.current, card = cardRef.current;
+      const d = offT.current - off.current;
+      if (Math.abs(d) > 0.3) { off.current += reduce ? d : d * (1 - Math.pow(0.0009, Math.min(64, now - last) / 1000)); slide(parts, off.current); }
       if (!el || !el.isConnected || !hole || !card) return;
       const vw = window.innerWidth, vh = window.innerHeight, pad = (step?.pad ?? 8);
       const r = el.getBoundingClientRect();
