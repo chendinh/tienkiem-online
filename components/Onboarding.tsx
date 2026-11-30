@@ -190,7 +190,7 @@ export function GuideModal({ st, onClose, onCoach }: { st: GS; onClose: () => vo
       <ModalClose onClose={onClose} />
       <div className="modalBody guideBook" onClick={(e) => e.stopPropagation()}>
         <div className="gbHead">
-          <img src="/brand/emblem.webp" alt="" width={44} height={44} draggable={false} />
+          <img src="/art/ui/tienlinh.jpg" onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith('emblem.webp')) t.src = '/brand/emblem.webp'; }} alt="" width={44} height={44} draggable={false} />
           <div><h2>Cẩm nang hướng dẫn</h2><p className="hint">Tiên Linh ghi lại mọi điều cần biết trên đạo đồ.</p></div>
         </div>
         <label className="gbSearch"><Icon name="eye" size={16} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm: đột phá, linh thú, túi đầy…" aria-label="Tìm trong Cẩm nang" /></label>
@@ -225,7 +225,7 @@ export function Graduate({ onClose, onBook }: { onClose: () => void; onBook: () 
     <div className="gradWrap" role="dialog" aria-modal="true" aria-label="Lễ Nhập Môn" onClick={onClose}>
       <div className="gradRays" aria-hidden="true" />
       <div className="gradCard" onClick={(e) => e.stopPropagation()}>
-        <img className="gradSeal" src="/brand/emblem.webp" alt="" width={84} height={84} draggable={false} />
+        <img className="gradSeal" src="/art/ui/tienlinh.jpg" onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith('emblem.webp')) t.src = '/brand/emblem.webp'; }} alt="" width={84} height={84} draggable={false} />
         <small>Lễ Nhập Môn</small>
         <h2>Ngươi đã chính thức bước lên đạo đồ</h2>
         <div className="gradGifts">{rewardText(GRADUATE).split(' và ').map((g, i) => <span key={g} style={{ animationDelay: `${0.5 + i * 0.25}s` }}>{g}</span>)}</div>

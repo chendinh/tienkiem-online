@@ -100,7 +100,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       <div className="coachVeil" onClick={(e) => e.stopPropagation()} />
       {box && <div className="coachHole" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} aria-hidden="true"><i /></div>}
       <div className={'coachCard' + (below ? ' below' : ' above')} style={cardStyle} key={i}>
-        <div className="coachSpirit" aria-hidden="true"><img src="/brand/emblem.webp" alt="" width={46} height={46} draggable={false} /></div>
+        <div className="coachSpirit" aria-hidden="true"><img src="/art/ui/tienlinh.jpg" onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith('emblem.webp')) t.src = '/brand/emblem.webp'; }} alt="" width={46} height={46} draggable={false} /></div>
         <div className="coachTop"><small>Tiên Linh dẫn đường · {i + 1}/{steps.length}</small><button type="button" className="coachSkip" onClick={onDone}>Bỏ qua</button></div>
         <b className="coachTitle">{step.title}</b>
         <p>{step.text}</p>
