@@ -1768,6 +1768,10 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
       } else if (s.kind === 'cult') {
         n = Math.round(cp * luc / 100);
         if (n > 0) { st.player.cp += n; if (rep) rep.cp += n; chips.push(`${s.name} ngộ đạo +${n.toLocaleString('vi-VN')} Tu Vi`); advance(st, rep); }
+      } else if (s.kind === 'herb') {
+        const have = st.inv.mat.linhthao || 0;
+        n = Math.min(luc, B.stackMax - have);
+        if (n > 0) { st.inv.mat.linhthao = have + n; if (rep) rep.mats.linhthao = (rep.mats.linhthao || 0) + n; chips.push(`${s.name} hái được +${n.toLocaleString('vi-VN')} Linh Thảo`); }
       } else {
         n = earn(st, Math.round(stones * luc / 100), 'pet', rep);
         if (n > 0) chips.push(`${s.name} chiêu tài +${n.toLocaleString('vi-VN')} Linh Thạch`);

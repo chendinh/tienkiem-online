@@ -1,7 +1,7 @@
 // Linh Sủng: a small spirit pet that follows the cultivator (2026-11-28). A branch of its own, apart from the Linh Thú that are tamed and fight in the Party.
 // A Linh Sủng never adds to its master's stats and never deals damage (2026-11-29, for balance): it has its OWN stats, and they only make its own support
 // skill stronger. In every journey fight it also heals its master a little after each round (Hộ Chủ, 1-2% by form). Linh Lực is how much the skill gives, Linh Mẫn is the chance it acts after a won fight. Each species helps in its own way (Ngọc Thố heals,
-// Vân Miêu adds Tu Vi, Kim Lý adds Linh Thạch). One follows at a time; it sits in the "Linh Sủng" slot of the equipment screen, and the bag has a
+// Vân Miêu adds Tu Vi, Kim Lý adds Linh Thạch, Tiên Hạc picks Linh Thảo, Huyền Quy heals rarely but much). One follows at a time; it sits in the "Linh Sủng" slot of the equipment screen, and the bag has a
 // "Linh Sủng" tab next to "Vật phẩm" listing them all.
 //
 // Kept deliberately simple so a casual ("chill") player has nothing to manage:
@@ -22,14 +22,14 @@ export interface Pet { id: number; sp: string; lv: number; xp: number; luc?: num
 export interface Egg { id: number; hatch: number }   // hatch: the tick it opens on (only the first egg of the list is in the nest)
 export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[]; news?: number[] }   // news: new ones whose hatching the player has not watched yet (components/Pets.tsx PetHatch)
 
-export type PetSkill = 'heal' | 'cult' | 'stones';
+export type PetSkill = 'heal' | 'cult' | 'stones' | 'herb';
 // What a fight row records of the Linh Sủng that followed: which one, its form, and, when its skill acted after the win, what it did (n: Sinh Lực, Tu Vi or Linh Thạch).
 // The battle replay (components/BattleStage.tsx) shows it beside the hero and plays the skill at the end.
 export interface PetSeen { sp: string; st: number; k?: PetSkill; n?: number }
 export interface PetSpecies {
   id: string; name: string;
   skill: string;           // the name of its support skill
-  kind: PetSkill;          // what the skill does after a won fight: heal its master (Linh Lực = % of the maximum Sinh Lực), or add Linh Lực % to the Tu Vi / Linh Thạch of that fight
+  kind: PetSkill;          // what the skill does after a won fight: heal its master (Linh Lực = % of the maximum Sinh Lực), add Linh Lực % to the Tu Vi / Linh Thạch of that fight, or bring Linh Lực stalks of Linh Thảo
   luc: [number, number, number];   // Linh Lực at Level 1 is rolled from the first to the second number when it hatches; the third is what each Level adds (before the form's multiplier)
   man: [number, number, number];   // Linh Mẫn (chance in %, see PET.manCap), the same way
   en: string;              // what it looks like, for the painting
@@ -51,6 +51,15 @@ export const PET_SPECIES: PetSpecies[] = [
     enter: 'một làn hương sen thoang thoảng', how: 'scent',
     lore: 'Cá chép vượt Long Môn mang theo phúc khí của sông nước. Kim Lý nằm trong tâm ai, tài lộc tự tìm đến người ấy.',
     en: 'the Golden Dragon Carp that is turning into a dragon at the Dragon Gate: a koi body with gold and vermilion scales, long curling dragon whiskers, small branching golden antlers, very long fins and tail flowing like silk ribbons, a glowing pearl floating before it, leaping above stylised ancient Chinese ink waves' },
+  // 2026-11-30. Tiên Hạc: Linh Thảo is worth 1 Linh Thạch, so a day of it stays near what Kim Lý brings. Huyền Quy: the same healing as Ngọc Thố on average, in rare big doses
+  { id: 'hac', name: 'Tiên Hạc', skill: 'Hái Thảo', kind: 'herb', luc: [1, 2, 0.05], man: [8, 14, 0.2], hue: '#ffb0a0',
+    enter: 'một đạo ráng hồng ấm áp', how: 'light',
+    lore: 'Hạc tiên ngậm cỏ linh bay về từ đảo Bồng Lai. Nó quen đường đến những nơi linh thảo mọc, thỉnh thoảng lại mang về cho chủ một nhành.',
+    en: 'an immortal red-crowned crane of Penglai, a mythical spirit bird: pure white feathers, a glowing cinnabar crown, very long elegant black and white tail plumes flowing like ribbons, golden cloud-scroll markings on its wings, holding a glowing jade-green spirit herb in its beak, wings spread above stylised clouds' },
+  { id: 'quy', name: 'Huyền Quy', skill: 'Dưỡng Nguyên', kind: 'heal', luc: [10, 16, 0.5], man: [7, 13, 0.2], hue: '#8fe08a',
+    enter: 'một hơi nước trầm tĩnh như từ đáy hồ sâu', how: 'qi',
+    lore: 'Rùa huyền sống ngàn năm, thở chậm hơn núi mọc. Hiếm khi nó cựa mình, nhưng mỗi lần là một ngụm nguyên khí đủ liền cả vết thương sâu.',
+    en: 'the Black Tortoise spirit, an ancient mythical beast: a single tortoise with a dark jade shell carved with golden constellation and trigram-like patterns, a small dragon-like head with long white whisker brows, a long flowing tail of pale green spirit mist, walking on stylised ancient water waves, no snake' },
 ];
 export const PET = {
   hatchTicks: 1440,        // 2 hours of game time (5 s ticks)
@@ -117,7 +126,7 @@ export const guardText = (lv: number) => `Mỗi hiệp trong trận, hồi ${Str
 export const skillText = (p: Pet): string => { const { luc, man } = petStats(p); return skillLine(p.sp, luc, man); };
 export function skillLine(sp: string, luc: number, man: number): string {
   const s = PSP(sp);
-  const what = s.kind === 'heal' ? `hồi ${luc}% Sinh Lực cho chủ` : s.kind === 'cult' ? `ngộ thêm ${luc}% Tu Vi của trận` : `nhặt thêm ${luc}% Linh Thạch của trận`;
+  const what = s.kind === 'heal' ? `hồi ${luc}% Sinh Lực cho chủ` : s.kind === 'herb' ? `hái thêm ${luc} Linh Thảo` : s.kind === 'cult' ? `ngộ thêm ${luc}% Tu Vi của trận` : `nhặt thêm ${luc}% Linh Thạch của trận`;
   return `Sau mỗi trận thắng, ${man}% cơ hội ${what}.`;
 }
 export const petArt = (sp: string, stage: number) => `/art/pets/${sp}_${stage}.jpg`;

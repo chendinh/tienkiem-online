@@ -124,7 +124,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
     };
 
     // The Linh Sủng's turn, after the verdict: it rises and glows, a ripple of its colour spreads, and what it gave floats up.
-    const PET_WORD: Record<PB.PetSkill, string> = { heal: 'Sinh Lực', cult: 'Tu Vi', stones: 'Linh Thạch' };
+    const PET_WORD: Record<PB.PetSkill, string> = { heal: 'Sinh Lực', cult: 'Tu Vi', stones: 'Linh Thạch', herb: 'Linh Thảo' };
     const playPet = () => {
       const pe = petRef.current, layer = layerRef.current;
       if (dead || !petAct || !pe || !layer) return;
@@ -141,7 +141,7 @@ export function BattleStage({ e, hero, heroEl, onDone }: Props) {
       timers.push(setTimeout(() => {
         if (dead) return;
         const target = k === 'heal' ? youRef.current : pe, tr = target?.getBoundingClientRect();
-        if (tr && !low) fx.burst({ x: tr.left + tr.width / 2, y: tr.top + tr.height * 0.45, kind: k === 'stones' ? 'gold' : k === 'heal' ? 'petals' : 'qi', color: s.hue, count: 12 });
+        if (tr && !low) fx.burst({ x: tr.left + tr.width / 2, y: tr.top + tr.height * 0.45, kind: k === 'stones' ? 'gold' : k === 'heal' || k === 'herb' ? 'petals' : 'qi', color: s.hue, count: 12 });
         if (k === 'heal') setHp((h) => ({ ...h, you: Math.min(open!.o.pm, h.you + n) }));
         const lr = layer.getBoundingClientRect(), p = point(target, lr), el = document.createElement('span');
         el.className = 'stNum pet';
