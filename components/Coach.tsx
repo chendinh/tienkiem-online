@@ -40,7 +40,7 @@ const visible = (sel: string): HTMLElement | null => {
 export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachStep[]; onView?: (v: 'hero' | 'journey') => void; onDone: () => void }) {
   const [i, setI] = useState(0);
   const elRef = useRef<HTMLElement | null>(null), dir = useRef(1);
-  const holeRef = useRef<HTMLDivElement>(null), cardRef = useRef<HTMLDivElement>(null);
+  const holeRef = useRef<HTMLCanvasElement>(null), cardRef = useRef<HTMLDivElement>(null);
   // where the hole and the card are now and where they are heading: moved by hand every frame (no React render, no CSS transition
   // chasing a moving target), each frame a fixed share of the way, so a step change glides and a scroll is followed without a jolt
   const cur = useRef<{ x: number; y: number; w: number; h: number; cx: number; cy: number } | null>(null);
@@ -59,7 +59,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       // a tall element is brought to the top of the screen (its head is what the step talks about), a small one to the middle
       const r = el.getBoundingClientRect(), vh = window.innerHeight;
       const y = r.height > vh * 0.5 ? window.scrollY + r.top - 72 : window.scrollY + r.top - (vh - r.height) / 2 + 60;
-      if (Math.abs(y - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      if (Math.abs(y - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, y), behavior: 'instant' as ScrollBehavior });   // jump the page at once: the spotlight glides instead, a smooth page scroll on iOS fights with it
     }, step.view ? 120 : 20);
     return () => { gone = true; clearTimeout(t); };
   }, [i, step, steps.length, onView]);
@@ -89,7 +89,25 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       }
       last = now;
       const b = cur.current!;
-      hole.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`; hole.style.width = `${b.w}px`; hole.style.height = `${b.h}px`; hole.style.opacity = '1';
+      // the veil is one canvas: clear it, fill it dark, cut the rounded hole, draw the gold ring. No layout and no giant shadow to repaint.
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (hole.width !== Math.round(vw * dpr) || hole.height !== Math.round(vh * dpr)) { hole.width = Math.round(vw * dpr); hole.height = Math.round(vh * dpr); }
+      const g = hole.getContext('2d');
+      if (g) {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, vw, vh);
+        g.fillStyle = 'rgba(4,6,12,0.74)'; g.fillRect(0, 0, vw, vh);
+        const rr = Math.min(16, b.w / 2, b.h / 2);
+        g.globalCompositeOperation = 'destination-out';
+        g.beginPath(); if (g.roundRect) g.roundRect(b.x, b.y, b.w, b.h, rr); else g.rect(b.x, b.y, b.w, b.h); g.fill();
+        g.globalCompositeOperation = 'source-over';
+        const pulse = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(now / 420);
+        g.shadowColor = 'rgba(236,200,120,0.55)'; g.shadowBlur = 14 + 10 * pulse;
+        g.strokeStyle = `rgba(240,212,150,${0.75 + 0.25 * pulse})`; g.lineWidth = 2;
+        g.beginPath(); if (g.roundRect) g.roundRect(b.x, b.y, b.w, b.h, rr); else g.rect(b.x, b.y, b.w, b.h); g.stroke();
+        g.shadowBlur = 0;
+      }
+      hole.style.opacity = '1';
       card.style.transform = `translate3d(${b.cx}px, ${b.cy}px, 0)`; card.style.opacity = '1';
     };
     id = requestAnimationFrame(loop);
@@ -108,7 +126,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
   return (
     <div className="coach" role="dialog" aria-modal="true" aria-label="Tiên Linh dẫn đường">
       <div className="coachVeil" onClick={(e) => e.stopPropagation()} />
-      <div className="coachHole" ref={holeRef} aria-hidden="true"><i /></div>
+      <canvas className="coachHole" ref={holeRef} aria-hidden="true" />
       <div className="coachCard" ref={cardRef} style={{ width: cardW }}>
         <div className="coachSpirit" aria-hidden="true"><img src="/art/ui/tienlinh.jpg" onError={(e) => { const t = e.currentTarget; if (!t.src.endsWith('emblem.webp')) t.src = '/brand/emblem.webp'; }} alt="" width={46} height={46} draggable={false} /></div>
         <div className="coachTop"><small>Tiên Linh dẫn đường · {i + 1}/{steps.length}</small><button type="button" className="coachSkip" onClick={onDone}>Bỏ qua</button></div>
