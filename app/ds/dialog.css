@@ -53,3 +53,10 @@
   .infoBody b { color: var(--gold-200); }
   .infoBody .btn { width: 100%; }
 }
+
+/* The ⓘ button that follows a title ("Hành trình ⓘ") must never fall onto a line of its own, not even for a moment while the title font loads:
+   the title becomes a row (its text wraps inside its own box) and the button stays glued to its right. */
+@layer game {
+  :is(h2, h3, h4, b, .phead > h3):has(> .infoBtn) { display: flex; align-items: center; flex-wrap: nowrap; min-width: 0; }
+  :is(h2, h3, h4, b):has(> .infoBtn) > .infoBtn { margin-left: 6px; }
+}
