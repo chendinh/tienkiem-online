@@ -214,6 +214,35 @@ export async function purge(acc: string) {
   await query('DELETE FROM market_inbox WHERE acc = $1', [acc]);
 }
 
+// ---------- closed market (lib/features.ts)
+// With Chợ Đêm off nobody can collect by hand, so the server does it: first every stall and offer is moved to its owner's mailbox (once per
+// server instance), then each mailbox is emptied into its save the next time that player's game is loaded. What does not fit stays and is tried again.
+const RETRY_MS = 60000;
+let allClosed = false;
+const nextLook = new Map<string, number>();   // per account: when to look in the mailbox again (never, once it was seen empty)
+async function closeAll(now: number) {
+  await query(
+    `WITH l AS (UPDATE market_listings SET status = 'expired', closed = $1 WHERE status = 'open' RETURNING seller, item),
+          o AS (UPDATE market_offers SET status = 'expired', closed = $1 WHERE status = 'open' RETURNING bidder, item)
+     INSERT INTO market_inbox (acc, item, kind, note, created)
+     SELECT seller, item, 'return', '{"why":"closed"}'::jsonb, $1 FROM l UNION ALL SELECT bidder, item, 'return', '{"why":"closed"}'::jsonb, $1 FROM o`, [now]);
+}
+// Whether there is something to give back to this account now.
+export async function owed(acc: string, now: number): Promise<boolean> {
+  if (!allClosed) { await closeAll(now); allClosed = true; }
+  if (now < (nextLook.get(acc) ?? 0)) return false;
+  const n = await count('SELECT count(*) AS n FROM market_inbox WHERE acc = $1', [acc]);
+  nextLook.set(acc, n ? now + RETRY_MS : Infinity);
+  return n > 0;
+}
+// Empty the mailbox into the save as far as there is room. Called inside the account lock; returns how many things went in.
+export async function handBack(acc: string, st: G.GameState): Promise<number> {
+  const rows = (await query<{ id: string; item: Goods }>('SELECT id, item FROM market_inbox WHERE acc = $1 ORDER BY id FOR UPDATE', [acc])).rows;
+  const done = rows.filter((r) => receive(st, r.item)).map((r) => r.id);
+  if (done.length) await query('DELETE FROM market_inbox WHERE id = ANY($1::bigint[])', [done]);
+  return done.length;
+}
+
 // ---------- reading
 // Stalls past their time close; the item goes to the owner's mailbox and every offer back to its owner. One statement, safe on any instance.
 async function sweep(now: number) {

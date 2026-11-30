@@ -12,6 +12,7 @@ import { STARTER_IDS } from '../starter';
 import { TOUR_IDS } from '../tour';
 import { publish } from './ranking';
 import * as M from './market';
+import { MARKET_ON } from '../features';
 import * as RD from './raid';
 import { PURE_INTENTS } from '../intents';
 import { ensureDaily, claimRelic, giveRelic, releaseHeld } from './dailystore';
@@ -144,7 +145,7 @@ const INTENTS: Record<string, Handler> = {
 // They must refuse BEFORE writing to those tables (see market.ts), because a refusal still commits the transaction.
 type AsyncHandler = (acc: string, st: G.GameState, b: any, now: number) => Promise<G.Res>;
 const ASYNC_INTENTS: Record<string, AsyncHandler> = {
-  market_list: M.list, market_cancel: M.cancel, market_offer: M.offer, market_withdraw: M.withdraw, market_accept: M.accept, market_decline: M.decline, market_claim: M.claim,
+  ...(MARKET_ON ? { market_list: M.list, market_cancel: M.cancel, market_offer: M.offer, market_withdraw: M.withdraw, market_accept: M.accept, market_decline: M.decline, market_claim: M.claim } : {}),
   raid_join: RD.join, raid_leave: RD.leave, raid_auto: RD.setAuto, raid_claim: RD.claim,
 };
 const READ_ONLY = new Set(['preview']);
@@ -199,14 +200,16 @@ export async function getGame(id: string, logsSince = 0): Promise<Out> {
   if (!acct0.state) return { ok: true, state: null };
   const now0 = serverNow();
   const peek = settleCopy(acct0.state, now0);
-  if (!peek.out.offline && peek.out.ticks < B.pollSaveTicks) return { ok: true, state: toView(peek.work, now0, logsSince) };
+  const owed = !MARKET_ON && await M.owed(id, now0);   // Chợ Đêm is closed: something of this player may still wait in its mailbox
+  if (!owed && !peek.out.offline && peek.out.ticks < B.pollSaveTicks) return { ok: true, state: toView(peek.work, now0, logsSince) };
   return withLock(`acct:${id}`, async () => {
     const acct = await readAcct(id);
     if (!acct) throw new ApiError('E_AUTH', 401);
     if (!acct.state) return { ok: true, state: null };
     const now = serverNow();
     const { work, out } = settleCopy(acct.state, now);
-    if (out.ticks > 0) {
+    const got = owed ? await M.handBack(id, work) : 0;
+    if (out.ticks > 0 || got > 0) {
       if (out.offline && out.report) await appendLog('audit.log', { at: now, acc: id, type: 'settlement', id: out.report.id, ticks: out.ticks, versions: G.versions() });
       await drainAudit(id, work, now);
       await commit(id, acct, work);
