@@ -69,7 +69,8 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
     const parts = slid(); slide(parts, y0);
     return () => {
       for (const e of parts) { e.style.transform = ''; e.style.willChange = ''; }
-      Object.assign(b.style, prev);
+      // a window's scroll lock that was still on when the tour began is not put back: the page is always free again after the tour
+      if (prev.position === 'fixed') { b.style.position = ''; b.style.top = ''; b.style.width = ''; b.style.overflow = ''; } else Object.assign(b.style, prev);
       window.scrollTo({ top: off.current, behavior: 'instant' as ScrollBehavior });
     };
   }, []);

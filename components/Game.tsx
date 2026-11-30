@@ -370,7 +370,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const stRef = useRef<GS | null>(null);
   const [logCache] = useState(makeLogCache);   // the fight logs the browser has received, so a poll can leave them out (lib/feedlogs.ts)
   const stormRef = useRef(false);
-  const dirty = useRef(false), saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null), saveVer = useRef(0), freshSeen = useRef(false), gradNew = useRef(false);
+  const dirty = useRef(false), saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null), saveVer = useRef(0), freshSeen = useRef(false), gradNew = useRef(false), coachAuto = useRef(false);
   const [, setN] = useState(0);
   const re = useCallback(() => setN((x) => x + 1), []);
   const [ready, setReady] = useState(false);
@@ -699,7 +699,9 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const speciesAll = D.allSpecies();
   const seenSpecies = speciesAll.filter((s) => (st.best[s.id]?.seen || 0) > 0).length;
   introOn.current = coach || replay || !p.prologueSeen || !!p.fresh;
-  if (st.starter && st.starter.done.length < STARTER_IDS.length) gradNew.current = true;   // the Lễ Nhập Môn card is only for a character that finished Nhập Môn while playing, not an old save
+  if (st.starter && st.starter.done.length < STARTER_IDS.length) gradNew.current = true;
+  // a new character that left the intro by linking an email comes back after the reload without having seen the tour: it starts once here
+  if (!coachAuto.current && p.prologueSeen && !p.fresh && st.starter && st.starter.done.length === 0 && !(p.tour || []).includes('coach')) { coachAuto.current = true; setTimeout(() => setCoach(true), 600); }   // the Lễ Nhập Môn card is only for a character that finished Nhập Môn while playing, not an old save
   const jobs = jobsReady(st);   // how many jobs (components/Jobs.tsx) could be done right now; the Công việc buttons only show a green dot when it is above 0
   const rep = st.pending.find((r) => !acked.includes(r.id));   // a report the player just closed is hidden at once, not after the server answers
   const zone = st.zones.find((z) => z.id === st.zone);
@@ -891,7 +893,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         return <HintCard st={st} id={id} onDone={seen} onOff={() => { p.tour = [...ALL_HINTS]; save(); re(); }} onBook={() => { seen(); setBook(true); }} />;
       })()}
       {book && <GuideModal st={st} onClose={() => setBook(false)} onCoach={() => setCoach(true)} />}
-      {coach && !replay && <Coach onView={narrow ? setView : undefined} onDone={() => { setCoach(false); if (!(p.tour || []).includes('coach')) { p.tour = [...(p.tour || []), 'coach']; save(); re(); } }} />}
+      {coach && !replay && !linkOpen && !modal && !book && <Coach onView={narrow ? setView : undefined} onDone={() => { setCoach(false); if (!(p.tour || []).includes('coach')) { p.tour = [...(p.tour || []), 'coach']; save(); re(); } }} />}
       {p.prologueSeen && !coach && !rep && !modal && !book && st.starter && st.starter.done.length >= STARTER_IDS.length && st.starter.done.length > 0 && gradNew.current && !(p.tour || []).includes('graduate')
         && <Graduate onBook={() => setBook(true)} onClose={() => { p.tour = [...(p.tour || []), 'graduate']; save(); re(); }} />}
 

@@ -85,3 +85,13 @@
     .coachHole, .coachCard, .coachText, .coachSpirit, .gradRays, .gradSeal, .gradCard, .gradGifts span, .gbSteps li.now > i { animation: none; transition: none; }
   }
 }
+
+/* The Cẩm nang keeps one height and one place on the screen: it sits at the top (not centred) and only its list scrolls, so typing in the search
+   box (the phone keyboard opening) or a short result list never moves the window up and down. */
+@layer game {
+  .modal:has(> .guideBook) { align-items: flex-start; padding-top: max(var(--sp-4), env(safe-area-inset-top)); }
+  .modalBody.guideBook { height: min(640px, calc(100svh - 32px - env(safe-area-inset-top))); max-height: none; overflow: hidden;
+    display: flex; flex-direction: column; gap: var(--sp-3); }
+  .guideBook > .gbHead, .guideBook > .gbSearch, .guideBook > .gbTabs { flex: none; }
+  .guideBook > .gbStart, .guideBook > .gbList { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: start; }
+}

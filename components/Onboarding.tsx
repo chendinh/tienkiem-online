@@ -199,7 +199,7 @@ export function GuideModal({ st, onClose, onCoach }: { st: GS; onClose: () => vo
           {CHAPTERS.map((c) => <button key={c.id} type="button" role="tab" aria-selected={ch === c.id} className={ch === c.id ? 'on' : ''} onClick={() => { setCh(c.id); setOpen(null); }}><Icon name={c.icon} size={16} /><span>{c.title}</span></button>)}
         </div>}
         {!nq && ch === 'start' && <div className="gbStart">
-          {onCoach && <button type="button" className="gbCoach" onClick={() => { onClose(); onCoach(); }}>
+          {onCoach && <button type="button" className="gbCoach" onClick={() => { onClose(); setTimeout(onCoach, 120); }}>
             <Icon name="play" size={18} /><span><b>Tiên Linh dẫn đường</b><small>Chỉ lại từng chỗ trên màn hình, chưa tới một phút</small></span></button>}
           <ol className="gbSteps">{STARTER.map((x, k) => { const ok = done.includes(x.id), now = !ok && STARTER.findIndex((y) => !done.includes(y.id)) === k; return (
             <li key={x.id} className={ok ? 'ok' : now ? 'now' : ''}><i>{ok ? <Icon name="check" size={14} /> : k + 1}</i><div><b>{x.title}</b><small>+{rewardText(x.reward)}</small>{!ok && <p>{x.how}</p>}</div></li>); })}
