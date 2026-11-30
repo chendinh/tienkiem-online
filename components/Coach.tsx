@@ -89,6 +89,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const r = el.getBoundingClientRect(), vh = window.innerHeight, app = document.querySelector<HTMLElement>('.app');
       const top = r.top + off.current, max = Math.max(0, (app?.scrollHeight ?? vh) - vh);
       const head = (document.querySelector('.app > .top')?.getBoundingClientRect().bottom ?? 60) + 12;
+      if (el.closest('.top')) { offT.current = off.current; return; }   // the header never scrolls: nothing to slide
       offT.current = Math.max(0, Math.min(max, r.height > (vh - head) * 0.6 ? top - head : top - head - (vh - head - r.height) / 2 + 40));
     }, i === 0 && phone ? 160 : 20);
     return () => { gone = true; clearTimeout(t); };
@@ -108,7 +109,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) return;   // the old element was just hidden (the phone view switched): stay put until the new one is found
       // only the part of the element that is on screen is lit, so a tall panel never pushes the hole (or the card) off the screen
-      const head = (document.querySelector('.app > .top')?.getBoundingClientRect().bottom ?? 0) + 6;   // the sticky header covers the top of the page: never light what is under it
+      const head = el.closest('.top') ? 4 : (document.querySelector('.app > .top')?.getBoundingClientRect().bottom ?? 0) + 6;   // a button IN the header is lit where it is   // the sticky header covers the top of the page: never light what is under it
       const top = Math.max(r.top - pad, head), bottom = Math.min(r.bottom + pad, top + vh * 0.55, vh - 8);
       const tx = r.left - pad, ty = top, tw = r.width + pad * 2, th = Math.max(40, bottom - top);
       const ch = card.offsetHeight || 190, cw = card.offsetWidth || 340;
