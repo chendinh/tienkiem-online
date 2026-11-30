@@ -81,7 +81,9 @@ export const texOf = (id: string, color: string): Tex | null => cache.get(`${id}
 // Start loading everything a recipe can show.
 export const warmFx = (fx: SkillFx, color: string): Promise<unknown> => Promise.all([...new Set([...textureIds(fx), ...(defaultHit(fx) ? [defaultHit(fx)!] : [])])].map((id) => loadTex(id, color)));
 
-export interface PlayOpts { layer: HTMLElement; fx: SkillFx; color: string; from: Pt; to: Pt; k: number; level: 'low' | 'mid' | 'high'; crit: boolean; scale?: number /* draws everything this much larger (Phó Bản) */ }
+// Draws one sprite of a technique somewhere other than the DOM (Phó Bản draws them on its WebGL canvas, components/raidgl/stage.ts): the same box and keyframes.
+export type FxSink = (tex: Tex, w: number, h: number, cx: number, cy: number, frames: Keyframe[], delay: number, duration: number, easing: string) => void;
+export interface PlayOpts { layer: HTMLElement; sink?: FxSink /* when given, nothing is added to the layer: it only gives the stage's width */; fx: SkillFx; color: string; from: Pt; to: Pt; k: number; level: 'low' | 'mid' | 'high'; crit: boolean; scale?: number /* draws everything this much larger (Phó Bản) */ }
 // cast: ms until the technique is released; impacts: ms at which each blow lands on the recipient; total: ms until the last sprite is gone.
 export interface Played { cast: number; impacts: number[]; total: number }
 
@@ -105,12 +107,14 @@ export function playSkill(o: PlayOpts): Played | null {
   let total = 0;
 
   const spawn = (tex: Tex, w: number, cx: number, cy: number, frames: Keyframe[], delay: number, duration: number, easing = 'linear', style: Partial<CSSStyleDeclaration> = {}) => {
-    const h = (w * tex.h) / tex.w, el = document.createElement('div');
+    const h = (w * tex.h) / tex.w;
+    total = Math.max(total, delay + duration);
+    if (o.sink) { o.sink(tex, w, h, cx, cy, frames, delay, duration, easing); return; }
+    const el = document.createElement('div');
     Object.assign(el.style, { position: 'absolute', left: `${cx - w / 2}px`, top: `${cy - h / 2}px`, width: `${w}px`, height: `${h}px`, backgroundImage: `url(${tex.url})`, backgroundSize: '100% 100%', pointerEvents: 'none', opacity: '0', willChange: 'transform, opacity', ...style });
     layer.appendChild(el);
     const a = el.animate(frames, { delay, duration, easing, fill: 'both' });
     a.onfinish = () => el.remove(); a.oncancel = () => el.remove();
-    total = Math.max(total, delay + duration);
   };
   // the flash on the recipient when a blow lands
   const flash = (at: number, px: number, py: number) => {

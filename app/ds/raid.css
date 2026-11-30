@@ -65,8 +65,10 @@
   .rdStage.film .rdF.ko .rdFfig .cu { filter: grayscale(0.55) brightness(0.9) drop-shadow(0 0 0.5cqw rgb(255 90 70 / 0.55)) drop-shadow(0 0.5cqw 0.6cqw rgb(0 0 0 / 0.8)); }
 
   /* ---- effects, numbers, the bullets */
-  /* the canvas of every bullet and bolt (over the cultivators, under the techniques and the numbers) */
-  .rdShots { position: absolute; inset: 0; z-index: 15; width: 100%; height: 100%; pointer-events: none; }
+  /* the WebGL canvas (components/raidgl/stage.ts): the cultivators, the bullets, the techniques, and with them the mist, the dim sky and the edge of rage; the numbers go over it */
+  .rdGlHost { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+  .rdGl { display: block; width: 100% !important; height: 100% !important; }
+  .rdStage.gl .rdMist, .rdStage.gl .rdRage, .rdStage.gl .rdDim { display: none; }
   .rdFx { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
   .rdNum { position: absolute; z-index: 2; font-family: var(--font-display); font-weight: 800; font-size: clamp(12px, 4.4cqw, 22px); line-height: 1; white-space: nowrap; color: var(--c, #fff); -webkit-text-stroke: 0.35px rgb(0 0 0 / 0.6); text-shadow: 0 0 6px color-mix(in srgb, var(--c, #fff) 60%, transparent), 0 2px 2px rgb(0 0 0 / 0.85); will-change: transform, opacity; }
   .rdNum.blow { font-size: clamp(15px, 6cqw, 30px); }
