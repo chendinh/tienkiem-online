@@ -18,25 +18,61 @@ const loadImage = (id: string) => {
 const rgb = (hex: string): [number, number, number] => { const n = parseInt(hex.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// Tinting a texture walks every pixel and encodes a PNG: done in a Web Worker (OffscreenCanvas) so the first blow of a fight never stutters the page.
+// Browsers without OffscreenCanvas (older Safari) fall back to doing it here, as before.
+const TINT_SRC = `const sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
+onmessage=async(e)=>{const{key,url,c}=e.data;try{const r=await fetch(url);if(!r.ok)throw 0;const bm=await createImageBitmap(await r.blob());
+const w=bm.width,h=bm.height,cv=new OffscreenCanvas(w,h),g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);bm.close();
+const d=g.getImageData(0,0,w,h),px=d.data;for(let i=0;i<px.length;i+=4){const v=px[i]/255,k=sm(0.5,0.98,v)*0.8;
+px[i]=c[0]+(255-c[0])*k;px[i+1]=c[1]+(255-c[1])*k;px[i+2]=c[2]+(255-c[2])*k;px[i+3]=Math.min(255,v*255*1.25)}
+g.putImageData(d,0,0);postMessage({key,w,h,blob:await cv.convertToBlob({type:'image/png'})})}catch(_){postMessage({key,blob:null})}}`;
+let worker: Worker | null | undefined;
+const waiting = new Map<string, (r: { blob: Blob | null; w: number; h: number }) => void>();
+const tintWorker = (): Worker | null => {
+  if (worker !== undefined) return worker;
+  worker = null;
+  try {
+    if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+    const w = new Worker(URL.createObjectURL(new Blob([TINT_SRC], { type: 'text/javascript' })));
+    w.onmessage = (e) => { const f = waiting.get(e.data.key); if (f) { waiting.delete(e.data.key); f(e.data); } };
+    worker = w;
+  } catch { worker = null; }
+  return worker;
+};
+
+async function tintHere(id: string, color: string): Promise<Tex | null> {
+  const im = await loadImage(id); if (!im) return null;
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return null;
+  g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, w, h), px = d.data, [cr, cg, cb] = rgb(color);
+  for (let i = 0; i < px.length; i += 4) {
+    const v = px[i] / 255, core = smooth(0.5, 0.98, v) * 0.8;   // the brightest part stays white-hot, the rest takes the colour
+    px[i] = cr + (255 - cr) * core; px[i + 1] = cg + (255 - cg) * core; px[i + 2] = cb + (255 - cb) * core;
+    px[i + 3] = Math.min(255, v * 255 * 1.25);
+  }
+  g.putImageData(d, 0, 0);
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png')); if (!blob) return null;
+  return { url: URL.createObjectURL(blob), w, h };
+}
+
 // The picture `id` as light of `color` on transparency (null when the file is missing: the stage then falls back to the plain icon).
 export function loadTex(id: string, color: string): Promise<Tex | null> {
   const key = `${id}|${color}`;
   const had = pending.get(key); if (had) return had;
   const p = (async () => {
-    const im = await loadImage(id); if (!im) return null;
-    const w = im.naturalWidth, h = im.naturalHeight;
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return null;
-    g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, w, h), px = d.data, [cr, cg, cb] = rgb(color);
-    for (let i = 0; i < px.length; i += 4) {
-      const v = px[i] / 255, core = smooth(0.5, 0.98, v) * 0.8;   // the brightest part stays white-hot, the rest takes the colour
-      px[i] = cr + (255 - cr) * core; px[i + 1] = cg + (255 - cg) * core; px[i + 2] = cb + (255 - cb) * core;
-      px[i + 3] = Math.min(255, v * 255 * 1.25);
-    }
-    g.putImageData(d, 0, 0);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png')); if (!blob) return null;
-    const tex = { url: URL.createObjectURL(blob), w, h }; cache.set(key, tex); return tex;
+    const wk = tintWorker();
+    let tex: Tex | null = null;
+    if (wk) {
+      const r = await new Promise<{ blob: Blob | null; w: number; h: number }>((res) => {
+        waiting.set(key, res);
+        wk.postMessage({ key, url: new URL(`/art/fx/${id}.webp`, location.href).href, c: rgb(color) });
+      });
+      tex = r.blob ? { url: URL.createObjectURL(r.blob), w: r.w, h: r.h } : await tintHere(id, color);
+    } else tex = await tintHere(id, color);
+    if (tex) cache.set(key, tex);
+    return tex;
   })().catch(() => null);
   pending.set(key, p);
   return p;
