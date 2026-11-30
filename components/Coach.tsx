@@ -125,7 +125,7 @@ export function Coach({ steps = COACH_STEPS, onView, onDone }: { steps?: CoachSt
       const b = cur.current!;
       // the veil is one canvas: clear it, fill it dark, cut the rounded hole, draw the gold ring. No layout and no giant shadow to repaint.
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (hole.width !== Math.round(vw * dpr) || hole.height !== Math.round(vh * dpr)) { hole.width = Math.round(vw * dpr); hole.height = Math.round(vh * dpr); }
+      if (hole.width !== Math.round(vw * dpr) || hole.height !== Math.round(vh * dpr)) { hole.width = Math.round(vw * dpr); hole.height = Math.round(vh * dpr); hole.style.width = `${vw}px`; hole.style.height = `${vh}px`; }   // sized in px from innerWidth/innerHeight: on iOS 100vh is taller than the visible screen, which stretched the drawing and moved every hole
       const g = hole.getContext('2d');
       if (g) {
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
