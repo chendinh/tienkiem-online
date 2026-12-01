@@ -2,12 +2,12 @@
 export const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 export const prefersStill = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The loop of a stage, at most `fps` frames a second. While the tab is hidden, the stage is scrolled away or a window (`windows`) is over it, no frame is asked for;
+/** The loop of a stage, at most `fps` frames a second (a function: asked every frame, so a stage can draw faster while something moves). While the tab is hidden, the stage is scrolled away or a window (`windows`) is over it, no frame is asked for;
  *  `frame` is then called a few times a second with `quiet` (never in a hidden tab), so a clock driven by it still reaches its end. `pause` stops and starts what plays by itself. */
-export function runLoop(el: HTMLElement, fps: number, frame: (now: number, quiet: boolean) => void, pause: (off: boolean) => void, windows = '.modal, .pop-body'): () => void {
+export function runLoop(el: HTMLElement, fps: number | (() => number), frame: (now: number, quiet: boolean) => void, pause: (off: boolean) => void, windows = '.modal, .pop-body'): () => void {
   let raf = 0, last = -1e9, off = false, seen = true;
-  const gap = 1000 / fps - 4;   // a little under, so a display a hair slow does not halve the rate
-  const step = (now: number) => { raf = requestAnimationFrame(step); if (now - last >= gap) { last = now; frame(now, false); } };
+  const gap = () => 1000 / (typeof fps === 'function' ? fps() : fps) - 4;   // a little under, so a display a hair slow does not halve the rate
+  const step = (now: number) => { raf = requestAnimationFrame(step); if (now - last >= gap()) { last = now; frame(now, false); } };
   const check = () => {
     const win = document.querySelector(windows);
     const hide = document.hidden || !seen || (!!win && !win.contains(el));

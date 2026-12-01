@@ -193,6 +193,8 @@ export async function createJourneyStage() {
     },
     drawn: (slot: Slot) => !!actors[slot].el?.dataset.gl,
     dirty: true,
+    /** Something is moving fast (a lunge, a flinch, a fall, a technique): worth every frame of the screen. The bob and the winner's halo are slow. */
+    busy(now: number) { return fx.busy() || Object.values(actors).some((a) => a.anim !== null || now - a.downAt < DOWN_MS); },
     /** One frame. `still`: the Linh Sủng does not bob; `bare`: no technique pictures (a window is over the stage). */
     render(now: number, still: boolean, bare: boolean) {
       if (dead || lost) return;

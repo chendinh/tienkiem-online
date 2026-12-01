@@ -12,7 +12,7 @@ import { useFx } from './fx/FxProvider';
 import { playSkill, warmFx, texOf } from './fx/SkillFx';
 import { textureIds, defaultHit } from '@/lib/skillfx';
 import { journeyGl } from './raidgl/journeyGl';
-import { isPhone, prefersStill, runLoop } from './raidgl/loop';
+import { prefersStill, runLoop } from './raidgl/loop';
 import type { JourneyStage, Slot } from './raidgl/journey';
 import { parseLog, FX_LABEL } from './Battle';
 import { SP } from '@/lib/game';
@@ -20,7 +20,7 @@ import * as PB from '@/lib/pets';
 import { PetPic } from './Pets';
 
 // The figures, the Linh Sủng and the technique pictures are drawn on the journey's one WebGL canvas (components/raidgl/journey.ts), which mirrors the boxes laid out here;
-// without WebGL they are the DOM below. It draws at most 30 frames a second on a phone, and not while the tab is hidden, the stage is out of sight or a window is open.
+// without WebGL they are the DOM below. It draws every frame while something moves (30 a second otherwise, and always with effects set low), and not while the tab is hidden, the stage is out of sight or a window is open.
 // A short staged replay of the fight that was just written to the journey: both fighters face each other, whoever acts gathers and lunges,
 // the technique plays its own effect (lib/skillfx.ts, drawn by components/fx/SkillFx.ts), the target flinches and the number rises from whoever was hit.
 // It only reads the log (the result was decided by the server), costs nothing at fx=off, and cannot be skipped.
@@ -99,7 +99,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
       if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => syncGl.current()); ro.observe(st); }
       const still = prefersStill();
       let bare = false;
-      stopLoop = runLoop(st, isPhone() || low ? 30 : 60, (now, quiet) => { if (!quiet) g.render(now, still, bare); }, (off) => { bare = off; if (off) g.render(performance.now(), still, true); }, '.modal, .pop-body, .main.sideOpen .scrim');   // the scrim, not .main: that one holds the stage
+      stopLoop = runLoop(st, () => (!low && g.busy(performance.now()) ? 60 : 30), (now, quiet) => { if (!quiet) g.render(now, still, bare); }, (off) => { bare = off; if (off) g.render(performance.now(), still, true); }, '.modal, .pop-body, .main.sideOpen .scrim');   // the scrim, not .main: that one holds the stage
     });
     // an animation of a fighter or the Linh Sủng: on the canvas when it draws that one, else on its element
     const move = (el: HTMLElement | null, frames: Keyframe[], o: KeyframeAnimationOptions) => {
