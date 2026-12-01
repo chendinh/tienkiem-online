@@ -1,0 +1,117 @@
+/* Tháp Thử Luyện (components/Tower.tsx): face to face, the clash, the result. One scroll only; the buttons stay at the bottom. */
+@layer game {
+  .modalBody.towerWin { width: min(520px, 100%); display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5) var(--sp-5) 0; text-align: left; }
+  .towerWin > * { flex: none; }
+  .twTop { display: flex; align-items: center; gap: var(--sp-2); padding-right: 34px; }
+  .modalBody .twTop h2 { margin: 0; font-size: var(--fs-xl); }
+  .twTop small { color: var(--text-3); font-size: var(--fs-xs); }
+  .twRule { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); border: 1px solid var(--gold-300); background: rgb(74 56 20 / 0.35); font-size: var(--fs-xs); line-height: 1.45; }
+  .twRule b { flex: none; font-family: var(--font-display); font-size: var(--fs-md); color: var(--gold-200); }
+
+  /* the two sides */
+  .twVs { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .twVs figure { position: relative; margin: 0; aspect-ratio: 3 / 4; max-height: min(270px, 32dvh); width: 100%; overflow: hidden; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--el, var(--gold-300)) 70%, transparent); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--el, var(--gold-300)) 22%, #0a141b), #05090e 80%); display: grid; place-items: center; }
+  .twVs figure > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+  .twVs figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto; gap: 0 6px; padding: 22px 8px 7px; background: linear-gradient(transparent, rgb(3 8 13 / 0.94) 55%); }
+  .twVs figcaption b { grid-column: 1 / -1; font-family: var(--font-display); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .twVs figcaption small { color: var(--text-3); font-size: var(--fs-2xs); }
+  .twVs figcaption span { display: inline-flex; gap: 3px; justify-self: end; }
+  .twVs.boss figure:last-of-type { box-shadow: 0 0 22px -6px var(--cinnabar-300); }
+  .twMid { position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(45deg); display: grid; place-items: center; width: 58px; height: 58px; border: 1.5px solid var(--gold-300); border-radius: 12px; background: radial-gradient(circle at 35% 28%, #5a1d14, #1d0907 80%); box-shadow: 0 6px 18px -4px #000; }
+  .twMid > * { grid-area: 1 / 1; transform: rotate(-45deg); }
+  .twMid small { margin-top: -26px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-200); }
+  .twMid strong { margin-top: 8px; font-family: var(--font-display); font-size: 1.45rem; line-height: 1; color: var(--gold-100, #f4e6c0); }
+  .twMid em { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-style: normal; font-size: 9px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--cinnabar-500); color: #fff; transform: translate(-50%, -50%) rotate(-45deg) translateY(44px); }
+
+  /* how the numbers compare: one rope per number */
+  .twDuels { display: grid; gap: 7px; }
+  .twDuel { display: grid; grid-template-columns: 54px 1fr 54px; align-items: end; gap: 8px; font-variant-numeric: tabular-nums; }
+  .twDuel > b { font-family: var(--font-display); font-size: var(--fs-md); line-height: 1; color: var(--text-3); }
+  .twDuel > b:last-child { text-align: right; }
+  .twDuel > b.lead { color: var(--jade-300); }
+  .twDuel > b.lead.foe { color: var(--cinnabar-300); }
+  .twTug { display: grid; gap: 3px; }
+  .twTug span { display: inline-flex; justify-content: center; align-items: center; gap: 4px; font-size: var(--fs-2xs); color: var(--text-3); }
+  .twTug > div { display: flex; gap: 2px; height: 7px; }
+  .twTug i { display: block; height: 100%; }
+  .twTug i.you { border-radius: 4px 1px 1px 4px; background: linear-gradient(90deg, var(--jade-600), var(--jade-300)); }
+  .twTug i.foe { border-radius: 1px 4px 4px 1px; background: linear-gradient(90deg, var(--cinnabar-300), var(--cinnabar-500)); }
+
+  /* who comes along */
+  .twTeam { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .twTeam p { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+  .twAlly { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 0 0 5px; overflow: hidden; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--el, var(--line-strong)) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--el, #6aa) 16%, transparent), rgb(0 0 0 / 0.35)); color: var(--text-1); font: inherit; }
+  button.twAlly { cursor: pointer; }
+  .twAlly.mut { border-color: var(--gold-300); box-shadow: 0 0 12px -4px var(--gold-300); }
+  .twArt { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; margin-bottom: 2px; }
+  .twArt > img { width: 100%; height: 100%; object-fit: cover; }
+  .twArt > * { max-width: 100%; max-height: 100%; }
+  .twAlly b { max-width: 100%; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-2xs); }
+  .twAlly small { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-3); }
+  .twAlly.none { align-content: center; justify-items: center; min-height: 90px; padding: 6px 2px; border-style: dashed; color: var(--text-3); cursor: pointer; }
+
+  .twPrize { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-xs); }
+  .twPrize small { color: var(--text-3); }
+  .twPrize span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.3); }
+
+  .twFoot { position: sticky; bottom: 0; z-index: 3; display: grid; gap: var(--sp-2); margin: auto calc(var(--sp-5) * -1) 0; padding: var(--sp-3) var(--sp-5) var(--sp-4); background: linear-gradient(transparent, #09151d 14px); }
+  .twFoot .btn.big { width: 100%; }
+  .twGear { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .twLives { display: flex; gap: 8px; }
+  .twLives i { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid var(--cinnabar-300); }
+  .twLives i.on { background: var(--cinnabar-300); }
+
+  /* the clash: the journey's stage, a little taller */
+  .stage.twStage { flex: none; aspect-ratio: 4 / 3; min-height: 250px; margin: 0; padding-bottom: 18px; }
+  .twStage .stFig { width: 112px; height: 112px; cursor: default; }
+  .twStage .stSide { width: 44%; }
+  .twWait { position: absolute; z-index: 3; left: 0; right: 0; top: 18px; text-align: center; font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold-200); }
+
+  /* the result */
+  .twOut { display: grid; gap: var(--sp-3); }
+  .twBanner { display: grid; justify-items: center; gap: 4px; padding: 14px 12px; border-radius: var(--r-md); border: 1px solid var(--gold-300); background: radial-gradient(80% 120% at 50% 0%, rgb(120 92 30 / 0.55), rgb(8 18 26 / 0.7)); text-align: center; }
+  .twBanner.lose { border-color: var(--cinnabar-300); background: radial-gradient(80% 120% at 50% 0%, rgb(110 34 26 / 0.5), rgb(8 18 26 / 0.7)); }
+  .twBanner strong { font-family: var(--font-display); font-size: 1.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-100, #f4e6c0); }
+  .twBanner.lose strong { color: var(--cinnabar-300); }
+  .twBanner span { font-size: var(--fs-xs); color: var(--text-3); }
+  .twGot { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 4px; }
+  .twGot em { font-style: normal; font-size: var(--fs-xs); padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.4); }
+  .twBlock { display: grid; gap: 7px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: rgb(0 0 0 / 0.25); }
+  .modalBody .twBlock h3 { margin: 0; font-size: var(--fs-sm); }
+  .twLife, .twShare { display: grid; grid-template-columns: minmax(0, 7.5em) 1fr auto; align-items: center; gap: 8px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .twLife span, .twShare span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .twLife b, .twShare b { min-width: 3.2em; text-align: right; }
+  .twBar { display: block; height: 7px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / 0.1); }
+  .twBar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--jade-600), var(--jade-300)); }
+  .twBar.foe > i { background: linear-gradient(90deg, var(--cinnabar-500), var(--cinnabar-300)); }
+  .twFacts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 3px; }
+  .twFacts span { display: grid; align-content: start; justify-items: center; min-width: 0; padding: 6px 4px; border-radius: var(--r-sm); background: rgb(255 255 255 / 0.05); text-align: center; }
+  .twFacts small, .twFacts em { font-style: normal; font-size: 10px; line-height: 1.35; color: var(--text-3); }
+  .twFacts b { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.3; }
+  .twOut .up { color: var(--jade-300); }
+  .twOut .down { color: var(--cinnabar-300); }
+  .twMore { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 40px; border: 1px dashed var(--line-gold); border-radius: var(--r-md); background: none; color: var(--gold-200); font: 600 var(--fs-sm) var(--font-text); cursor: pointer; }
+  .twRounds { margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .twRounds > li { border-bottom: 1px solid var(--line); }
+  .twRounds .head, .twRounds > li > button { display: grid; grid-template-columns: 34px 1fr 1fr 1.3fr; align-items: center; gap: 8px; width: 100%; padding: 0 4px; text-align: left; }
+  .twRounds .head { padding-block: 4px; font-size: 10px; color: var(--text-3); }
+  .twRounds > li > button { min-height: 38px; border: 0; background: none; color: var(--text-1); font: inherit; cursor: pointer; }
+  .twRounds > li > button[aria-expanded='true'] { background: rgb(255 255 255 / 0.06); }
+  .twRounds i { margin-left: 3px; font-style: normal; color: var(--gold-300); }
+  .twRounds ul { margin: 0; padding: 4px 4px 8px 42px; list-style: none; display: grid; gap: 4px; }
+  .twRounds ul li { display: flex; align-items: baseline; gap: 6px; line-height: 1.4; }
+  .twRounds ul li span { flex: 1; min-width: 0; }
+  .twRounds ul li em { font-style: normal; font-size: 10px; }
+  .twRounds ul li em.crit { color: var(--gold-300); }
+  .twRounds ul li strong { color: var(--jade-300); }
+  .twRounds ul li.foe strong { color: var(--cinnabar-300); }
+
+  /* phone: the whole screen */
+  @media (max-width: 720px) {
+    .modal.towerModal { padding: 0; align-items: stretch; }
+    .modalBody.towerWin { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; box-shadow: none; padding: max(14px, env(safe-area-inset-top)) 12px 0; background: radial-gradient(120% 40% at 50% 0%, #14323a, transparent 70%), #09151d; }
+    .stage.twStage { aspect-ratio: auto; height: min(360px, 48dvh); }
+    .twFoot { margin-inline: -12px; padding: var(--sp-3) 12px max(12px, env(safe-area-inset-bottom)); }
+    .modal.towerModal > .xClose { left: auto !important; right: 8px; top: max(8px, env(safe-area-inset-top)) !important; }
+  }
+}

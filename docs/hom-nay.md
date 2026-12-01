@@ -16,6 +16,9 @@ Tắt “Tự thu phục” thì linh thú đáng chú ý vào hàng chờ `st.t
 - Mỗi ngày được thua 3 lần, vượt tối đa 10 tầng. Trận dùng dòng số riêng, không đụng hành trình, không đụng Sinh Lực.
 - Thưởng một lần mỗi tầng: 30 + 15 × tầng Linh Thạch; mỗi 5 tầng thêm phù và đan; mỗi 10 tầng một pháp khí Địa.
 
+### Màn Tháp (`components/Tower.tsx`, `app/ds/tower.css`)
+Một cửa sổ (điện thoại: toàn màn hình), ba pha: đối đầu (hai bên, thanh so chỉ số, Linh Thú đi cùng), giao chiến khoảng 1,3 giây (đòn mạnh nhất của mỗi bên rồi phán quyết; hiệu ứng Tắt thì bỏ qua), kết quả (Sinh Lực còn lại, ai gây bao nhiêu sát thương, bảng từng hiệp mở được từng dòng). Chỉ một vùng cuộn.
+
 ## Kỳ Ngộ
 18 kỳ ngộ, mỗi ngày thêm 2, giữ tối đa 4. Đường chắc chắn hoặc đường liều (tỷ lệ hiện trên nút; Linh Căn trùng hệ +20%). Kết quả do máy chủ quyết bằng hạt giống thế giới nên trình duyệt không đoán trước được. Thêm kỳ ngộ: thêm một dòng vào `FATES`.
 

@@ -18,31 +18,11 @@
     .tdTile small, .tdTile b { max-width: 100%; }
   }
 
-  .twRule { display: grid; gap: 2px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--gold-300); background: rgb(74 56 20 / 0.35); }
-  .twRule small, .twHead small, .twResult small { font-size: var(--fs-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
-  .twRule b { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--gold-200); }
-  .twRule span { font-size: var(--fs-sm); }
-  .twFoe { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 12px; align-items: start; padding: 12px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--el, var(--gold-300)) 45%, transparent); background: rgb(0 0 0 / 0.25); }
-  .twFoe.boss { border-color: var(--cinnabar-300); }
-  .twPic { position: relative; width: 96px; height: 96px; border-radius: var(--r-md); overflow: hidden; }
-  .twHead { display: grid; gap: 3px; }
-  .twHead b { font-family: var(--font-display); font-size: var(--fs-lg); }
-  .twHead span { font-size: var(--fs-xs); color: var(--text-3); }
-  .twStats, .twParty, .twReward { grid-column: 1 / -1; }
-  .twLine { display: grid; grid-template-columns: 1fr 76px 1fr; align-items: baseline; text-align: center; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-  .twLine small { font-size: var(--fs-2xs); color: var(--text-3); }
-  .twLine .up { color: var(--jade-300); }
-  .twLine .down { color: var(--cinnabar-300); }
-  .twParty, .twReward { font-size: var(--fs-xs); color: var(--text-2, var(--text-1)); }
-  .twBtns { display: grid; justify-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
-  .twBtns .btn.big { width: 100%; }
-  .twBtns .row { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
-  .twLives { display: flex; gap: 6px; }
-  .twLives i { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid var(--cinnabar-300); }
-  .twLives i.on { background: var(--cinnabar-300); }
-  .twResult { display: grid; justify-items: start; gap: 6px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--jade-300); background: rgb(20 60 48 / 0.35); }
-  .twResult.lose { border-color: var(--cinnabar-300); background: rgb(70 24 20 / 0.35); }
-  .twResult .battle { justify-self: stretch; }
+  .tdResult { display: grid; justify-items: start; gap: 6px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--jade-300); background: rgb(20 60 48 / 0.35); }
+  .tdResult.lose { border-color: var(--cinnabar-300); background: rgb(70 24 20 / 0.35); }
+  .tdResult small { font-size: var(--fs-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  .tdBtns { display: grid; justify-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .tdBtns .btn.big { width: 100%; }
 
   .fateCard { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.25); }
   .fateHead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-lg); color: var(--gold-200); }

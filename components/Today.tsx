@@ -5,16 +5,15 @@ import * as TD from '@/lib/today';
 import * as D from '@/lib/daily';
 import * as R from '@/lib/raid';
 import * as W from '@/lib/weekly';
-import { bestParty, levelOf, pstats } from '@/lib/game';
+import { levelOf } from '@/lib/game';
 import type { GS } from '@/lib/client/types';
 import { Icon } from './ds/Icon';
 import { HELP } from './Help';
-import { BattleLog } from './Battle';
-import { ElChip, Img, fmt } from './ui';
+import { ElChip } from './ui';
 import { Window, type Act } from './Panels';
 
-// "Hôm Nay" (lib/today.ts, docs/hom-nay.md): the strip on the main screen that says what is waiting today, and its three windows
-// (Tháp Thử Luyện, Kỳ Ngộ, Rương Tuần). Every number here is read from the same pure rules the server uses.
+// "Hôm Nay" (lib/today.ts, docs/hom-nay.md): the strip on the main screen that says what is waiting today, and its windows
+// (Kỳ Ngộ, Rương Tuần; Tháp Thử Luyện is components/Tower.tsx). Every number here is read from the same pure rules the server uses.
 export type TodayOpen = 'daily' | 'tower' | 'fates' | 'week' | 'raid' | 'tames';
 
 const today = (st: GS) => D.dayKey(st.now);
@@ -46,60 +45,6 @@ export function TodayStrip({ st, onOpen }: { st: GS; onOpen: (w: TodayOpen) => v
   );
 }
 
-export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onClose: () => void; onGear: (w: 'arts' | 'pen') => void }) {
-  const day = today(st), t = towerNow(st), rule = TD.ruleOfDay(day), top = t.best >= TD.TOWER.floors;
-  const floor = Math.min(t.best + 1, TD.TOWER.floors), foe = TD.towerFoe(floor), rw = TD.towerReward(floor);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const [res, setRes] = useState<{ floor: number; outcome: string; log: string[]; foe: string; got: string[] } | null>(null);
-  const [logOn, setLogOn] = useState(false);
-  const S = pstats(st), party = rule.id === 'solo' ? [] : bestParty(st as never);
-  const fight = async () => {
-    setBusy(true); setErr(''); setLogOn(false);
-    const r = await act('tower');
-    setBusy(false);
-    if (r.ok) setRes(r.data as never); else setErr(r.msg);
-  };
-  const line = (label: string, you: number, them: number) => (
-    <div className="twLine"><b className={you >= them ? 'up' : ''}>{fmt(you)}</b><small>{label}</small><b className={them > you ? 'down' : ''}>{fmt(them)}</b></div>
-  );
-  return (
-    <Window title="Thử Luyện" icon="rise" sub={`Cao nhất: tầng ${t.best} · hôm nay ${t.climbed}/${TD.TOWER.perDay}`} info={HELP.tower()} onClose={onClose}>
-      <div className="twRule"><small>Luật hôm nay</small><b>{rule.name}</b><span>{rule.text}</span></div>
-      {res && (
-        <div className={`twResult ${res.outcome === 'win' ? 'win' : 'lose'}`} role="status">
-          <b>{res.outcome === 'win' ? `Vượt tầng ${res.floor}` : res.outcome === 'lose' ? `Bại trước ${res.foe}` : `Hết hiệp, ${res.foe} còn đứng`}</b>
-          {res.got.length > 0 && <div className="chips">{res.got.map((g) => <span key={g} className="chip">{g}</span>)}</div>}
-          <button type="button" className="btn ghost sm" aria-expanded={logOn} onClick={() => setLogOn((o) => !o)}>{logOn ? 'Ẩn diễn biến' : 'Xem diễn biến'}</button>
-          {logOn && <BattleLog log={res.log} foe={res.foe} />}
-        </div>
-      )}
-      {top ? <div className="empty">Đã đứng trên đỉnh tháp.</div> : (
-        <div className={`twFoe${foe.boss ? ' boss' : ''}`} style={{ '--el': C.EL[foe.el[0]]?.color } as CSSProperties}>
-          <div className="twPic"><Img src={C.monsterArt(foe.sp, foe.boss)} className="fill" fb={<span>✦</span>} /></div>
-          <div className="twHead"><small>Tầng {floor}{foe.boss ? ' · Trấn Tháp' : ''}</small><b>{foe.name}</b><span>Lv{foe.level}</span><div className="chips">{foe.el.map((e) => <ElChip key={e} el={e} />)}</div></div>
-          <div className="twStats" aria-label="So chỉ số: ngươi bên trái, địch bên phải">
-            <div className="twLine head"><small>Ngươi</small><small /><small>Địch</small></div>
-            {line('Sinh lực', S.maxHp, foe.stats[0])}
-            {line('Công', S.atk, foe.stats[2])}
-            {line('Thủ', S.def, foe.stats[3])}
-            {line('Tốc', S.spd, foe.stats[4])}
-          </div>
-          <div className="twParty">Cùng ra trận: {party.length ? party.map((b) => b.name).join(', ') : rule.id === 'solo' ? 'chỉ một mình ngươi' : 'chưa có Linh Thú'}</div>
-          <div className="twReward">Thưởng: {fmt(rw.stones)} Linh Thạch{rw.goods.length ? ' · Khế Ước Phù, đan' : ''}{rw.item !== undefined ? ` · pháp khí hạng ${C.RARITY[rw.item]}` : ''}</div>
-        </div>
-      )}
-      {err && <div className="eqMsg err" role="alert">{err}</div>}
-      <div className="twBtns">
-        <button type="button" className="btn big" disabled={busy || !TD.towerOpen(t)} onClick={() => void fight()}>
-          {busy ? 'Đang giao chiến…' : !TD.towerOpen(t) ? 'Mai leo tiếp' : `Khiêu chiến tầng ${floor}`}
-        </button>
-        <div className="twLives" aria-label={`Còn ${t.lives} lượt thua`}>{Array.from({ length: TD.TOWER.lives }, (_, i) => <i key={i} className={i < t.lives ? 'on' : ''} />)}</div>
-        <div className="row"><button type="button" className="btn sm" onClick={() => onGear('arts')}><Icon name="bolt" size={15} /> Đổi Thần Thông</button><button type="button" className="btn sm" onClick={() => onGear('pen')}><Icon name="paw" size={15} /> Linh Thú</button></div>
-      </div>
-    </Window>
-  );
-}
-
 export function FatesModal({ st, act, onClose }: { st: GS; act: Act; onClose: () => void }) {
   const list = fatesNow(st), done = st.fates && st.fates.day === today(st) ? st.fates.done : [];
   const [busy, setBusy] = useState(0), [err, setErr] = useState('');
@@ -115,7 +60,7 @@ export function FatesModal({ st, act, onClose }: { st: GS; act: Act; onClose: ()
   return (
     <Window title="Kỳ Ngộ" icon="sparkle" sub={list.length ? `${list.length} đang chờ` : undefined} info={HELP.fates()} onClose={onClose}>
       {last && (
-        <div className={`twResult ${last.win ? 'win' : 'lose'}`} role="status">
+        <div className={`tdResult ${last.win ? 'win' : 'lose'}`} role="status">
           <small>{last.title}</small><b>{last.text}</b>
           {last.got.length > 0 && <div className="chips">{last.got.map((g) => <span key={g} className="chip">{g}</span>)}</div>}
         </div>
@@ -160,9 +105,9 @@ export function WeekModal({ st, act, onClose }: { st: GS; act: Act; onClose: () 
         })}
       </div>
       <p className="wkPrize">Trong rương: pháp khí hạng {C.RARITY[TD.WEEK_CHEST.item]} · Linh Noãn · Linh Thạch · Khế Ước Phù</p>
-      {got && <div className="twResult win" role="status"><b>Đã mở rương</b><div className="chips">{got.map((x) => <span key={x} className="chip">{x}</span>)}</div></div>}
+      {got && <div className="tdResult win" role="status"><b>Đã mở rương</b><div className="chips">{got.map((x) => <span key={x} className="chip">{x}</span>)}</div></div>}
       {err && <div className="eqMsg err" role="alert">{err}</div>}
-      <div className="twBtns">
+      <div className="tdBtns">
         <button type="button" className="btn big" disabled={busy || !chests} onClick={() => void open()}>{chests > 1 ? `Mở rương (${chests})` : chests ? 'Mở rương' : g.got ? 'Tuần này đã mở' : `Còn ${TD.WEEK_NEED - g.days.length} ngày`}</button>
       </div>
     </Window>
