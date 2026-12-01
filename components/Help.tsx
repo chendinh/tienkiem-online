@@ -127,7 +127,8 @@ export const HELP = {
     'Mỗi ngày một luật khác. Tầng khó hôm nay có thể dễ vào hôm khác.',
     `Mỗi ngày được thua ${TD.TOWER.lives} lần, vượt tối đa ${TD.TOWER.perDay} tầng. Thắng không mất lượt.`,
     'Vào tháp luôn đầy Sinh Lực, không tốn đan, không ảnh hưởng hành trình.',
-    'Lần đầu vào tháp được bắt đầu gần sức mình, không phải leo từ tầng 1.',
+    'Tháp đưa ngươi vào thẳng gần sức mình, không phải leo từ tầng 1.',
+    'Bấm vào Linh Thú để chọn con ra trận. Đội này chỉ dùng cho tháp. Con nào hệ khắc địch có dấu “Khắc”.',
     'Thưởng nhận một lần ở mỗi tầng; tầng 5 có thêm phù và đan, tầng 10 có pháp khí hạng Địa.',
   ] }),
   fates: (): Guide => ({ title: 'Kỳ Ngộ', lines: [

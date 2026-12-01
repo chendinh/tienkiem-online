@@ -4,7 +4,7 @@ import * as C from '@/lib/content';
 import * as TD from '@/lib/today';
 import * as D from '@/lib/daily';
 import * as PB from '@/lib/pets';
-import { SP, bestParty, levelOf, pstats, type Beast } from '@/lib/game';
+import { SP, elemMult, levelOf, pstats, towerParty, type Beast } from '@/lib/game';
 import { stackInfo } from '@/lib/goods';
 import { fxOf, fxColor } from '@/lib/skillfx';
 import type { GS } from '@/lib/client/types';
@@ -14,7 +14,7 @@ import { ModalClose } from './ds/ModalClose';
 import { ElIcon } from './Icons';
 import { HELP } from './Help';
 import { parseLog } from './Battle';
-import { Img, fmt, useZoom } from './ui';
+import { Img, fmt } from './ui';
 import { PetPic } from './Pets';
 import { useFx } from './fx/FxProvider';
 import { playSkill, warmFx } from './fx/SkillFx';
@@ -203,6 +203,44 @@ function Duel({ icon, label, you, them }: { icon: 'hp' | 'atk' | 'def' | 'spd'; 
   );
 }
 
+// Picking who goes up: the whole pen, strongest first, each marked when its element beats the foe's or is beaten by it.
+function TeamPick({ st, act, foe, chosen, onClose }: { st: GS; act: Act; foe: TD.TowerFoe; chosen: Beast[]; onClose: () => void }) {
+  const [ids, setIds] = useState<number[]>(() => chosen.map((b) => b.id));
+  const [err, setErr] = useState('');
+  const max = st.caps.party;
+  const list = useMemo(() => (st.beasts as Beast[]).slice().sort((a, b) => b.power - a.power), [st.beasts]);
+  const toggle = (id: number) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length < max ? [...v, id] : [...v.slice(1), id]));
+  const save = async (next: number[]) => { const r = await act('towerTeam', { ids: next }); if (r.ok) onClose(); else setErr(r.msg); };
+  return (
+    <div className="twPick" role="group" aria-label="Chọn Linh Thú ra trận">
+      <header>
+        <b>Chọn {max} Linh Thú <small>{ids.length}/{max}</small></b>
+        <span>Địch hệ {foe.el.map((e) => <ElIcon key={e} el={e} size={15} />)}</span>
+      </header>
+      <div className="twPickList">
+        {list.map((b) => {
+          const el = SP(b.sp).el[0], x = elemMult(el, foe.el), on = ids.includes(b.id);
+          return (
+            <button key={b.id} type="button" className={`twAlly${b.mut ? ' mut' : ''}${on ? ' on' : ''}`} aria-pressed={on} style={{ '--el': C.EL[el]?.color } as CSSProperties} onClick={() => toggle(b.id)}>
+              <span className="twArt"><Img src={C.monsterArt(b.sp, b.mut, true)} fb={<ElIcon el={el} size={30} />} /></span>
+              <b>{b.name}</b>
+              <small><ElIcon el={el} size={11} /> {fmt(b.power)}</small>
+              {x > 1 && <em className="good">Khắc</em>}{x < 1 && <em className="bad">Bị chế</em>}
+              {on && <i><Icon name="check" size={13} /></i>}
+            </button>
+          );
+        })}
+        {!list.length && <p>Chuồng chưa có Linh Thú.</p>}
+      </div>
+      {err && <div className="eqMsg err" role="alert">{err}</div>}
+      <footer className="twFoot">
+        <button type="button" className="btn sm ghost" onClick={() => void save([])}>Mạnh nhất</button>
+        <button type="button" className="btn hot" onClick={() => void save(ids)}>Xong</button>
+      </footer>
+    </div>
+  );
+}
+
 export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onClose: () => void; onGear: (w: 'arts' | 'pen') => void }) {
   const day = D.dayKey(st.now), t = TD.towerOn(st.tower, day, levelOf(st.player)), rule = TD.ruleOfDay(day), top = t.best >= TD.TOWER.floors;
   const floor = Math.min(t.best + 1, TD.TOWER.floors), foe = TD.towerFoe(floor), rw = TD.towerReward(floor);
@@ -210,11 +248,13 @@ export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onC
   const [fought, setFought] = useState<Fought | null>(null);
   const [err, setErr] = useState('');
   const [facing, setFacing] = useState<TD.TowerFoe | null>(null);
-  const body = useRef<HTMLDivElement>(null), zoom = useZoom();
-  useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [face]);
+  const body = useRef<HTMLDivElement>(null);
+
   const p = st.player, S = pstats(st), hero = p.avatar?.url ? `${p.avatar.url}` : C.introArt(p.look.g), heroEl = (st.eq.Weapon && st.eq.Weapon.el) || p.linh[0];
   const alone = rule.id === 'solo';
-  const party: Beast[] = alone ? [] : bestParty(st as never);
+  const party: Beast[] = alone ? [] : towerParty(st as never);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [face, picking]);
   const pet = !alone && rule.id !== 'noheal' ? st.pets?.list.find((x) => x.id === st.pets?.on) : undefined;
   const fight = async () => {
     const before = foe;   // the state moves to the next floor the moment the server answers
@@ -228,6 +268,7 @@ export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onC
     <div className="modal towerModal" onClick={onClose} role="dialog" aria-modal="true" aria-label="Tháp Thử Luyện">
       <ModalClose onClose={onClose} label="Đóng Tháp" />
       <div className="modalBody towerWin" ref={body} onClick={(e) => e.stopPropagation()}>
+        {picking ? <TeamPick st={st} act={act} foe={foe} chosen={party} onClose={() => setPicking(false)} /> : (<>
         <header className="twTop">
           <div>
             <h2>Thử Luyện Tháp</h2>
@@ -262,17 +303,18 @@ export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onC
               {alone ? <p>Hôm nay chỉ một mình ngươi lên đài.</p> : (
                 <>
                   {party.map((b) => (
-                    <button key={b.id} type="button" className={`twAlly${b.mut ? ' mut' : ''}`} style={{ '--el': C.EL[SP(b.sp).el[0]]?.color } as CSSProperties} onClick={() => zoom({ kind: 'beast', b })}>
+                    <button key={b.id} type="button" className={`twAlly${b.mut ? ' mut' : ''}`} style={{ '--el': C.EL[SP(b.sp).el[0]]?.color } as CSSProperties} onClick={() => setPicking(true)} aria-label={`Đổi Linh Thú, đang chọn ${b.name}`}>
                       <span className="twArt"><Img src={C.monsterArt(b.sp, b.mut, true)} fb={<ElIcon el={SP(b.sp).el[0]} size={30} />} /></span>
                       <b>{b.name}</b>
                       <small><ElIcon el={SP(b.sp).el[0]} size={11} /> {fmt(b.power)}</small>
                     </button>
                   ))}
-                  {Array.from({ length: Math.max(0, st.caps.party - party.length) }, (_, i) => <button key={`e${i}`} type="button" className="twAlly none" onClick={() => onGear('pen')}><Icon name="paw" size={22} /><small>Trống</small></button>)}
+                  {Array.from({ length: Math.max(0, st.caps.party - party.length) }, (_, i) => <button key={`e${i}`} type="button" className="twAlly none" onClick={() => setPicking(true)}><Icon name="paw" size={22} /><small>Trống</small></button>)}
                   {pet && <div className="twAlly pet" style={{ '--el': PB.PSP(pet.sp).hue } as CSSProperties}><span className="twArt"><PetPic sp={pet.sp} stage={PB.stageOf(pet.lv)} /></span><b>{PB.PSP(pet.sp).name}</b><small>Linh Sủng</small></div>}
                 </>
               )}
             </div>
+            {!alone && st.beasts.length > st.caps.party && <button type="button" className="twSwap" onClick={() => setPicking(true)}><Icon name="paw" size={15} /> Đổi Linh Thú ra trận</button>}
             <div className="twPrize">
               <small>Thưởng</small>
               <span><Icon name="stone" size={14} /> {fmt(rw.stones)}</span>
@@ -288,13 +330,14 @@ export function TowerModal({ st, act, onClose, onGear }: { st: GS; act: Act; onC
             <div className="twGear">
               <button type="button" className="btn sm" onClick={() => onGear('arts')}><Icon name="bolt" size={15} /> Thần Thông</button>
               <div className="twLives" aria-label={`Còn ${t.lives} lượt thua`}>{Array.from({ length: TD.TOWER.lives }, (_, i) => <i key={i} className={i < t.lives ? 'on' : ''} />)}</div>
-              <button type="button" className="btn sm" onClick={() => onGear('pen')}><Icon name="paw" size={15} /> Linh Thú</button>
+              <button type="button" className="btn sm" disabled={alone || !st.beasts.length} onClick={() => { setFace('ready'); setPicking(true); }}><Icon name="paw" size={15} /> Chọn thú</button>
             </div>
             {face === 'result'
               ? <button type="button" className="btn big" onClick={() => setFace('ready')}>{!can ? 'Hết lượt hôm nay' : fought?.res.outcome === 'win' ? `Lên tầng ${floor}` : 'Chuẩn bị đánh lại'}</button>
               : <button type="button" className="btn big" disabled={!can} onClick={() => void fight()}>{can ? `Khiêu chiến tầng ${floor}` : 'Mai leo tiếp'}</button>}
           </footer>
         )}
+        </>)}
       </div>
     </div>
   );

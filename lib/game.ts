@@ -1891,7 +1891,7 @@ export function petOff(st: GameState): Res {
 // ---------- Hôm Nay (lib/today.ts): Tháp Thử Luyện, Kỳ Ngộ with a choice, the stance for Phó Bản and the weekly goal. All of them wait for the server.
 function ensureToday(st: GameState) {
   const day = D.dayKey(st.clock), w = W.weekIndex(st.clock);
-  if (!st.tower || st.tower.day !== day) st.tower = TD.towerOn(st.tower, day, levelOf(st.player));
+  st.tower = TD.towerOn(st.tower, day, levelOf(st.player));   // the same object when nothing changes
   st.fates = TD.fatesOn(st.fates, day, st.seed);   // returns the same object when the day has had its share
   if (!st.weekGoal || st.weekGoal.w !== w) st.weekGoal = TD.weekOn(st.weekGoal, w);
 }
@@ -1904,6 +1904,19 @@ export function markDay(st: GameState) {
 const grantGoods = (st: GameState, goods: { key: string; qty: number }[], out: string[]) => {
   for (const x of goods) { const info = stackInfo(x.key); if (info && giveStack(st, x.key, x.qty)) out.push(`+${x.qty} ${info.name}`); }
 };
+/** The Linh Thú that go up the tower: the ones picked (those still in the pen), the free places filled with the strongest. */
+export function towerParty(st: Pick<GameState, 'beasts' | 'tower'>): Beast[] {
+  const picked = (st.tower?.team || []).map((id) => st.beasts.find((b) => b.id === id)).filter((b): b is Beast => !!b).slice(0, B.maxParty);
+  const rest = st.beasts.filter((b) => !picked.includes(b)).sort((a, b) => b.power - a.power);
+  return [...picked, ...rest].slice(0, B.maxParty);
+}
+/** Pick the tower's Linh Thú (at most Party size; an empty list goes back to the strongest). */
+export function setTowerTeam(st: GameState, ids: unknown): Res {
+  if (!Array.isArray(ids) || ids.length > B.maxParty || new Set(ids).size !== ids.length || ids.some((id) => !st.beasts.some((b) => b.id === id))) return fail('E_BAD_REQUEST');
+  const t = TD.towerOn(st.tower, D.dayKey(st.clock), levelOf(st.player)), { team: _old, ...rest } = t;
+  st.tower = ids.length ? { ...rest, team: ids as number[] } : rest;
+  return ok('');
+}
 /** One try at the next floor. The fight is on a die of its own (the journey's streams are not touched) and costs nothing but a life when it is lost. */
 export function towerFight(st: GameState): Res {
   ensureToday(st);
@@ -1915,7 +1928,7 @@ export function towerFight(st: GameState): Res {
   t.tries++;
   const arena = { streams: newStreams(O.hash32(`tower|${worldSeed()}|${st.seed}|${day}|${floor}|${t.tries}`)), player: { ...st.player, hp: S.maxHp }, eq: st.eq, arts: st.arts } as unknown as GameState;
   const alone = rule.id === 'solo';
-  const r = fightCore(arena, S, { name: foe.name, stats: foe.stats, el: foe.el, level: foe.level }, alone ? [] : bestParty(st), 1, null, alone || rule.id === 'noheal' ? null : petGuard(st), rule);
+  const r = fightCore(arena, S, { name: foe.name, stats: foe.stats, el: foe.el, level: foe.level }, alone ? [] : towerParty(st), 1, null, alone || rule.id === 'noheal' ? null : petGuard(st), rule);
   const got: string[] = [];
   if (r.outcome === 'win') {
     t.best = floor; t.climbed++;

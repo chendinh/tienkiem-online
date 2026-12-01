@@ -50,6 +50,24 @@
   .twAlly small { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-3); }
   .twAlly.none { align-content: center; justify-items: center; min-height: 90px; padding: 6px 2px; border-style: dashed; color: var(--text-3); cursor: pointer; }
 
+  .twSwap { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 38px; border: 1px dashed var(--line-gold); border-radius: var(--r-md); background: none; color: var(--gold-200); font: 600 var(--fs-xs) var(--font-text); cursor: pointer; }
+  /* picking the team: it takes the window's place; the window scrolls, the two buttons stay at the bottom */
+  .towerWin > .twPick { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--sp-3); }
+  .twPick header { display: grid; gap: 2px; padding-right: 44px; }
+  .twPick header > b { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--gold-200); }
+  .twPick header small { color: var(--text-3); font-size: var(--fs-xs); }
+  .twPick header span { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-3); }
+  .twPickList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-content: start; }
+  .twPickList p { grid-column: 1 / -1; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
+  .twPickList .twAlly { position: relative; }
+  .twPickList .twAlly.on { border-color: var(--gold-300); box-shadow: inset 0 0 0 2px var(--gold-300); }
+  .twPickList em { position: absolute; left: 4px; top: 4px; font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: var(--r-pill); }
+  .twPickList em.good { background: var(--jade-300); color: #05241b; }
+  .twPickList em.bad { background: var(--cinnabar-500); color: #fff; }
+  .twPickList i { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold-300); color: #2b1c05; }
+  .twPick .twFoot { display: flex; justify-content: space-between; align-items: center; }
+  .twPick .twFoot .btn.hot { flex: 1; max-width: 220px; }
+
   .twPrize { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-xs); }
   .twPrize small { color: var(--text-3); }
   .twPrize span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.3); }

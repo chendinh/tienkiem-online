@@ -21,13 +21,15 @@ test('tower: the foes and the rule are fixed by floor and day, never by the play
 });
 test('tower: a win climbs and pays once; a loss costs a life; the journey streams are not touched', () => {
   const st = strong(fresh()), streams = JSON.stringify(st.streams), hp = st.player.hp, stones = st.stones;
-  const start = 17 - TD.TOWER.skipUnder, r = G.towerFight(st);
+  const start = TD.towerStart(17), r = G.towerFight(st);
   assert.ok(r.ok); assert.equal((r.data as any).outcome, 'win');
   assert.equal(st.tower!.best, start + 1);   // a Lv17 starts near its own strength
-  assert.equal(TD.towerOn(undefined, '2026-12-07', 1).best, 0); assert.equal(st.tower!.lives, TD.TOWER.lives); assert.ok(st.stones > stones);
+  assert.equal(TD.towerOn(undefined, '2026-12-07', 1).best, 0);
+  assert.equal(TD.towerOn({ best: 28, day: '2026-12-07', lives: 1, climbed: 4, tries: 9 }, '2026-12-07', 28).best, TD.towerStart(28));   // the old curve starts again at the new start
+  assert.equal(TD.towerOn({ best: 50, day: '2026-12-07', lives: 1, climbed: 4, tries: 9, v: 2 }, '2026-12-07', 28).best, 50); assert.equal(st.tower!.lives, TD.TOWER.lives); assert.ok(st.stones > stones);
   assert.equal(JSON.stringify(st.streams), streams); assert.equal(st.player.hp, hp);
   assert.ok((r.data as any).log.length > 2);
-  const weak = fresh(); weak.tower = { best: 90, day: '2026-12-07', lives: 3, climbed: 0, tries: 0 };
+  const weak = fresh(); weak.tower = { best: 90, day: '2026-12-07', lives: 3, climbed: 0, tries: 0, v: 2 };
   for (let i = 0; i < TD.TOWER.lives; i++) assert.ok(G.towerFight(weak).ok);
   assert.equal(weak.tower!.best, 90); assert.equal(weak.tower!.lives, 0);
   assert.equal(G.towerFight(weak).code, 'E_TOWER_LIVES');
@@ -36,8 +38,33 @@ test('tower: a win climbs and pays once; a loss costs a life; the journey stream
 });
 test('tower: no more than TOWER.perDay floors in a day', () => {
   const st = strong(fresh());
-  st.tower = { best: 0, day: '2026-12-07', lives: 3, climbed: TD.TOWER.perDay, tries: 0 };
+  st.tower = { best: 60, day: '2026-12-07', lives: 3, climbed: TD.TOWER.perDay, tries: 0, v: 2 };
   assert.equal(G.towerFight(st).code, 'E_TOWER_DAY');
+});
+test('tower: the Linh Thú that go up can be picked, and the journey party is not touched', () => {
+  const st = strong(fresh(31)), zone = C.ZONES[0];
+  for (let i = 0; i < 6; i++) st.beasts.push(G.genBeast(st, zone, null, 5));
+  const byPower = st.beasts.slice().sort((a, b) => b.power - a.power), weak = byPower[5];
+  assert.deepEqual(G.towerParty(st).map((b) => b.id), byPower.slice(0, 3).map((b) => b.id));
+  assert.ok(G.setTowerTeam(st, [weak.id]).ok);
+  assert.deepEqual(G.towerParty(st).map((b) => b.id), [weak.id, byPower[0].id, byPower[1].id]);   // free places go to the strongest
+  assert.deepEqual(G.bestParty(st).map((b) => b.id), byPower.slice(0, 3).map((b) => b.id));
+  for (const bad of [[999999], [weak.id, weak.id], byPower.slice(0, 4).map((b) => b.id), 'x']) assert.equal(G.setTowerTeam(st, bad).ok, false);
+  st.clock += 86400000; G.settle(st, 1);
+  assert.deepEqual(st.tower!.team, [weak.id]);   // kept from day to day
+  st.beasts = st.beasts.filter((b) => b.id !== weak.id);
+  assert.equal(G.towerParty(st).length, 3);
+  assert.ok(G.setTowerTeam(st, []).ok); assert.equal(st.tower!.team, undefined);
+});
+test('tower: a floor of one’s own strength is a fight of several rounds, and the foe grows without cliffs', () => {
+  for (let f = 2; f <= 80; f++) {
+    const a = TD.towerFoe(f - 1), b = TD.towerFoe(f);
+    assert.ok(b.level >= a.level && b.level - a.level <= 1, `level at ${f}`);
+  }
+  const st = strong(fresh(33)); st.tower = { best: 29, day: '2026-12-07', lives: 3, climbed: 0, tries: 0, v: 2 };
+  const log = (G.towerFight(st).data as any).log as string[];
+  const rounds = Math.max(...log.filter((l) => l[0] === '~').map((l) => JSON.parse(l.slice(1)).r || 0));
+  assert.ok(rounds >= 3, String(rounds));
 });
 test('fates: a few a day, they wait, at most FATE_MAX, and one does not come back at once', () => {
   let s = TD.fatesOn(undefined, '2026-12-07', 1);

@@ -42,6 +42,7 @@ export const PURE_INTENTS: Record<string, PureHandler> = {
   loadout: (st, b) => G.setLoadout(st, b.cls, b.names),
   method: (st, b) => G.setMethod(st, b.name),
   showcase: (st, b) => G.setShowcase(st, b && b.kind, b && b.id),
+  towerTeam: (st, b) => G.setTowerTeam(st, b && b.ids),
   petOn: (st, b) => (b && int(b.id) ? G.petOn(st, b.id) : bad()),   // Linh Sủng: which one follows (lib/pets.ts)
   petOff: (st) => G.petOff(st),
   petMet: (st, b) => (b && int(b.id) ? G.petMet(st, b.id) : bad()),

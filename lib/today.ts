@@ -13,12 +13,17 @@ export const TOWER = {
   floors: 100,
   lives: 3,        // losses allowed in a day (a win costs nothing)
   perDay: 10,      // floors that can be cleared in a day
-  skipUnder: 6,    // the first visit starts at floor (Level - this) + 1
-  levelFloors: 2,  // floors per Level of the foe
-  growth: 0.012,   // extra strength per floor on top of the Level
-  boss: 1.3,       // every 10th floor
+  levelFloors: 3,  // floors per Level of the foe (the foe grows a third of a Level each floor, so the floors around a character's own strength are close fights)
+  growth: 0.006,   // extra strength per floor on top of the Level
+  // one foe stands against the cultivator and up to three Linh Thú: it is built to last and to hurt (maxHp, maxSpirit, atk, def, spd)
+  mult: [6, 2, 1.8, 1, 1],
+  boss: 1.2,       // every 10th floor
+  startUnder: 12,  // everyone stands at least on floor (2 x Level - this): a few comfortable floors, then the close ones
 };
-export interface TowerState { best: number; day: string; lives: number; climbed: number; tries: number }
+// v: which curve `best` was climbed on (the floors changed meaning with 2). team: the Linh Thú picked for the tower (missing: the strongest three).
+export interface TowerState { best: number; day: string; lives: number; climbed: number; tries: number; v?: number; team?: number[] }
+export const TOWER_V = 2;
+export const towerStart = (level: number) => Math.max(0, Math.min(TOWER.floors - 1, 2 * level - TOWER.startUnder));
 export type RuleId = 'ban' | 'rush' | 'solo' | 'beast' | 'noheal' | 'rage' | 'armor';
 export interface TowerRule { id: RuleId; name: string; text: string; el?: string; rounds?: number }
 export function ruleOfDay(day: string): TowerRule {
@@ -36,10 +41,12 @@ export interface TowerFoe { floor: number; sp: string; name: string; level: numb
 /** The foe of a floor: the same for everyone, every day. It never follows the player's strength. */
 export function towerFoe(floor: number): TowerFoe {
   const sp = C.SPECIES[hash32(`tower|foe|${floor}`) % C.SPECIES.length];
-  const level = Math.min(B.playableLevelCap, 1 + Math.floor((floor - 1) / TOWER.levelFloors));
+  const exact = Math.min(B.playableLevelCap, 1 + (floor - 1) / TOWER.levelFloors), level = Math.floor(exact), part = exact - level;
   const boss = floor % 10 === 0;
-  const mult = (1 + B.monsterLevelGrowth * level) * (1 + TOWER.growth * floor) * (boss ? TOWER.boss : 1);
-  const stats = [0, 1, 2, 3, 4].map((i) => Math.max(1, Math.round(baseStat(level, i) * mult * (sp.f[i] ?? 1))));
+  const mult = (1 + B.monsterLevelGrowth * exact) * (1 + TOWER.growth * floor) * (boss ? TOWER.boss : 1);
+  // between two Levels the numbers are blended, so there is no cliff from one floor to the next
+  const base = (i: number) => baseStat(level, i) + (part ? (baseStat(Math.min(B.playableLevelCap, level + 1), i) - baseStat(level, i)) * part : 0);
+  const stats = [0, 1, 2, 3, 4].map((i) => Math.max(1, Math.round(base(i) * mult * TOWER.mult[i] * (sp.f[i] ?? 1))));
   const second = C.EO[hash32(`tower|el|${floor}`) % C.EO.length];
   const el = boss && !sp.el.includes(second) ? [...sp.el, second] : [...sp.el];
   return { floor, sp: sp.id, name: boss ? `Trấn Tháp ${sp.name}` : sp.name, level, el, stats, boss };
@@ -51,11 +58,14 @@ export function towerReward(floor: number): TowerReward {
   if (floor % 5 === 0) goods.push({ key: 'shop:taming1', qty: 2 }, { key: 'shop:hp1', qty: 3 });
   return { stones: 30 + 15 * floor, goods, ...(floor % 10 === 0 ? { item: 3 } : {}) };
 }
-/** The state as it stands on `day` (lives and the day's count come back). */
-/** `level`: a character that meets the tower for the first time starts a few floors under its own strength, not at the bottom (those floors pay nothing). */
+/** The state as it stands on `day` (lives and the day's count come back). A character is never left under towerStart(level); a state from the old
+ *  curve starts there again. */
 export function towerOn(t: TowerState | undefined, day: string, level = 1): TowerState {
-  if (!t) return { best: Math.max(0, level - TOWER.skipUnder), day, lives: TOWER.lives, climbed: 0, tries: 0 };
-  return t.day === day ? t : { ...t, day, lives: TOWER.lives, climbed: 0, tries: 0 };
+  const start = towerStart(level);
+  if (!t) return { best: start, day, lives: TOWER.lives, climbed: 0, tries: 0, v: TOWER_V };
+  const best = t.v === TOWER_V ? Math.max(t.best, start) : start;
+  if (t.day === day) return t.v === TOWER_V && best === t.best ? t : { ...t, best, v: TOWER_V };
+  return { ...t, best, v: TOWER_V, day, lives: TOWER.lives, climbed: 0, tries: 0 };
 }
 export const towerOpen = (t: TowerState) => t.lives > 0 && t.climbed < TOWER.perDay && t.best < TOWER.floors;
 
