@@ -920,7 +920,8 @@ export function playerSkills(st: Pick<GameState, 'eq' | 'arts'>): string[] {
 // The arena of a fight: one of the two of the zone, picked from the tick so the server and the browser agree without storing anything.
 export const arenaFor = (zoneId: string, tick: number): C.Arena | null => { const l = C.ARENAS.filter((a) => a.zone === zoneId); return l.length ? l[Math.floor(hash01(`arena|${zoneId}|${tick}`) * l.length)] : null; };
 // `pet`: the Linh Sủng that follows, in a journey fight only: after every round that leaves both standing it heals its master (Hộ Chủ). No random draw.
-function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null, pet: { n: string; pct: number } | null = null, rule: TD.TowerRule | null = null) {
+function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null, pet: PetInFight | null = null, rule: TD.TowerRule | null = null) {
+  let blockLeft = !!pet?.block;   // Huyền Quy: one whole blow taken for its master, once a fight
   const g = st.streams, p = st.player, log: string[] = [];
   const am = (el?: string) => C.arenaMult(arena, el);
   // a rule of Tháp Thử Luyện (lib/today.ts); without one every factor is 1
@@ -1001,7 +1002,12 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
         } else {
           const guard = live(you.side.fx.guard, r), dd = S.def * (1 - (live(you.side.fx.defDown, r)?.amt || 0));
           const em = def.el ? elemMult(def.el, p.linh) : B.neutralMult, fw = am(def.el || m.el[0]), h = hit(atk, dd, def.coef * off * B.foeCoefScale, em * fw, 5 + (def.crit || 0), 150, def.hits || 1, def.pierce || 0);
-          const dmg = Math.max(B.minDamage, Math.round(h.d * reduce * (1 - (guard ? guard.amt : 0))));
+          if (blockLeft) {
+            blockLeft = false;
+            push(rec({ r, w: 'q', n: pet!.n, k: pet!.skill || PB.GUARD, d: 0, c: 0, x: 1, s: 0, f: 'block', a: 0, ts: 'p', h: Math.max(0, p.hp), hm: S.maxHp }));
+            continue;
+          }
+          const dmg = Math.max(B.minDamage, Math.round(h.d * reduce * (1 - (guard ? guard.amt : 0)) * (1 - (pet?.cut || 0) / 100)));
           p.hp -= dmg;
           push(rec({ r, w: 'm', n: m.name, k: def.name, e: def.el || m.el[0], to: 'Ngươi', d: dmg, c: h.c ? 1 : 0, x: +em.toFixed(2), ...(fw !== 1 ? { am: fw } : {}), s: 0, u: def.hits && def.hits > 1 ? def.hits : undefined, h: Math.max(0, p.hp), hm: S.maxHp }));
         }
@@ -1781,7 +1787,7 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
   const seen: PB.PetSeen | undefined = p ? { sp: p.sp, st: PB.stageOf(p.lv) } : undefined;
   if (p && seen) {
     const s = PB.PSP(p.sp), { luc, man } = PB.petStats(p);
-    if (hash01(`${st.seed}|petskill|${st.kills}`) * 100 < man) {
+    if (s.kind !== 'shield' && hash01(`${st.seed}|petskill|${st.kills}`) * 100 < man) {   // Huyền Quy acts in the fight itself
       let n = 0;
       if (s.kind === 'heal') {
         const max = pstats(st).maxHp;
@@ -1815,9 +1821,18 @@ function petAfterWin(st: GameState, rep: Report | undefined, chips: string[], st
   return seen;
 }
 // What the Linh Sủng that follows brings into a journey fight (Hộ Chủ): its name and the share of Sinh Lực it heals after each round.
-function petGuard(st: GameState): { n: string; pct: number } | null {
+// Huyền Quy (kind shield) adds its defence: cut = Linh Lực % less damage on every hit, block = whether it takes one whole blow in this fight (Linh Mẫn %).
+interface PetInFight { n: string; pct: number; cut?: number; block?: boolean; skill?: string }
+function petGuard(st: GameState): PetInFight | null {
   const p = PB.following(st.pets);
-  return p ? { n: PB.PSP(p.sp).name, pct: PB.guardPct(p.lv) } : null;
+  if (!p) return null;
+  const s = PB.PSP(p.sp), g: PetInFight = { n: s.name, pct: PB.guardPct(p.lv) };
+  if (s.kind === 'shield') {
+    const { luc, man } = PB.petStats(p);
+    g.cut = luc; g.skill = s.skill;
+    g.block = hash01(`${st.seed}|petblock|${st.tick}|${st.kills}|${st.feed[0]?.id ?? 0}`) * 100 < man;   // not from the journey's streams
+  }
+  return g;
 }
 // The Linh Sủng that follows, for a fight row that was not won (it was there, its skill did not act).
 function petSeen(st: GameState): PB.PetSeen | undefined {
@@ -1828,7 +1843,10 @@ function petSeen(st: GameState): PB.PetSeen | undefined {
 const petRoll = (st: GameState, sp: string, egg: number) => PB.rollBase(sp, hash01(`${st.seed}|petroll|${egg}|luc`), hash01(`${st.seed}|petroll|${egg}|man`));
 // A save from before the rolls (2026-11-29): each Linh Sủng it holds gets its own, once.
 export function rollOldPets(st: GameState) {
-  for (const p of st.pets?.list || []) if (p.luc === undefined || p.man === undefined) Object.assign(p, petRoll(st, p.sp, p.id));
+  for (const p of st.pets?.list || []) {
+    const s = PB.PSP(p.sp), out = (v: number | undefined, r: [number, number, number]) => v === undefined || v < r[0] || v > r[1];
+    if (out(p.luc, s.luc) || out(p.man, s.man)) Object.assign(p, petRoll(st, p.sp, p.id));   // never rolled, or rolled for an older range (Huyền Quy, 2026-12-02)
+  }
 }
 // Only the first egg of the list is in the nest. When it opens, the next one (a save from before the one-egg rule may hold a few) goes in and starts its time.
 function hatchEggs(st: GameState, rep?: Report) {

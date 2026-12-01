@@ -71,11 +71,11 @@ function why(a: Act): { cls: string; text: string; tip: string }[] {
 // A support skill (heal, guard, buff, weakening, stun) or a lost turn, instead of a hit: what the log line says and the short label on the right.
 export const FX_LABEL: Record<string, (a: number) => string> = {
   heal: (a) => `+${num(a)} sinh lực`, guard: (a) => `Hộ thể −${a}%`, atkUp: (a) => `Công +${a}%`, critUp: (a) => `Bạo kích +${a}%`,
-  atkDown: (a) => `Địch yếu −${a}%`, defDown: (a) => `Phá giáp −${a}%`, stun: (a) => `Choáng ${a} lượt`, skip: () => 'Mất lượt',
+  atkDown: (a) => `Địch yếu −${a}%`, defDown: (a) => `Phá giáp −${a}%`, stun: (a) => `Choáng ${a} lượt`, skip: () => 'Mất lượt', block: () => 'Đỡ trọn',
 };
 const FX_TIP: Record<string, string> = {
   heal: 'Hồi sinh lực cho bản thân.', guard: 'Giảm sát thương nhận vào trong vài hiệp.', atkUp: 'Tăng công kích trong vài hiệp.', critUp: 'Tăng tỉ lệ bạo kích trong vài hiệp.',
-  atkDown: 'Làm địch đánh yếu đi trong vài hiệp.', defDown: 'Làm giáp của địch mỏng đi trong vài hiệp.', stun: 'Địch bị choáng, mất lượt đánh.', skip: 'Bị choáng nên mất lượt này.',
+  atkDown: 'Làm địch đánh yếu đi trong vài hiệp.', defDown: 'Làm giáp của địch mỏng đi trong vài hiệp.', stun: 'Địch bị choáng, mất lượt đánh.', skip: 'Bị choáng nên mất lượt này.', block: 'Linh Sủng đỡ trọn chiêu này cho ngươi.',
 };
 const ROLE = { p: 'Ngươi', b: 'Linh Thú', m: 'Đối thủ', q: 'Linh Sủng', u: '' } as const;
 
@@ -109,7 +109,7 @@ export function BattleLog({ log, foe }: { log: string[]; foe?: string }) {
         const a = l.a, head = a.r !== round; round = a.r;
         const tags = why(a), me = a.w === 'p', foeSide = a.w === 'm', pet = a.w === 'q';
         const target = a.to || (foeSide || pet ? 'Ngươi' : a.w === 'u' ? '' : foeName || 'đối thủ');
-        const tip = pet ? 'Linh Sủng hồi sinh lực cho ngươi sau mỗi hiệp.' : a.f ? FX_TIP[a.f] : undefined;
+        const tip = pet ? (a.f === 'block' ? FX_TIP.block : 'Linh Sủng hồi sinh lực cho ngươi sau mỗi hiệp.') : a.f ? FX_TIP[a.f] : undefined;
         return (
           <div key={i}>
             {head && <div className="bround"><span>Hiệp {ROMAN[a.r] || a.r}</span></div>}

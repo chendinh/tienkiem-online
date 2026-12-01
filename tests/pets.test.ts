@@ -79,6 +79,7 @@ test('pets: each skill acts after won fights, about as often as its Linh Mẫn s
     if (sp.kind === 'stones') assert.ok((rep.stonesBy.pet || 0) > 0, 'Chiêu Tài shows in the Linh Thạch report');
     assert.ok(wins.length > 50, `enough fights to judge (${wins.length})`);
     const rate = acted.length / wins.length, man = PB.petStats(st.pets!.list[0]).man / 100;
+    if (sp.kind === 'shield') continue;   // acts in the fight, not after it (its own test)
     if (sp.kind === 'heal') { assert.ok(acted.length > 0 && rate <= man + 0.1, `${sp.id}: acted ${rate.toFixed(2)}`); continue; }   // it heals only when the master is hurt
     assert.ok(Math.abs(rate - man) < 0.15, `${sp.id}: acted ${rate.toFixed(2)}, Linh Mẫn ${man}`);
   }
@@ -238,4 +239,20 @@ test('pets: a save without Linh Sủng plays exactly as before', () => {
   G.settle(a, 2000); G.settle(b, 2000);
   assert.equal(a.pets, undefined);
   assert.deepEqual(G.pstats(a), G.pstats(b));
+});
+
+test('pets: Huyền Quy takes one whole blow in about Linh Mẫn % of fights, never twice, and never acts after a win', () => {
+  const st = fresh(12);
+  st.starter = { done: ['tame'] }; Object.assign(st.set, { autoFight: true, autoBreak: true }); st.inv.trib = 10;
+  st.pets!.eggs = [];
+  st.pets!.list.push({ id: 901, sp: 'quy', lv: 1, xp: 0, luc: 4, man: 14 }); st.pets!.on = 901;
+  const seen = new Map<number, { log: string[]; pet?: G.FeedEntry['pet'] }>();   // older rows lose their log: copy it while it is there
+  for (let i = 0; i < 150; i++) { G.settle(st, 20); for (const f of st.feed) if (f.kind === 'monster' && f.log?.length && !seen.has(f.id)) seen.set(f.id, { log: [...f.log], pet: f.pet && { ...f.pet } }); }
+  const fights = [...seen.values()];
+  const blocks = fights.map((f) => f.log!.filter((l) => l.startsWith('~') && /"w":"q"/.test(l) && /"f":"block"/.test(l)).length);
+  assert.ok(blocks.every((n) => n <= 1), 'once a fight');
+  const rate = blocks.filter((n) => n === 1).length / fights.length, man = PB.petStats(st.pets!.list.find((p) => p.id === 901)!).man / 100;
+  assert.ok(fights.length > 50 && Math.abs(rate - man) < 0.08, `rate ${rate} vs ${man}`);
+  assert.ok(fights.every((f) => !f.pet?.k), 'no after-win skill');
+  assert.match(PB.skillText({ id: 1, sp: 'quy', lv: 1, xp: 0, luc: 4, man: 14 }), /giảm 4% sát thương.*14% cơ hội đỡ trọn/);
 });

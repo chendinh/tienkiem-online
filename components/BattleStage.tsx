@@ -125,7 +125,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     };
 
     // The Linh Sủng's turn, after the verdict: it rises and glows, a ripple of its colour spreads, and what it gave floats up.
-    const PET_WORD: Record<PB.PetSkill, string> = { heal: 'Sinh Lực', cult: 'Tu Vi', stones: 'Linh Thạch', herb: 'Linh Thảo' };
+    const PET_WORD: Record<PB.PetSkill, string> = { heal: 'Sinh Lực', cult: 'Tu Vi', stones: 'Linh Thạch', herb: 'Linh Thảo', shield: '' };
     const playPet = () => {
       const pe = petRef.current, layer = layerRef.current;
       if (dead || !petAct || !pe || !layer) return;

@@ -24,7 +24,7 @@ export interface Egg { id: number; hatch: number }   // hatch: the tick it opens
 export interface HatchLog { at: number; sp: string; into?: string; better?: string }
 export interface PetBox { list: Pet[]; on: number | null; eggs: Egg[]; news?: number[]; log?: HatchLog[] }   // log: the last eggs that opened, newest first   // news: new ones whose hatching the player has not watched yet (components/Pets.tsx PetHatch)
 
-export type PetSkill = 'heal' | 'cult' | 'stones' | 'herb';
+export type PetSkill = 'heal' | 'cult' | 'stones' | 'herb' | 'shield';   // shield: acts IN the fight (Huyền Quy), not after it
 // What a fight row records of the Linh Sủng that followed: which one, its form, and, when its skill acted after the win, what it did (n: Sinh Lực, Tu Vi or Linh Thạch).
 // The battle replay (components/BattleStage.tsx) shows it beside the hero and plays the skill at the end.
 export interface PetSeen { sp: string; st: number; k?: PetSkill; n?: number }
@@ -53,14 +53,14 @@ export const PET_SPECIES: PetSpecies[] = [
     enter: 'một làn hương sen thoang thoảng', how: 'scent',
     lore: 'Cá chép vượt Long Môn mang theo phúc khí của sông nước. Kim Lý nằm trong tâm ai, tài lộc tự tìm đến người ấy.',
     en: 'the Golden Dragon Carp that is turning into a dragon at the Dragon Gate: a koi body with gold and vermilion scales, long curling dragon whiskers, small branching golden antlers, very long fins and tail flowing like silk ribbons, a glowing pearl floating before it, leaping above stylised ancient Chinese ink waves' },
-  // 2026-11-30. Tiên Hạc: Linh Thảo is worth 1 Linh Thạch, so a day of it stays near what Kim Lý brings. Huyền Quy: the same healing as Ngọc Thố on average, in rare big doses
+  // 2026-11-30. Tiên Hạc: Linh Thảo is worth 1 Linh Thạch, so a day of it stays near what Kim Lý brings. Huyền Quy (2026-12-02): defence, not healing: Linh Lực % less damage taken, and Linh Mẫn % chance a fight to take one whole blow of the foe for its master, once
   { id: 'hac', name: 'Tiên Hạc', skill: 'Hái Thảo', kind: 'herb', luc: [1, 2, 0.05], man: [8, 14, 0.2], hue: '#ffb0a0',
     enter: 'một đạo ráng hồng ấm áp', how: 'light',
     lore: 'Hạc tiên ngậm cỏ linh bay về từ đảo Bồng Lai. Nó quen đường đến những nơi linh thảo mọc, thỉnh thoảng lại mang về cho chủ một nhành.',
     en: 'an immortal red-crowned crane of Penglai, a mythical spirit bird: pure white feathers, a glowing cinnabar crown, very long elegant black and white tail plumes flowing like ribbons, golden cloud-scroll markings on its wings, holding a glowing jade-green spirit herb in its beak, wings spread above stylised clouds' },
-  { id: 'quy', name: 'Huyền Quy', skill: 'Dưỡng Nguyên', kind: 'heal', luc: [10, 16, 0.5], man: [7, 13, 0.2], hue: '#8fe08a',
+  { id: 'quy', name: 'Huyền Quy', skill: 'Huyền Giáp', kind: 'shield', luc: [3, 5, 0.1], man: [10, 18, 0.3], hue: '#8fe08a',
     enter: 'một hơi nước trầm tĩnh như từ đáy hồ sâu', how: 'qi',
-    lore: 'Rùa huyền sống ngàn năm, thở chậm hơn núi mọc. Hiếm khi nó cựa mình, nhưng mỗi lần là một ngụm nguyên khí đủ liền cả vết thương sâu.',
+    lore: 'Rùa huyền sống ngàn năm, thở chậm hơn núi mọc. Mai nó khắc chòm sao và quẻ cổ; nằm trong tâm ai, đòn đánh vào người ấy như rơi trên đá núi, có khi trượt hẳn đi.',
     en: 'the Black Tortoise spirit, an ancient mythical beast: a single tortoise with a dark jade shell carved with golden constellation and trigram-like patterns, a small dragon-like head with long white whisker brows, a long flowing tail of pale green spirit mist, walking on stylised ancient water waves, no snake' },
 ];
 export const PET = {
@@ -129,6 +129,7 @@ export const guardText = (lv: number) => `Mỗi hiệp trong trận, hồi ${Str
 export const skillText = (p: Pet): string => { const { luc, man } = petStats(p); return skillLine(p.sp, luc, man); };
 export function skillLine(sp: string, luc: number, man: number): string {
   const s = PSP(sp);
+  if (s.kind === 'shield') return `Trong trận, giảm ${luc}% sát thương chủ nhận vào; ${man}% cơ hội đỡ trọn một chiêu của địch (mỗi trận một lần).`;
   const what = s.kind === 'heal' ? `hồi ${luc}% Sinh Lực cho chủ` : s.kind === 'herb' ? `hái thêm ${luc} Linh Thảo` : s.kind === 'cult' ? `ngộ thêm ${luc}% Tu Vi của trận` : `nhặt thêm ${luc}% Linh Thạch của trận`;
   return `Sau mỗi trận thắng, ${man}% cơ hội ${what}.`;
 }
