@@ -834,7 +834,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       )}
       {p.prologueSeen && !replay && <StarterBar st={st} onBook={() => setBook(true)} />}
       {/* Hôm Nay: shown once the first jobs of Nhập Môn are behind (or something is already waiting), so a brand new player is not handed everything at once */}
-      {p.prologueSeen && !replay && (!st.starter || st.starter.done.includes('tame') || L >= 3 || !!st.tames?.length) && <TodayStrip st={st} onOpen={(w) => { if (w === 'tames') { cue.open(); setTaming(true); } else openWin(w); }} />}
+      {p.prologueSeen && !replay && (!st.starter || st.starter.done.includes('tame') || L >= 3 || !!st.tames?.length) && <TodayStrip st={st} jobs={jobs} onOpen={(w) => { if (w === 'tames') { cue.open(); setTaming(true); } else openWin(w); }} />}
       <div className="mobView"><Seg<'journey' | 'hero'> label="Màn hình" value={view} onChange={setView} options={[{ v: 'journey' as const, label: <><Icon name="wind" size={15} /><span>Hành trình</span></>, title: 'Các lần gặp gỡ và trận đánh' }, { v: 'hero' as const, label: <><Icon name="lotus" size={15} /><span>Nhân vật</span></>, title: 'Chỉ số, đột phá, khu vực' }]} /></div>
       <main className={`main ${sideOpen ? 'sideOpen' : ''}`} data-view={view}>
         <section className="panel heroPanel">

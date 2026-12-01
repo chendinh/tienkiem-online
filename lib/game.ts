@@ -1892,7 +1892,7 @@ export function petOff(st: GameState): Res {
 function ensureToday(st: GameState) {
   const day = D.dayKey(st.clock), w = W.weekIndex(st.clock);
   if (!st.tower || st.tower.day !== day) st.tower = TD.towerOn(st.tower, day, levelOf(st.player));
-  if (!st.fates || st.fates.day !== day) st.fates = TD.fatesOn(st.fates, day, st.seed);
+  st.fates = TD.fatesOn(st.fates, day, st.seed);   // returns the same object when the day has had its share
   if (!st.weekGoal || st.weekGoal.w !== w) st.weekGoal = TD.weekOn(st.weekGoal, w);
 }
 /** The player did something today: the day counts towards the week's goal. */

@@ -2,6 +2,7 @@
 // Tháp Thử Luyện (fixed foes, a rule of the day), Kỳ Ngộ with a choice, the omen of the Dị Thú (which stance to take into Phó Bản) and the weekly goal.
 // Pure: tables and numbers only, shared by the engine, the server and the browser. No stateful random numbers; the engine does the rolling.
 import * as C from './content';
+import { MORE_FATES } from './fates';
 import { BALANCE as B, baseStat } from './balance';
 
 const hash32 = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16; return h >>> 0; };
@@ -59,7 +60,7 @@ export function towerOn(t: TowerState | undefined, day: string, level = 1): Towe
 export const towerOpen = (t: TowerState) => t.lives > 0 && t.climbed < TOWER.perDay && t.best < TOWER.floors;
 
 // ---------------------------------------------------------------- Kỳ Ngộ có lựa chọn
-export const FATE_PER_DAY = 2, FATE_MAX = 4, FATE_RECENT = 12, FATE_EL_BONUS = 0.2;
+export const FATE_PER_DAY = 5, FATE_MAX = 10, FATE_RECENT = 100 /* twenty days before one can come back */, FATE_EL_BONUS = 0.2;
 export interface Gain { stones?: number /* per Level */; cp?: number /* ticks of base cultivation */; taming?: number; tamingHigh?: number; pill?: number; pillHigh?: number; mats?: number; item?: number /* rarity */ }
 export interface Loss { hp?: number /* share of max */; stones?: number /* share of the purse */; injury?: boolean; cp?: number /* ticks */ }
 export interface Fate {
@@ -67,7 +68,8 @@ export interface Fate {
   safe: { label: string; text: string; gain: Gain };
   risk: { label: string; p: number; win: string; lose: string; gain: Gain; loss: Loss };
 }
-export const FATES: Fate[] = [
+// the first eighteen are written out here; the rest, one line each, are in lib/fates.ts
+const FIRST_FATES: Fate[] = [
   { id: 'dongphu', title: 'Động phủ phong ấn', text: 'Cửa đá khắc cấm chế đã mờ. Bên trong có bảo quang.',
     safe: { label: 'Nhặt quanh cửa', text: 'Ngươi gom ít linh thạch rơi vãi.', gain: { stones: 20 } },
     risk: { label: 'Phá cấm chế', p: 0.5, win: 'Cấm chế vỡ, bảo vật về tay.', lose: 'Cấm chế phản chấn, kinh mạch tổn thương.', gain: { item: 3 }, loss: { hp: 0.5, injury: true } } },
@@ -123,16 +125,21 @@ export const FATES: Fate[] = [
     safe: { label: 'Thả cho nó bay tiếp', text: 'Hạc nhả lại một viên đan.', gain: { pill: 2 } },
     risk: { label: 'Mở thư xem trộm', p: 0.45, win: 'Thư chỉ chỗ giấu bảo.', lose: 'Cấm chế trên thư nổ tung.', gain: { stones: 50, tamingHigh: 2 }, loss: { hp: 0.35, injury: true } } },
 ];
+export const FATES: Fate[] = [...FIRST_FATES, ...MORE_FATES];
 export const FATE = (id: string) => FATES.find((f) => f.id === id);
 export interface FateOpen { id: number; k: string }
 export interface FateDone { k: string; risk: boolean; win: boolean; got: string[] }
-export interface FateState { day: string; n: number; list: FateOpen[]; recent: string[]; done: FateDone[] }
+export interface FateState { day: string; n: number; list: FateOpen[]; recent: string[]; done: FateDone[]; got?: number /* how many arrived on `day` */ }
 export const fateOdds = (f: Fate, linh: string[]) => Math.min(0.95, f.risk.p + (f.el && linh.includes(f.el) ? FATE_EL_BONUS : 0));
-/** The state as it stands on `day`: two new ones arrive (up to FATE_MAX waiting); the same one does not come back until FATE_RECENT others have. */
+/** The state as it stands on `day`: FATE_PER_DAY new ones arrive (up to FATE_MAX waiting); the same one does not come back until FATE_RECENT others have.
+ *  A day that was handed fewer (saved when the number was 2) is topped up. */
 export function fatesOn(s: FateState | undefined, day: string, seed: string | number): FateState {
-  if (s && s.day === day) return s;
-  const out: FateState = { day, n: s?.n || 0, list: (s?.list || []).slice(), recent: (s?.recent || []).slice(), done: [] };
-  for (let i = 0; i < FATE_PER_DAY && out.list.length < FATE_MAX; i++) {
+  const same = !!s && s.day === day, had = same ? s!.got ?? 2 : 0;
+  if (same && had >= FATE_PER_DAY) return s!;
+  const out: FateState = { day, n: s?.n || 0, list: (s?.list || []).slice(), recent: (s?.recent || []).slice(), done: same ? s!.done : [], got: had };
+  for (let i = had; i < FATE_PER_DAY; i++) {
+    out.got = i + 1;
+    if (out.list.length >= FATE_MAX) continue;   // no room: that one is simply missed
     const busy = new Set([...out.recent, ...out.list.map((x) => x.k)]);
     const pool = FATES.filter((f) => !busy.has(f.id));
     const f = (pool.length ? pool : FATES)[hash32(`fate|${day}|${seed}|${i}`) % (pool.length || FATES.length)];

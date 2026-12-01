@@ -39,18 +39,48 @@ test('tower: no more than TOWER.perDay floors in a day', () => {
   st.tower = { best: 0, day: '2026-12-07', lives: 3, climbed: TD.TOWER.perDay, tries: 0 };
   assert.equal(G.towerFight(st).code, 'E_TOWER_DAY');
 });
-test('fates: two a day, they wait, at most FATE_MAX, and one does not come back at once', () => {
+test('fates: a few a day, they wait, at most FATE_MAX, and one does not come back at once', () => {
   let s = TD.fatesOn(undefined, '2026-12-07', 1);
   assert.equal(s.list.length, TD.FATE_PER_DAY);
   assert.equal(TD.fatesOn(s, '2026-12-07', 1), s);
-  s = TD.fatesOn(s, '2026-12-08', 1); assert.equal(s.list.length, 4);
-  s = TD.fatesOn(s, '2026-12-09', 1); assert.equal(s.list.length, TD.FATE_MAX);
+  for (const d of ['2026-12-08', '2026-12-09', '2026-12-10']) s = TD.fatesOn(s, d, 1);
+  assert.equal(s.list.length, TD.FATE_MAX);
   assert.equal(new Set(s.list.map((x) => x.k)).size, s.list.length);
   assert.equal(new Set(s.list.map((x) => x.id)).size, s.list.length);
 });
+test('fates: a day saved when only two arrived is topped up once, and what was answered stays', () => {
+  const old: TD.FateState = { day: '2026-12-07', n: 2, list: [{ id: 2, k: TD.FATES[0].id }], recent: [TD.FATES[0].id, TD.FATES[1].id], done: [{ k: TD.FATES[1].id, risk: false, win: true, got: [] }] };
+  const s = TD.fatesOn(old, '2026-12-07', 1);
+  assert.equal(s.list.length, 1 + TD.FATE_PER_DAY - 2);
+  assert.equal(s.done.length, 1);
+  assert.equal(TD.fatesOn(s, '2026-12-07', 1), s);
+});
+test('fates: over a hundred, no two alike, and the odds and prices stay in their bands', () => {
+  assert.ok(TD.FATES.length >= 115, String(TD.FATES.length));
+  for (const key of ['id', 'title', 'text'] as const) assert.equal(new Set(TD.FATES.map((f) => f[key])).size, TD.FATES.length, `duplicate ${key}`);
+  for (const f of TD.FATES) {
+    assert.ok(!f.el || C.EO.includes(f.el), f.id);
+    assert.ok(f.risk.p >= 0.3 && f.risk.p <= 0.65, f.id);
+    if (f.risk.gain.item !== undefined) assert.ok(f.risk.p <= 0.55 && f.risk.gain.item === 3, f.id);
+    assert.ok(Object.keys(f.safe.gain).length && Object.keys(f.risk.gain).length && Object.keys(f.risk.loss).length, f.id);
+    assert.ok(f.safe.gain.item === undefined, f.id);
+    assert.ok(f.title.length <= 30 && f.safe.label.length <= 28 && f.risk.label.length <= 28, f.id);
+  }
+});
+test('fates: no repeat within the recent window', () => {
+  let s: TD.FateState | undefined;
+  const seen: string[] = [];
+  for (let d = 0; d < TD.FATE_RECENT / TD.FATE_PER_DAY; d++) {
+    s = TD.fatesOn(s, new Date(T0 + d * 86400000).toISOString().slice(0, 10), 7);
+    seen.push(...s.list.map((x) => x.k));
+    s = { ...s, list: [] };
+  }
+  assert.equal(seen.length, TD.FATE_RECENT);
+  assert.equal(new Set(seen).size, TD.FATE_RECENT);
+});
 test('fates: every one can be answered both ways; a matching Linh Căn raises the odds', () => {
   for (const f of TD.FATES) for (const risk of [false, true]) {
-    const st = fresh(9); st.stones = 5000; st.fates = { day: '2026-12-07', n: 1, list: [{ id: 1, k: f.id }], recent: [], done: [] };
+    const st = fresh(9); st.stones = 5000; st.fates = { day: '2026-12-07', n: 1, list: [{ id: 1, k: f.id }], recent: [], done: [], got: TD.FATE_PER_DAY };
     const r = G.fateChoose(st, 1, risk);
     assert.ok(r.ok, f.id); assert.equal(st.fates!.list.length, 0); assert.ok(st.player.hp >= 1 && st.stones >= 0 && st.player.cp >= 0, f.id);
     assert.equal(G.fateChoose(st, 1, risk).ok, false);

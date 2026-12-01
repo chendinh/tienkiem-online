@@ -11,11 +11,16 @@
   .tdTile.done > svg { color: var(--jade-300); }
   .tdTile:active { transform: scale(0.97); }
   .tdDot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--cinnabar-300); }
+  .tdDot.jade { background: var(--jade-300); }
+  .tdTile.tdWide { grid-column: 1 / -1; min-height: 40px; }
+  .tdWide > svg:last-child { margin-left: auto; }
   @media (max-width: 720px) {
     .todayStrip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tdTile { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 4px; text-align: center; min-height: 62px; }
     .tdTile span { justify-items: center; width: 100%; }
     .tdTile small, .tdTile b { max-width: 100%; }
+    .tdTile.tdWide { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 40px; padding: 4px 12px; text-align: left; }
+    .tdWide span { display: flex; align-items: baseline; gap: 8px; width: auto; }
   }
 
   .tdResult { display: grid; justify-items: start; gap: 6px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--jade-300); background: rgb(20 60 48 / 0.35); }
@@ -30,6 +35,9 @@
   .fateBtns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
   .fateBtns .btn { display: grid; gap: 2px; height: auto; min-height: 56px; padding: 8px; white-space: normal; line-height: 1.3; }
   .fateBtns .btn small { font-size: var(--fs-2xs); opacity: 0.8; font-weight: 600; }
+
+  .fateNext { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 40px; border: 1px dashed var(--line-gold); border-radius: var(--r-md); background: none; color: var(--gold-200); font: 600 var(--fs-sm) var(--font-text); cursor: pointer; }
+  .fateNext small { color: var(--text-3); font-size: var(--fs-2xs); }
 
   .wkDays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: var(--sp-3); }
   .wkDays span { display: grid; justify-items: center; gap: 4px; }
