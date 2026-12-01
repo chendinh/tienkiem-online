@@ -4,7 +4,7 @@ import * as C from '@/lib/content';
 import { cutOut } from '@/lib/cutbrowser';
 
 // A picture of the interface drawn by AI on black, shown without its black. Two ways to get there, whichever the game has:
-//   1. the cut-out file `npm run thumbs` makes for a picture shipped in the build (public/art/ui/cut/{id}.png, see lib/content.ts cutArt), or
+//   1. the cut-out file `npm run thumbs` makes for a picture shipped in the build (public/art/ui/cut/{id}.webp, see lib/content.ts cutArt), or
 //   2. the drawn picture itself (/art/ui/{id}.jpg, which is also what the owner's page makes: the server keeps it in the database and sends it from the same address),
 //      cut here in the browser once (lib/cutout.ts) and kept for as long as the page is open.
 // Until one of them works `fb` is shown, and a picture that failed both ways is not asked for again.

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // The window body scrolls, so the seal is NOT inside it: it lives in the dark overlay next to the body and follows the body's corner, which keeps it
 // in reach however far the content is scrolled. Esc closes the window on top (only the last one that is open).
 export function XSeal({ size = 40 }: { size?: number }) {
-  // the jade and gold disc behind it is a picture (public/art/ui/cut/seal_a.png, set in game.css); this draws the brushed cross on it
+  // the jade and gold disc behind it is a picture (public/art/ui/cut/seal_a.webp, set in game.css); this draws the brushed cross on it
   return (
     <svg className="xSeal" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
       <defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff1c8" /><stop offset="0.5" stopColor="#e2b85a" /><stop offset="1" stopColor="#9a6a18" /></linearGradient></defs>

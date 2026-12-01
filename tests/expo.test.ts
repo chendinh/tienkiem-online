@@ -332,7 +332,7 @@ test('expo: the stone stand and the chest are drawn too, seen from a little abov
     const p = buildPlan(j!.spec);
     assert.ok(p.prompt.includes('Three-quarter front view from slightly above') && p.prompt.includes('pure black background'));
     assert.ok(!p.prompt.includes('orthographic'), 'not the flat front view of the medallions');
-    assert.equal(C.cutArt(id), `/art/ui/cut/${id}.png`);
+    assert.equal(C.cutArt(id), `/art/ui/cut/${id}.webp`);
   }
   assert.equal(artJobs('shop').filter((j) => j.dest.includes('expo_')).length, 2, 'only the stand and the chest are drawn for Triển Lãm');
 });

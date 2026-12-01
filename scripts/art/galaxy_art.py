@@ -9,7 +9,7 @@ Draws the pictures of Vạn Giới Tinh Đồ (public/art/galaxy) with code: no 
 Output, per picture: <name>_2k.webp (2560x1440, PC) and <name>_1k.webp (1080x1920, phone held upright).
   map           the star chart with every galaxy on it
   <galaxy id>   one close-up scene per galaxy (ids and palettes come from content/galaxies.json)
-  nav icon      public/art/ui/nav/galaxy.png (round medallion, same size as the other header icons)
+  nav icon      public/art/ui/nav/galaxy.webp (round medallion, same size as the other header icons)
 Replace any of these files with a picture drawn by an image model and the page uses it as it is (see docs/tinh-ha.md).
 """
 import json, math, os, random, sys
@@ -979,9 +979,9 @@ def main():
     for name in want:
         if name == 'icon':
             im = icon(704 if SCALE == 1 else 352)
-            dest = os.path.join(ROOT, 'public', 'art', 'ui', 'nav', 'galaxy.png') if SCALE == 1 else '/tmp/galaxy-preview/galaxy.png'
+            dest = os.path.join(ROOT, 'public', 'art', 'ui', 'nav', 'galaxy.webp') if SCALE == 1 else '/tmp/galaxy-preview/galaxy.webp'
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            im.save(dest)
+            im.save(dest, quality=90, alpha_quality=100, method=6)
             print('icon', dest)
             continue
         fn = scene_map if name == 'map' else SCENES[name]

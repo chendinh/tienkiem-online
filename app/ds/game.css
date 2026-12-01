@@ -8,6 +8,9 @@
   .loadBox .lockup { animation: pulse 2.6s var(--ease-drift) infinite; filter: drop-shadow(0 0 28px color-mix(in srgb, var(--gold-400) 40%, transparent)); }
   .loadBox span::after { content: ''; display: inline-block; width: 1.4em; text-align: left; animation: dots 1.4s steps(4) infinite; }
   @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75%, 100% { content: '...'; } }
+  /* how many of the first screen's pictures have arrived */
+  .loadBar { display: block; width: 180px; height: 3px; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / 0.12); }
+  .loadBar i { display: block; height: 100%; background: var(--gold-300); transform-origin: left; transition: transform var(--dur-base) var(--ease-out); }
 
 
   .main { display: grid; grid-template-columns: 350px minmax(0, 1fr) 400px; gap: var(--sp-4); align-items: start; }
@@ -596,7 +599,7 @@
 }
 @layer game {
   /* ===== the close seal: a jade and gold seal picture with the cross drawn on it ===== */
-  .xClose { position: absolute; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: url('/art/ui/cut/seal_a.png') center / contain no-repeat; cursor: pointer; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.6)); transition: transform var(--dur-base) var(--ease-spring), filter var(--dur-base); }
+  .xClose { position: absolute; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: url('/art/ui/cut/seal_a.webp') center / contain no-repeat; cursor: pointer; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.6)); transition: transform var(--dur-base) var(--ease-spring), filter var(--dur-base); }
   .xClose .xSeal { display: block; overflow: visible; }
   .xClose:hover { transform: scale(1.1) rotate(90deg); filter: brightness(1.18) drop-shadow(0 0 12px color-mix(in srgb, var(--gold-300) 75%, transparent)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.55)); }
   .xClose:active { transform: scale(0.94); transition-duration: var(--dur-instant); }
@@ -605,18 +608,18 @@
   .xClose .xSeal { width: 100%; height: 100%; }
 
   /* ===== top buttons: plaques drawn by AI (public/art/ui/cut), the text and the icon are real, so they stay sharp ===== */
-  .top .nav { --plaque: url('/art/ui/cut/btn_a.png'); position: relative; height: 48px; min-width: 112px; padding: 0 24px 0 23px; gap: 7px; border: 0; border-radius: 0; justify-content: center;
+  .top .nav { --plaque: url('/art/ui/cut/btn_a.webp'); position: relative; height: 48px; min-width: 112px; padding: 0 24px 0 23px; gap: 7px; border: 0; border-radius: 0; justify-content: center;
     background: var(--plaque) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55));
     font: 600 var(--fs-sm) / 1 var(--font-display); letter-spacing: 0.07em; color: var(--gold-100, #f4e6c0); text-shadow: 0 1px 2px #000, 0 0 6px #000; transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-base); }
   .top .nav::after { content: none; }
-  .top .nav.feat { --plaque: url('/art/ui/cut/btn_b.png'); color: var(--gold-100, #f4e6c0); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
-  .top .nav.kho { --plaque: url('/art/ui/cut/btn_c.png'); }
+  .top .nav.feat { --plaque: url('/art/ui/cut/btn_b.webp'); color: var(--gold-100, #f4e6c0); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+  .top .nav.kho { --plaque: url('/art/ui/cut/btn_c.webp'); }
   .top .navIco { width: 26px; height: 26px; color: var(--t); background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--t) 40%, #0c2a2c), #07161b 80%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold-300) 75%, transparent), inset 0 0 6px color-mix(in srgb, var(--t) 45%, transparent); }
   .top .navIco svg { width: 16px; height: 16px; }
   .top .nav.feat .navIco { color: var(--gold-200); background: radial-gradient(circle at 35% 28%, #5a1d14, #1d0907 80%); box-shadow: 0 0 0 1px var(--gold-300), inset 0 0 6px rgb(255 190 90 / 0.4); }
   /* icon-only (narrow screens): the seal pictures, round */
-  @media (max-width: 1599px) { .top .nav.alt { min-width: 0; padding: 0; width: 46px; height: 46px; --plaque: url('/art/ui/cut/seal_a.png'); } .top .nav.alt .navIco { background: none; box-shadow: none; width: 100%; height: 100%; } .top .nav.alt .navIco svg { width: 21px; height: 21px; color: var(--gold-200); } }
-  @media (max-width: 900px) { .top .nav, .top .nav.kho { min-width: 0; width: 46px; height: 46px; padding: 0; --plaque: url('/art/ui/cut/seal_a.png'); } .top .nav.feat { --plaque: url('/art/ui/cut/seal_b.png'); } .top .nav .navIco { background: none; box-shadow: none; width: 100%; height: 100%; } .top .nav .navIco svg { width: 21px; height: 21px; color: var(--gold-200); } }
+  @media (max-width: 1599px) { .top .nav.alt { min-width: 0; padding: 0; width: 46px; height: 46px; --plaque: url('/art/ui/cut/seal_a.webp'); } .top .nav.alt .navIco { background: none; box-shadow: none; width: 100%; height: 100%; } .top .nav.alt .navIco svg { width: 21px; height: 21px; color: var(--gold-200); } }
+  @media (max-width: 900px) { .top .nav, .top .nav.kho { min-width: 0; width: 46px; height: 46px; padding: 0; --plaque: url('/art/ui/cut/seal_a.webp'); } .top .nav.feat { --plaque: url('/art/ui/cut/seal_b.webp'); } .top .nav .navIco { background: none; box-shadow: none; width: 100%; height: 100%; } .top .nav .navIco svg { width: 21px; height: 21px; color: var(--gold-200); } }
 
   /* ===== game windows (Phường Thị, Linh Thú, Sưu Tập, Thần Thông) ===== */
   .gameWindow { width: min(720px, 100%); }
@@ -648,26 +651,26 @@
 
   /* ===== Phong Thần and Kho báu: their own plaques, the words are part of the picture, so there is no icon and no text on top ===== */
   .top .nav.pic { height: 56px; min-width: 0; padding: 0; gap: 0; }
-  .top .nav.pic.rank { --plaque: url('/art/ui/cut/lbl_rank.png'); width: 128px; }
-  .top .nav.pic.kho { --plaque: url('/art/ui/cut/lbl_kho.png'); width: 121px; }
-  .top .nav.pic.market { --plaque: url('/art/ui/cut/lbl_market.png'); width: 136px; }
-  .top .nav.pic.alchemy { --plaque: url('/art/ui/cut/lbl_alchemy.png'); width: 136px; }
-  .top .nav.pic.arts { --plaque: url('/art/ui/cut/lbl_arts.png'); width: 109px; }
-  .top .nav.pic.pen { --plaque: url('/art/ui/cut/lbl_pen.png'); width: 118px; }
-  .top .nav.pic.story { --plaque: url('/art/ui/cut/lbl_story.png'); width: 133px; }
-  .top .nav.pic.odds { --plaque: url('/art/ui/cut/lbl_odds.png'); width: 121px; }
-  .top .nav.pic.settings { --plaque: url('/art/ui/cut/lbl_settings.png'); width: 114px; }
+  .top .nav.pic.rank { --plaque: url('/art/ui/cut/lbl_rank.webp'); width: 128px; }
+  .top .nav.pic.kho { --plaque: url('/art/ui/cut/lbl_kho.webp'); width: 121px; }
+  .top .nav.pic.market { --plaque: url('/art/ui/cut/lbl_market.webp'); width: 136px; }
+  .top .nav.pic.alchemy { --plaque: url('/art/ui/cut/lbl_alchemy.webp'); width: 136px; }
+  .top .nav.pic.arts { --plaque: url('/art/ui/cut/lbl_arts.webp'); width: 109px; }
+  .top .nav.pic.pen { --plaque: url('/art/ui/cut/lbl_pen.webp'); width: 118px; }
+  .top .nav.pic.story { --plaque: url('/art/ui/cut/lbl_story.webp'); width: 133px; }
+  .top .nav.pic.odds { --plaque: url('/art/ui/cut/lbl_odds.webp'); width: 121px; }
+  .top .nav.pic.settings { --plaque: url('/art/ui/cut/lbl_settings.webp'); width: 114px; }
   .top .nav.pic .navIco { display: none; }
   .top .nav.pic .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; display: block; }
   /* under 1600 px the extra buttons are round seals with a line icon (the header is too narrow for ten plaques); Phong Thần keeps its plaque down to 900 px */
   @media (max-width: 1599px) {
-    .top .nav.pic.alt { --plaque: url('/art/ui/cut/seal_a.png'); width: 46px; height: 46px; }
+    .top .nav.pic.alt { --plaque: url('/art/ui/cut/seal_a.webp'); width: 46px; height: 46px; }
     .top .nav.pic.alt .navIco { display: grid; background: none; box-shadow: none; width: 100%; height: 100%; }
     .top .nav.pic.alt .navIco svg { width: 21px; height: 21px; color: var(--gold-200); }
   }
   @media (max-width: 900px) {
-    .top .nav.pic.rank, .top .nav.pic.kho { --plaque: url('/art/ui/cut/seal_a.png'); width: 46px; height: 46px; }
-    .top .nav.pic.rank { --plaque: url('/art/ui/cut/seal_b.png'); }
+    .top .nav.pic.rank, .top .nav.pic.kho { --plaque: url('/art/ui/cut/seal_a.webp'); width: 46px; height: 46px; }
+    .top .nav.pic.rank { --plaque: url('/art/ui/cut/seal_b.webp'); }
     .top .nav.pic .navIco { display: grid; background: none; box-shadow: none; width: 100%; height: 100%; }
     .top .nav.pic .navIco svg { width: 21px; height: 21px; color: var(--gold-200); }
   }
@@ -875,19 +878,19 @@
     /* every button is exactly the same square: it may not shrink in the flex row, and no margin or padding of the older rules applies */
     .app .top .topNav .nav.pic { --plaque: none; --ico: none; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 var(--nb); box-sizing: border-box; width: var(--nb); height: var(--nb); min-width: var(--nb); max-width: var(--nb); min-height: var(--nb); margin: 0; padding: 0; gap: 0; align-self: center; border: 0; border-radius: 50%; background: none; box-shadow: none; overflow: visible; cursor: pointer; filter: none; transform: none;
       transition: transform var(--dur-base) var(--ease-spring), filter var(--dur-base); }
-    .app .top .topNav .nav.pic.rank { --ico: url('/art/ui/nav/rank.png'); }
-    .app .top .topNav .nav.pic.market { --ico: url('/art/ui/nav/market.png'); }
-    .app .top .topNav .nav.pic.alchemy { --ico: url('/art/ui/nav/alchemy.png'); }
-    .app .top .topNav .nav.pic.night { --ico: url('/art/ui/nav/night.png'); }
-    .app .top .topNav .nav.pic.daily { --ico: url('/art/ui/nav/daily.png'); }
-    .app .top .topNav .nav.pic.arts { --ico: url('/art/ui/nav/arts.png'); }
-    .app .top .topNav .nav.pic.pen { --ico: url('/art/ui/nav/pen.png'); }
-    .app .top .topNav .nav.pic.story { --ico: url('/art/ui/nav/story.png'); }
-    .app .top .topNav .nav.pic.odds { --ico: url('/art/ui/nav/odds.png'); }
-    .app .top .topNav .nav.pic.settings { --ico: url('/art/ui/nav/settings.png'); }
-    .app .top .topNav .nav.pic.zoo { --ico: url('/art/ui/nav/zoo.png'); }
-    .app .top .topNav .nav.pic.galaxy { --ico: url('/art/ui/nav/galaxy.png'); }
-    .app .top .topNav .nav.pic.kho { --ico: url('/art/ui/nav/kho.png'); display: none; }   /* from 1600px the Kho báu column is on the page, so it needs no button */
+    .app .top .topNav .nav.pic.rank { --ico: url('/art/ui/nav/rank.webp'); }
+    .app .top .topNav .nav.pic.market { --ico: url('/art/ui/nav/market.webp'); }
+    .app .top .topNav .nav.pic.alchemy { --ico: url('/art/ui/nav/alchemy.webp'); }
+    .app .top .topNav .nav.pic.night { --ico: url('/art/ui/nav/night.webp'); }
+    .app .top .topNav .nav.pic.daily { --ico: url('/art/ui/nav/daily.webp'); }
+    .app .top .topNav .nav.pic.arts { --ico: url('/art/ui/nav/arts.webp'); }
+    .app .top .topNav .nav.pic.pen { --ico: url('/art/ui/nav/pen.webp'); }
+    .app .top .topNav .nav.pic.story { --ico: url('/art/ui/nav/story.webp'); }
+    .app .top .topNav .nav.pic.odds { --ico: url('/art/ui/nav/odds.webp'); }
+    .app .top .topNav .nav.pic.settings { --ico: url('/art/ui/nav/settings.webp'); }
+    .app .top .topNav .nav.pic.zoo { --ico: url('/art/ui/nav/zoo.webp'); }
+    .app .top .topNav .nav.pic.galaxy { --ico: url('/art/ui/nav/galaxy.webp'); }
+    .app .top .topNav .nav.pic.kho { --ico: url('/art/ui/nav/kho.webp'); display: none; }   /* from 1600px the Kho báu column is on the page, so it needs no button */
     @media (max-width: 1599px) { .app .top .topNav .nav.pic.kho { display: inline-flex; } }
     .app .top .topNav .nav.pic::before, .app .top .topNav .nav.pic::after, .app .top .topNav .nav.pic .navIco, .app .top .topNav .nav.pic .navArt { display: none; }
     .app .top .topNav .nav.pic::before { display: block; content: ''; position: absolute; inset: 0; z-index: 1; mask: none; -webkit-mask: none; border-radius: 50%; opacity: 1; animation: none; background: var(--ico) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55)); transition: filter var(--dur-base); }

@@ -517,8 +517,8 @@ export const MARKET_ART = '/art/zones/market.jpg';
 export const NIGHT_ART = '/art/zones/chodem.jpg';
 export const NIGHT_EMPTY_ART = '/art/zones/chodem_quay.jpg';
 export const uiArt = (id: string) => `/art/ui/${id}.jpg`;
-// The same pictures with the black around them cut away (`npm run thumbs` makes them from the drawn ones, scripts/thumbs.ts): public/art/ui/cut/{id}.png. Triển Lãm uses these for its stands and its chest.
-export const cutArt = (id: string) => `/art/ui/cut/${id}.png`;
+// The same pictures with the black around them cut away (`npm run thumbs` makes them from the drawn ones, scripts/thumbs.ts): public/art/ui/cut/{id}.webp. Triển Lãm uses these for its stands and its chest.
+export const cutArt = (id: string) => `/art/ui/cut/${id}.webp`;
 export const bookArt = (cls: string) => `/art/shop/book_${cls}.jpg`;
 // One picture per technique (Bí Kíp) and per Công Pháp scroll, shared by every player: drawn once by scripts/pregen.ts into public/art/books.
 export const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');

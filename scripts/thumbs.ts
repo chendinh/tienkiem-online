@@ -16,9 +16,9 @@ const root = path.join(process.cwd(), 'public');
     made++; bytesFrom += fs.statSync(from).size; bytesTo += fs.statSync(to).size;
   }
   // interface frames (buttons, seals): the black around the object is cut away (a flood fill from the edges, so the dark inside of the object stays), then trimmed and shrunk
-  // public/art/ui/{btn_a,...}.jpg -> public/art/ui/cut/{btn_a,...}.png
+  // public/art/ui/{btn_a,...}.jpg -> public/art/ui/cut/{btn_a,...}.webp
   for (const id of Object.keys(C.PROP_EN).filter((k) => k.startsWith('ui_')).map((k) => k.slice(3))) {
-    const from = path.join(root, C.uiArt(id)), to = path.join(root, 'art/ui/cut', `${id}.png`);
+    const from = path.join(root, C.uiArt(id)), to = path.join(root, 'art/ui/cut', `${id}.webp`);
     if (!fs.existsSync(from) || (!force && fs.existsSync(to) && fs.statSync(to).mtimeMs >= fs.statSync(from).mtimeMs)) continue;
     const { data, info } = await sharp(from).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const W = info.width, H = info.height, seen = new Uint8Array(W * H), q: number[] = [];
@@ -29,7 +29,7 @@ const root = path.join(process.cwd(), 'public');
     for (let p = 0; p < W * H; p++) if (seen[p]) data[p * 4 + 3] = 0;
     fs.mkdirSync(path.dirname(to), { recursive: true });
     const wide = id.startsWith('btn') || id.startsWith('lbl');
-    await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 10 }).resize(wide ? 420 : id.startsWith('expo_') || id === 'seal_done' ? 288 : 160, undefined, { fit: 'inside' }).png({ compressionLevel: 9, palette: false }).toFile(to);
+    await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 10 }).resize(wide ? 420 : id.startsWith('expo_') || id === 'seal_done' ? 288 : 160, undefined, { fit: 'inside' }).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(to);
     made++; bytesFrom += fs.statSync(from).size; bytesTo += fs.statSync(to).size;
   }
   console.log(made ? `${made} thumbnails: ${(bytesFrom / 1024).toFixed(0)} KB of originals -> ${(bytesTo / 1024).toFixed(0)} KB` : 'thumbnails are up to date');

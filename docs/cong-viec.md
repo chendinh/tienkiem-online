@@ -166,7 +166,7 @@ Hai hình còn lại do AI vẽ, đều là `ui_*` trong `PROP_EN` (`lib/content
 Cách vẽ, chọn một:
 
 - **Nút vẽ ảnh còn thiếu ở trang quản trị**: hai ảnh này nằm đầu danh sách (hình giao diện vẽ trước, rồi icon đồ, rồi các ảnh cố định khác; `drawOrder` trong `lib/artjobs.ts`), khoảng 4 điểm trong 36 điểm một lần bấm, khoảng 0,1 USD. Máy chủ giữ ảnh trong cơ sở dữ liệu và gửi ra đúng địa chỉ `/art/ui/expo_slab.jpg`.
-- Hoặc vẽ ra file bằng `npm run pregen -- --only shop` hay workflow "Draw missing art". Sau khi vẽ nó chạy `npm run thumbs`, cắt nền đen thành `public/art/ui/cut/{id}.png` (bệ và hòm 288 px).
+- Hoặc vẽ ra file bằng `npm run pregen -- --only shop` hay workflow "Draw missing art". Sau khi vẽ nó chạy `npm run thumbs`, cắt nền đen thành `public/art/ui/cut/{id}.webp` (bệ và hòm 288 px).
 
 Màn hình (`components/CutImg.tsx`) lấy ảnh theo thứ tự: file đã cắt `cut/{id}.png` nếu có; không có (ảnh do máy chủ vẽ chỉ có bản gốc nền đen) thì tải ảnh gốc `/art/ui/{id}.jpg` rồi **cắt nền đen ngay trong trình duyệt** (`lib/cutbrowser.ts`, cùng cách loang từ mép như thumbs, nằm ở `lib/cutout.ts`, làm một lần mỗi lần mở trang), nên ảnh máy chủ vẽ hiện đúng mà không cần chạy thumbs hay commit file. Chưa có ảnh nào thì tự vẽ hình tạm: bệ đá mỏng bằng CSS, hòm bằng biểu tượng, nên tính năng chạy được ngay.
 

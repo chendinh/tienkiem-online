@@ -7,7 +7,7 @@ Bản đồ các tinh hà. Một trang riêng như Linh Thú Viên (game không 
 - `lib/galaxy.ts`: kiểu dữ liệu và đường dẫn ảnh.
 - `components/galaxy/Galaxy.tsx` + `app/tinh-ha/galaxy.css`: giao diện. Camera là một `transform` trên lớp bản đồ; chỉ animate `transform` và `opacity`.
 - `public/art/galaxy/`: `map_*`, `<id>_*`, `<id>_t.webp` (thumbnail tròn). `_2k` là 2560x1440 (PC), `_1k` là 1080x1920 (điện thoại dọc).
-- `public/art/ui/nav/galaxy.png`: icon nút header (176x176, cùng cỡ các icon khác).
+- `public/art/ui/nav/galaxy.webp`: icon nút header (176x176, cùng cỡ các icon khác).
 
 ## Vẽ lại ảnh
 `python3 scripts/art/galaxy_art.py` (cần numpy, scipy, opencv, pillow; không cần mạng). `SCALE=0.3` để xem nhanh, ảnh ra `/tmp/galaxy-preview`. Sau khi vẽ lại cảnh nào, chạy `python3 scripts/art/galaxy_art.py thumbs`.

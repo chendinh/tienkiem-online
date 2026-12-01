@@ -41,6 +41,7 @@ import { BattleLog, battleSummary } from './Battle';
 import * as G from '@/lib/game';
 import { PURE_INTENTS, SERVER_FIRST, decideIsPure } from '@/lib/intents';
 import { LoadingNote } from './LoadingNote';
+import { BOOT_WAIT_MS, bootPictures, laterPictures, preload, preloadWhenIdle, type PreloadView } from '@/lib/preload';
 import { BattleStage } from './BattleStage';
 import { releaseJourneyGl } from './raidgl/journeyGl';
 import { Icon } from './ds/Icon';
@@ -381,6 +382,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [, setN] = useState(0);
   const re = useCallback(() => setN((x) => x + 1), []);
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(0);   // share of the first screen's pictures that have arrived, for the bar of the loading screen
   const [net, setNet] = useState(true);
   const [stage, setStage] = useState<FeedEntry | null>(null);   // the fight being replayed above the journey
   useEffect(() => releaseJourneyGl, []);   // its WebGL canvas lives as long as the game
@@ -578,9 +580,18 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     polling.current = run;
     return run;
   }, [apply, onSignOut, logCache]);
+  // what the preloader needs to know about this screen and this character (null before there is a character)
+  const preloadView = (): PreloadView | null => {
+    const st = stRef.current;
+    return st ? { width: window.innerWidth, portrait: window.matchMedia('(max-aspect-ratio: 1/1)').matches, zone: st.zone, avatar: st.player.avatar?.url, prologue: !st.player.prologueSeen, now: Date.now() } : null;
+  };
+  // what is likely to be opened next, fetched in idle moments; again after moving to another zone
+  const zoneNow = stRef.current?.zone;
+  useEffect(() => { const v = ready ? preloadView() : null; if (v) return preloadWhenIdle(laterPictures(v)); }, [ready, zoneNow]);
   useEffect(() => {
     watchNet(setNet);
-    poll().finally(() => setReady(true));
+    // the loading screen stays until the first screen's pictures are here (a new character: the two portraits of the intro), at most BOOT_WAIT_MS
+    poll().then(() => { const v = preloadView(); return preload(v ? bootPictures(v) : [C.introArt('f'), C.introArt('m')], BOOT_WAIT_MS, setLoaded); }).finally(() => setReady(true));
     // The timer wakes twice per POLL_MS; whether a request goes out is decided here.
     const id = setInterval(() => {
       if (document.hidden || introOn.current) return;   // while the intro or the guided tour is open the journey stands still, so nothing moves under the spotlight
@@ -697,7 +708,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const start = async (g?: 'f' | 'm') => { const r = await act('restart', { gender: g }); if (r.ok) { fightQ.current = []; stageNow.current = null; held.current = null; setStage(null); seenFeed.current = stRef.current?.feed[0]?.id ?? 0; cuedFeed.current = null; seenSig.current = null; setIntro(false); } else say(r.msg, false); };
   const signOut = async () => { await authPost({ action: 'logout' }); onSignOut(); };
 
-  if (!ready) return <><Atmosphere scene="night" /><div className="loading"><div className="loadBox"><Lockup width={300} /><span>Đang nhập định</span></div></div></>;
+  if (!ready) return <><Atmosphere scene="night" /><div className="loading"><div className="loadBox"><Lockup width={300} /><span>Đang nhập định</span><i className="loadBar" aria-hidden="true"><i style={{ transform: `scaleX(${loaded})` }} /></i></div></div></>;
   if (intro) return <><Atmosphere scene="night" /><Intro onPick={start} onCredits={() => setCredits(true)} />{credits && <Credits onClose={() => setCredits(false)} />}</>;
   if (!stRef.current) return <><Atmosphere scene="night" /><div className="loading"><div className="loadBox"><Lockup width={300} /><span>Không tải được dữ liệu.</span><button className="btn" onClick={() => poll()}>Thử lại</button></div></div></>;
 
@@ -756,8 +767,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         </div>}
         <nav className="topNav" aria-label="Chức năng">
           <button type="button" aria-label="Phó Bản: Trảm Dị Thú" title="Phó Bản · Trảm Dị Thú: mỗi ngày một Dị Thú" className="nav pic raid quick" data-tone="gold" onClick={() => openWin('raid')}><span className="navArt raidArt" style={{ backgroundImage: `url(${raidArt(bossOfDay(raidDay(Date.now())).id, 'boss')})` }} aria-hidden="true" /><span className="navIco"><Icon name="atk" size={18} /></span><span className="lbl">Phó Bản</span>{raidLive(Date.now()) && <i className="raidLiveDot" aria-label="Đang khai chiến" />}</button>
-          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.png)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">Linh Thú Viên</span></button>
-          <button type="button" aria-label="Tinh Đồ" title="Vạn Giới Tinh Đồ" className="nav pic galaxy quick" data-tone="azure" onClick={goGalaxy}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/galaxy.png)' }} aria-hidden="true" /><span className="navIco"><Icon name="galaxy" size={18} /></span><span className="lbl">Tinh Đồ</span></button>
+          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">Linh Thú Viên</span></button>
+          <button type="button" aria-label="Tinh Đồ" title="Vạn Giới Tinh Đồ" className="nav pic galaxy quick" data-tone="azure" onClick={goGalaxy}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/galaxy.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="galaxy" size={18} /></span><span className="lbl">Tinh Đồ</span></button>
           <button type="button" aria-label="Phong Thần" className="nav pic rank quick" data-tone="gold" onClick={() => { cue.open(); setModal('rank'); }}><span className="navArt" style={{ backgroundImage: `url(${C.uiArt('ico_rank')})` }} aria-hidden="true" /><span className="navIco"><Icon name="crown" size={18} /></span><span className="lbl">Phong Thần</span></button>
           <button type="button" aria-label="Phường Thị" className="nav pic alt market" data-tone="gold" onClick={() => openWin('market')}><span className="navIco"><Icon name="stone" size={18} /></span><span className="lbl">Phường Thị</span></button>
           <button type="button" aria-label="Công việc" className="nav pic alt jobs" data-tone="jade" onClick={() => openWin('jobs')}><span className="navIco"><Icon name="job" size={18} /></span><span className="lbl">Công việc</span>{jobs > 0 && <i className="navDot" aria-label="Có việc làm được ngay" />}</button>
