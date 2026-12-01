@@ -49,7 +49,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
   const [i, setI] = useState(-1);
   const pet = e.pet && PB.PET_SPECIES.some((x) => x.id === e.pet!.sp) ? e.pet : null;
   const petAct = pet && pet.k && pet.n && verdict === 'Thắng' ? pet : null;   // its skill acted after this win
-  const [petOn, setPetOn] = useState(false);
+  const [petOn, setPetOn] = useState(false), [petFin, setPetFin] = useState(false);
   const petRef = useRef<HTMLDivElement>(null);
   const [arenaOpen, setArenaOpen] = useState(false);
   useEffect(() => {
@@ -144,6 +144,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
         const target = k === 'heal' ? youRef.current : pe, tr = target?.getBoundingClientRect();
         if (tr && !low) fx.burst({ x: tr.left + tr.width / 2, y: tr.top + tr.height * 0.45, kind: k === 'stones' ? 'gold' : k === 'heal' || k === 'herb' ? 'petals' : 'qi', color: s.hue, count: 12 });
         if (k === 'heal') setHp((h) => ({ ...h, you: Math.min(open!.o.pm, h.you + n) }));
+        timers.push(setTimeout(() => { if (!dead) setPetFin(true); }, 1100 * SLOW));   // the game's bar shows the healed Sinh Lực, then the real one (pills come after)
         const lr = layer.getBoundingClientRect(), p = point(target, lr), el = document.createElement('span');
         el.className = 'stNum pet';
         el.style.setProperty('--el', s.hue); el.style.left = `${p.x}px`; el.style.top = `${p.y - 14}px`;
@@ -223,7 +224,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
   }, [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const hpOut = useRef(onHp); hpOut.current = onHp;
-  const ended = i >= acts.length;
+  const ended = i >= acts.length && (!petAct || petFin);   // the Linh Sủng heals before the pills of the tick: keep the replay's bar until it has
   useEffect(() => { if (open && acts.length && fx.level !== 'off') hpOut.current?.(ended ? null : hp.you); }, [hp.you, ended, open, acts.length, fx.level]);   // once the verdict is shown the real Sinh Lực is right again
   useEffect(() => () => hpOut.current?.(null), []);
   if (!open || acts.length === 0 || fx.level === 'off') return null;
