@@ -512,25 +512,6 @@ export function BreakModal({ st, onBreak, onClose, onLater }: { st: GS; onBreak:
 
 // ---------- the journey waits for an answer (only when the matching auto setting is off).
 // A bar at the bottom, not a blocking popup: the player can still open the bag, change gear or buy something before answering.
-// Counts down the taming question. The server lets it lapse on its own after the same time; this only shows it and answers 'skip' a moment earlier.
-function TameTimer({ id, ms, onExpire }: { id: number; ms: number; onExpire: () => void }) {
-  // The length is fixed when the bar appears: the bar then drains in one CSS animation (no state change per frame), so it stays perfectly smooth.
-  const total = useMemo(() => Math.max(1, Math.min(ms, B.tameShowSec * 1000)), [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [secs, setSecs] = useState(Math.ceil(total / 1000));
-  const cb = useRef(onExpire); cb.current = onExpire;
-  useEffect(() => {
-    const end = performance.now() + total;
-    const tick = setInterval(() => setSecs(Math.max(0, Math.ceil((end - performance.now()) / 1000))), 200);
-    const stop = setTimeout(() => cb.current(), total);
-    return () => { clearInterval(tick); clearTimeout(stop); };
-  }, [id, total]);
-  return (
-    <div className="dbTimer" role="timer" aria-label={`Tự bỏ qua sau ${secs} giây`}>
-      <div className="dbTrack"><i key={id} style={{ animationDuration: `${total}ms` }} /></div>
-      <small>Tự bỏ qua sau {secs} giây</small>
-    </div>
-  );
-}
 // What makes this creature worth a Khế Ước: a species the player does not have yet, stronger than the party, or rare.
 function tameInfo(st: GS, b: Beast): { t: string; cls: string; tip: string }[] {
   const out: { t: string; cls: string; tip: string }[] = [];
@@ -552,8 +533,9 @@ function tameInfo(st: GS, b: Beast): { t: string; cls: string; tip: string }[] {
   if ((st.best[b.sp]?.tamed || 0) === 0 && have.length > 0) out.push({ t: 'Chưa từng thu phục', cls: '', tip: 'Ngươi giữ con cùng loài từ nguồn khác, chưa tự thu phục.' });
   return out;
 }
-export function DecisionBar({ st, act, onOpenBreak }: { st: GS; act: Act; onOpenBreak: () => void }) {
-  const d = st.decision;
+// `ask`: a creature from the waiting line (st.tames), opened from the Hôm Nay strip; it can be put away (onClose) and answered later.
+export function DecisionBar({ st, act, onOpenBreak, ask, onClose }: { st: GS; act: Act; onOpenBreak: () => void; ask?: NonNullable<GS['tames']>[number]; onClose?: () => void }) {
+  const d = ask || st.decision;
   const [msg, setMsg] = useState('');
   if (!d) return null;
   const go = async (choice: string, extra: any = {}) => { const r = await act('decide', { id: d.id, choice, ...extra }); if (!r.ok) setMsg(r.msg); else setMsg(''); };
@@ -568,7 +550,7 @@ export function DecisionBar({ st, act, onOpenBreak }: { st: GS; act: Act; onOpen
     const info = tameInfo(st, b);
     body = (<>
       <BeastArt b={b} box={56} onOpen={() => {}} />
-      <div className="dbText"><b>{b.mut ? '✦ Dị Biến ' : b.elite ? 'Tinh Anh ' : ''}{b.name} đã gục</b><small>Lv{b.level} · {C.SIZE_CLASS[b.cls]} {b.cm} cm · {C.PERS[b.pers].n} · sức {fmt(b.power)}. Thu phục không?</small>
+      <div className="dbText"><b>{b.mut ? '✦ Dị Biến ' : b.elite ? 'Tinh Anh ' : ''}{b.name} {ask ? 'đang chờ' : 'đã gục'}</b><small>Lv{b.level} · {C.SIZE_CLASS[b.cls]} {b.cm} cm · {C.PERS[b.pers].n} · sức {fmt(b.power)}. Thu phục không?</small>
         <div className="dbTags"><LookTag b={b} />{info.map((t) => <span key={t.t} className={`dbTag ${t.cls}`} title={t.tip}>{t.t}</span>)}</div></div>
       <div className="dbBtns">
         {d.grades.map((g) => <button key={g.grade} className="btn hot sm" disabled={g.have <= 0 || d.penFull} title={`Còn ${g.have} Khế Ước ${C.GRADES[g.grade]}`} onClick={() => go('tame', { grade: g.grade })}>{C.GRADES[g.grade]} {pct(g.p)} ({g.have})</button>)}
@@ -576,7 +558,7 @@ export function DecisionBar({ st, act, onOpenBreak }: { st: GS; act: Act; onOpen
       </div>
       {d.tutor && <div className="hint">Nhập Môn: lần thu phục đầu tiên chắc chắn thành công. Chọn một Khế Ước Phù để thu phục.</div>}
       {d.penFull && <div className="hint warn">Chuồng Linh Thú đã đầy: hãy bán bớt Linh Thú.</div>}
-      {!d.tutor && <TameTimer id={d.id} ms={d.msLeft} onExpire={() => { act('decide', { id: d.id, choice: 'skip' }); }} />}
+      {onClose && <button type="button" className="btn ghost sm dbClose" onClick={onClose}>Để sau{(st.tames?.length || 0) > 1 ? ` (còn ${st.tames!.length} con)` : ''}</button>}
     </>);
   } else {
     const n = d.npc, ratio = n.power / Math.max(1, d.mine);

@@ -1,5 +1,7 @@
 // Game engine: pure functions over GameState. It runs only on the server (lib/server/service.ts); the browser imports types and read-only helpers from here.
 import { type Streams, newStreams, next, int, pick, weighted, truncNormal, shuffle } from './rng';
+import * as TD from './today';
+import { giveStack, stackInfo } from './goods';
 import * as C from './content';
 import * as A from './arts';
 import * as D from './daily';
@@ -84,11 +86,17 @@ export interface GameState {
   work?: WK.WorkBoard;   // Thú đi làm (lib/work.ts): the six postings and the creatures sent to them. Made and replaced on the server's tick; the player sends, collects and sends away.
   expo?: XP.Expo;   // Triển Lãm (lib/expo.ts): up to 6 stands with pieces or Linh Thú on them, the latest visits and the box of gifts. Made when the first piece is put on a stand; visitors come on the server's tick.
   pets?: PB.PetBox;   // Linh Sủng (lib/pets.ts): the spirit pets, the one that follows (the Linh Sủng slot of the equipment screen) and the eggs being hatched. Given in newGame and, for an older save, in the server's upgrade()
+  tames?: TameAsk[];   // creatures waiting for the player's answer: asked without stopping the journey and without a time limit (the oldest leaves when a sixth arrives)
+  tower?: TD.TowerState;   // Tháp Thử Luyện (lib/today.ts)
+  fates?: TD.FateState;   // Kỳ Ngộ with a choice, waiting for an answer
+  weekGoal?: TD.WeekGoal;   // the days of this week on which the player did something of "Hôm Nay"
+  raidPlan?: TD.RaidPlan;   // the stance chosen for the day's Phó Bản
   jobs?: J.JobBoard;   // Công việc Tìm thú, Đặt đan, Nguyên liệu (lib/jobs.ts): the buyers who ask for a number of beasts, pills or materials. Made and replaced on the server's tick, like `orders`.
 }
 // A question the journey waits for (only asked when the matching auto setting is off). While it is open there are no new encounters.
 export interface NpcFoe { name: string; level: number; el: string[]; stats: number[]; pers: number; power: number; elite?: boolean }
-export type Decision = { id: number; kind: 'tame'; beast: Beast; log: string[]; until?: number; tutor?: true } | { id: number; kind: 'npc'; npc: NpcFoe } | { id: number; kind: 'break' };
+export type TameAsk = { id: number; kind: 'tame'; beast: Beast; log: string[]; tutor?: true };
+export type Decision = TameAsk | { id: number; kind: 'npc'; npc: NpcFoe } | { id: number; kind: 'break' };
 // Daily quest: tame `need` of today's creature: the creature that is new today when the daily job made one, otherwise (`old`) a creature the player already knows how to meet.
 // The reward (a share of the Tu Vi of this Level) is paid once, when the last one is tamed; an `old` quest also gives one Địa item of the player's Level with random numbers (`gift` = its name).
 export interface DayQuest { day: string; sp: string; n: number; need: number; done: boolean; reward: number; old?: boolean; gift?: string }
@@ -569,7 +577,7 @@ export function autoHeal(st: GameState, rep?: Report) {
     st.inv.hp[g]--; applyHpPill(st, g); used[g]++; if (rep) rep.used.hp++;
   }
   const parts = used.map((n, i) => (n ? `hạng ${i + 1} ×${n}` : '')).filter(Boolean);
-  if (parts.length) feed(st, { kind: 'system', text: `Tự dùng Hồi Khí Đan ${parts.join(', ')} cho đầy sinh lực.${bought.n ? ` Hết đan nên tự mua ${bought.n} viên, tốn ${bought.cost} Linh Thạch (giá ×${B.autoBuy.markup}).` : ''}` });
+  if (parts.length && bought.n) feed(st, { kind: 'system', text: `Tự dùng Hồi Khí Đan ${parts.join(', ')} cho đầy sinh lực. Hết đan nên tự mua ${bought.n} viên, tốn ${bought.cost} Linh Thạch (giá ×${B.autoBuy.markup}).` });
 }
 // ---------- Luyện Đan: herbs and minerals become Hồi Khí Đan, free of charge (the Alchemy window)
 export function craft(st: GameState, id: any, qty: any): Res {
@@ -632,19 +640,21 @@ export function releaseMany(st: GameState): Res {
 
 // ---------- answering the question the journey waits for
 export function decide(st: GameState, b: { id: number; choice: string; grade?: number; pill?: boolean; trib?: boolean }): Res {
-  const d = st.decision;
-  if (!d || d.id !== b.id) return fail('E_NO_DECISION');
+  const queued = st.tames?.find((x) => x.id === b.id);
+  const d = st.decision && st.decision.id === b.id ? st.decision : queued;
+  if (!d) return fail('E_NO_DECISION');
+  const close = () => { if (queued) { st.tames = st.tames!.filter((x) => x !== queued); } else st.decision = null; };
   if (d.kind === 'tame') {
     const m = d.beast, sp = SP(m.sp);
     if (b.choice === 'skip' && d.tutor) return fail('E_TUTOR');
-    if (b.choice === 'skip') { st.decision = null; feed(st, { kind: 'system', text: `Bỏ qua ${m.name}.` }); return ok(`Đã bỏ qua ${m.name}.`); }
+    if (b.choice === 'skip') { close(); return ok(`Đã bỏ qua ${m.name}.`); }
     if (b.choice !== 'tame' || !Number.isInteger(b.grade) || b.grade! < 0 || b.grade! > 3) return fail('E_BAD_REQUEST');
     if (st.beasts.length >= B.penCapacity) return fail('E_PEN_FULL');
     if (st.inv.taming[b.grade!] <= 0) return fail('E_NO_STOCK');
     const chips: string[] = [];
     const pct = tamePct(st, m, sp, b.grade!);
     const won = rollTame(st, m, sp, b.grade!, chips, undefined, d.log);
-    st.decision = null;
+    close();
     feedTame(st, tameNote(m, b.grade!, won, pct));
     return ok(chips[0], { won });
   }
@@ -910,9 +920,14 @@ export function playerSkills(st: Pick<GameState, 'eq' | 'arts'>): string[] {
 // The arena of a fight: one of the two of the zone, picked from the tick so the server and the browser agree without storing anything.
 export const arenaFor = (zoneId: string, tick: number): C.Arena | null => { const l = C.ARENAS.filter((a) => a.zone === zoneId); return l.length ? l[Math.floor(hash01(`arena|${zoneId}|${tick}`) * l.length)] : null; };
 // `pet`: the Linh Sủng that follows, in a journey fight only: after every round that leaves both standing it heals its master (Hộ Chủ). No random draw.
-function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null, pet: { n: string; pct: number } | null = null) {
+function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: Beast[], reduce = 1, arena: C.Arena | null = null, pet: { n: string; pct: number } | null = null, rule: TD.TowerRule | null = null) {
   const g = st.streams, p = st.player, log: string[] = [];
   const am = (el?: string) => C.arenaMult(arena, el);
+  // a rule of Tháp Thử Luyện (lib/today.ts); without one every factor is 1
+  const banned = (el?: string) => (rule?.id === 'ban' && el === rule.el ? 0.25 : 1);
+  const mine = rule?.id === 'beast' ? 0.4 : 1, theirs = rule?.id === 'beast' ? 2.5 : 1, armor = rule?.id === 'armor' ? 2 : 1;
+  const noHeal = rule?.id === 'noheal';
+  const maxRounds = rule?.rounds ?? B.maxCombatRounds;
   const push = (s: string) => { if (log.length < B.combatLogLines) log.push(s); };
   let mhp = m.stats[0];
   const monster = m.skills && m.skills.length ? m.skills : m.el.flatMap((e) => C.SKILLS[e] || []);
@@ -943,7 +958,7 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
     return fx.kind === 'stun' ? fx.turns : fx.kind === 'critUp' ? fx.amount : Math.round(fx.amount * 100);
   };
   let rounds = 0;
-  for (let r = 1; r <= B.maxCombatRounds && mhp > 0 && p.hp > 0; r++) {
+  for (let r = 1; r <= maxRounds && mhp > 0 && p.hp > 0; r++) {
     rounds = r;
     if (r > 1) { regen(you); regen(foe); for (const x of pals) regen(x.c); }
     for (const who of S.spd >= m.stats[4] ? ['p', 'm'] : ['m', 'p']) {
@@ -952,16 +967,16 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
         if (you.side.skip > 0) { you.side.skip--; push(rec({ r, w: 'p', n: 'Ngươi', k: 'Choáng váng', e: '', to: 'Ngươi', d: 0, c: 0, x: 1, s: 0, f: 'skip', ts: 'p', h: p.hp, hm: S.maxHp })); continue; }
         const up = live(you.side.fx.atkUp, r), down = live(you.side.fx.atkDown, r), cu = live(you.side.fx.critUp, r);
         const atk = S.atk * (1 + (up ? up.amt : 0)) * (1 - (down ? down.amt : 0));
-        const { def, off } = pickSkill(you, r, m.el, { hp: p.hp, max: S.maxHp, foe: foe.side, foeHp: mhp / m.stats[0] });
+        const { def, off } = pickSkill(you, r, m.el, { hp: noHeal ? S.maxHp : p.hp, max: S.maxHp, foe: foe.side, foeHp: mhp / m.stats[0] });
         if (def.fx) {
           const a = cast(def, r, you, foe, atk);
           if (def.fx.kind === 'heal') p.hp = Math.min(S.maxHp, p.hp + a);
           const self = def.fx.kind === 'heal';
           push(rec({ r, w: 'p', n: 'Ngươi', k: def.name, e: '', to: self || def.target !== 'Kẻ Địch' ? 'Ngươi' : m.name, d: 0, c: 0, x: 1, s: 0, f: def.fx.kind, a, ts: self ? 'p' : 'm', h: self ? p.hp : Math.max(0, mhp), hm: self ? S.maxHp : m.stats[0] }));
         } else {
-          const dd = m.stats[3] * (1 - (live(foe.side.fx.defDown, r)?.amt || 0));
+          const dd = m.stats[3] * armor * (1 - (live(foe.side.fx.defDown, r)?.amt || 0));
           const mult = def.el ? elemMult(def.el, m.el) : B.neutralMult, aw = am(def.el), same = def.el && p.linh.includes(def.el) ? B.sameElementBonus : 1;
-          const h = hit(atk, dd, def.coef * off * same * B.playerCoefScale, mult * aw, S.crit + (cu ? cu.amt : 0) + (def.crit || 0), S.critdmg, def.hits || 1, def.pierce || 0);
+          const h = hit(atk, dd, def.coef * off * same * B.playerCoefScale * mine * banned(def.el), mult * aw, S.crit + (cu ? cu.amt : 0) + (def.crit || 0), S.critdmg, def.hits || 1, def.pierce || 0);
           mhp -= h.d;
           push(rec({ r, w: 'p', n: 'Ngươi', k: def.name, e: def.el, to: m.name, d: h.d, c: h.c ? 1 : 0, x: +mult.toFixed(2), ...(aw !== 1 ? { am: aw } : {}), s: same > 1 ? 1 : 0, u: def.hits && def.hits > 1 ? def.hits : undefined, h: Math.max(0, mhp), hm: m.stats[0] }));
         }
@@ -969,14 +984,14 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
           if (mhp <= 0) break;
           const sk = pickSkill(x.c, r, m.el, { hp: 1, max: 1, foe: foe.side, foeHp: mhp / m.stats[0] }), bm = sk.def.el ? elemMult(sk.def.el, m.el) : B.neutralMult, bw = am(sk.def.el || x.el[0]);
           const tu = live(you.side.fx.atkUp, r), team = tu && tu.team ? 1 + tu.amt : 1;
-          const bh = hit(x.b.stats[2] * team, m.stats[3] * (1 - (live(foe.side.fx.defDown, r)?.amt || 0)), sk.def.coef * sk.off * B.beastCoefScale, bm * bw, 5, 150);
+          const bh = hit(x.b.stats[2] * team, m.stats[3] * armor * (1 - (live(foe.side.fx.defDown, r)?.amt || 0)), sk.def.coef * sk.off * B.beastCoefScale * theirs * banned(sk.def.el || x.el[0]), bm * bw, 5, 150);
           mhp -= bh.d;
           push(rec({ r, w: 'b', n: x.b.name, sp: x.b.sp, ...(x.b.mut ? { mu: 1 } : {}), k: sk.def.name, e: sk.def.el || x.el[0], to: m.name, d: bh.d, c: 0, x: +bm.toFixed(2), ...(bw !== 1 ? { am: bw } : {}), s: 0, h: Math.max(0, mhp), hm: m.stats[0] }));
         }
       } else {
         if (foe.side.skip > 0) { foe.side.skip--; push(rec({ r, w: 'm', n: m.name, k: 'Choáng váng', e: '', to: m.name, d: 0, c: 0, x: 1, s: 0, f: 'skip', ts: 'm', h: Math.max(0, mhp), hm: m.stats[0] })); continue; }
         const up = live(foe.side.fx.atkUp, r), down = live(foe.side.fx.atkDown, r);
-        const atk = m.stats[2] * (1 + (up ? up.amt : 0)) * (1 - (down ? down.amt : 0));
+        const atk = m.stats[2] * (1 + (up ? up.amt : 0)) * (1 - (down ? down.amt : 0)) * (rule?.id === 'rage' ? 1 + 0.1 * (r - 1) : 1);
         const { def, off } = pickSkill(foe, r, p.linh, { hp: mhp, max: m.stats[0], foe: you.side, foeHp: p.hp / S.maxHp });
         if (def.fx) {
           const a = cast(def, r, foe, you, atk);
@@ -999,7 +1014,7 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
       push(rec({ r, w: 'q', n: pet.n, k: PB.GUARD, d: 0, c: 0, x: 1, s: 0, f: 'heal', a, ts: 'p', h: p.hp, hm: S.maxHp }));
     }
   }
-  const outcome = mhp <= 0 ? 'win' : p.hp <= 0 ? 'lose' : 'draw';
+  const outcome: 'win' | 'lose' | 'draw' = mhp <= 0 ? 'win' : p.hp <= 0 ? 'lose' : 'draw';
   if (outcome === 'lose') p.hp = 1;
   log.push(outcome === 'win' ? 'Thắng' : outcome === 'lose' ? 'Bại' : 'Hòa (hết hiệp)');   // the verdict is kept even when the log is full
   return { outcome, log, rounds };
@@ -1567,8 +1582,8 @@ export function tryTame(st: GameState, m: Beast, sp: C.Species, chips: string[],
   if (st.beasts.length >= B.penCapacity) return missed(m, 'pen', chips, rep, log);
   if (st.inv.taming.every((n) => n <= 0)) autoBuyTal(st, st.set.tame.grade, chips);
   if (st.inv.taming.every((n) => n <= 0)) return missed(m, 'tal', chips, rep, log);
-  st.decision = { id: ++st.uid, kind: 'tame', beast: m, log: log || [], until: st.clock + B.tameDecisionSec * 1000 };
-  chips.push('Chờ ngươi quyết định thu phục');
+  st.tames = [...(st.tames || []), { id: ++st.uid, kind: 'tame' as const, beast: m, log: [] }].slice(-B.tameQueueMax);
+  chips.push('Đang chờ ngươi thu phục');
   return null;
 }
 
@@ -1697,12 +1712,9 @@ export function tick(st: GameState, rep?: Report) {
   if (rep && st.recovery) rep.recoveryTicks++;
   // Dốn Ngộ is decided at the start of the tick, in Retreat_Mode only
   const epi = mode0 === 'retreat' && next(st.streams, 'cult') < B.epiphanyP;
-  // an unanswered taming question lapses after Tame_Decision_Seconds of game time: the creature is let go and the journey goes on
+  // a taming question saved before the waiting line existed (it held the journey and lapsed on its own) joins the line
   const dq = st.decision;
-  if (dq && dq.kind === 'tame') {
-    if (dq.until == null) dq.until = st.clock + B.tameDecisionSec * 1000;   // a question saved before this rule existed
-    else if (st.clock >= dq.until && !dq.tutor) { st.decision = null; feed(st, { kind: 'system', text: `Bỏ qua ${dq.beast.name} (hết thời gian quyết định).` }); }
-  }
+  if (dq && dq.kind === 'tame' && !dq.tutor) { st.tames = [...(st.tames || []), { id: dq.id, kind: 'tame' as const, beast: dq.beast, log: [] }].slice(-B.tameQueueMax); st.decision = null; }
   if (st.decision) { if (rep) rep.blockedTicks++; }   // the journey waits for the player's answer
   else if (mode0 === 'adventure' && !st.recovery && (tutorTame(st) || next(st.streams, 'enc') < B.encounterChance)) {
     const k = tutorTame(st) ? 0 : weighted(st.streams, 'enc', encounterWeights(zone, ph, dropEventAt(zone.id, startMs)));   // the taming job: a creature every time
@@ -1714,6 +1726,7 @@ export function tick(st: GameState, rep?: Report) {
   ensureWork(st);   // the postings of Thú đi làm (lib/work.ts): a new board, or a new posting for each place that is finished
   runExpo(st);   // Triển Lãm (lib/expo.ts): a visitor when it is time (no random numbers are drawn from the journey's streams)
   ensureOrders(st);   // the buyers of Phường Thị (lib/orders.ts): a new board, or a new buyer for each place that is finished (no random numbers are drawn)
+  ensureToday(st);   // Hôm Nay: the day's Kỳ Ngộ, the tower's lives and the week (no random numbers are drawn)
   ensureQuest(st);   // today's daily quest exists from the first tick of the day (no random numbers are drawn)
   // daily content: the day's chronicle headline once, and a journey beat every few minutes of adventure (no random numbers, no game numbers change)
   if (!st.decision) {
@@ -1873,6 +1886,102 @@ export function petOff(st: GameState): Res {
   if (!st.pets || st.pets.on === null) return fail('E_BAD_REQUEST', 'Không có Linh Sủng nào đang đi theo.');
   st.pets.on = null;
   return ok('');
+}
+
+// ---------- Hôm Nay (lib/today.ts): Tháp Thử Luyện, Kỳ Ngộ with a choice, the stance for Phó Bản and the weekly goal. All of them wait for the server.
+function ensureToday(st: GameState) {
+  const day = D.dayKey(st.clock), w = W.weekIndex(st.clock);
+  if (!st.tower || st.tower.day !== day) st.tower = TD.towerOn(st.tower, day, levelOf(st.player));
+  if (!st.fates || st.fates.day !== day) st.fates = TD.fatesOn(st.fates, day, st.seed);
+  if (!st.weekGoal || st.weekGoal.w !== w) st.weekGoal = TD.weekOn(st.weekGoal, w);
+}
+/** The player did something today: the day counts towards the week's goal. */
+export function markDay(st: GameState) {
+  ensureToday(st);
+  const day = D.dayKey(st.clock), g = st.weekGoal!;
+  if (!g.days.includes(day)) g.days = [...g.days, day];
+}
+const grantGoods = (st: GameState, goods: { key: string; qty: number }[], out: string[]) => {
+  for (const x of goods) { const info = stackInfo(x.key); if (info && giveStack(st, x.key, x.qty)) out.push(`+${x.qty} ${info.name}`); }
+};
+/** One try at the next floor. The fight is on a die of its own (the journey's streams are not touched) and costs nothing but a life when it is lost. */
+export function towerFight(st: GameState): Res {
+  ensureToday(st);
+  const t = st.tower!, day = t.day;
+  if (t.best >= TD.TOWER.floors) return fail('E_TOWER_TOP');
+  if (t.lives <= 0) return fail('E_TOWER_LIVES');
+  if (t.climbed >= TD.TOWER.perDay) return fail('E_TOWER_DAY');
+  const floor = t.best + 1, foe = TD.towerFoe(floor), rule = TD.ruleOfDay(day), S = pstats(st);
+  t.tries++;
+  const arena = { streams: newStreams(O.hash32(`tower|${worldSeed()}|${st.seed}|${day}|${floor}|${t.tries}`)), player: { ...st.player, hp: S.maxHp }, eq: st.eq, arts: st.arts } as unknown as GameState;
+  const alone = rule.id === 'solo';
+  const r = fightCore(arena, S, { name: foe.name, stats: foe.stats, el: foe.el, level: foe.level }, alone ? [] : bestParty(st), 1, null, alone || rule.id === 'noheal' ? null : petGuard(st), rule);
+  const got: string[] = [];
+  if (r.outcome === 'win') {
+    t.best = floor; t.climbed++;
+    const rw = TD.towerReward(floor);
+    got.push(`+${earn(st, rw.stones, 'tower').toLocaleString('vi-VN')} Linh Thạch`);
+    grantGoods(st, rw.goods, got);
+    if (rw.item !== undefined) { const it = giftItem(st, rw.item, C.SLOTS[O.hash32(`tower|slot|${st.seed}|${floor}`) % C.SLOTS.length], levelOf(st.player), `tower|${st.seed}|${floor}`); giveItem(st, it, undefined, 'Tháp Thử Luyện: '); got.push(it.name); }
+    if (floor % 10 === 0) feed(st, { kind: 'story', text: `Vượt tầng ${floor} Tháp Thử Luyện.` });
+  } else t.lives--;
+  markDay(st);
+  return ok(r.outcome === 'win' ? `Vượt tầng ${floor}.` : `Chưa qua được tầng ${floor}.`, { floor, outcome: r.outcome, log: r.log, foe: foe.name, got });
+}
+/** Answer one of the waiting Kỳ Ngộ: the safe way, or the risky one (its odds are shown to the player beforehand). */
+export function fateChoose(st: GameState, id: unknown, risk: unknown): Res {
+  ensureToday(st);
+  const box = st.fates!, open = box.list.find((x) => x.id === id), f = open && TD.FATE(open.k);
+  if (!open || !f) return fail('E_NOT_FOUND', 'Kỳ ngộ này đã qua.');
+  if (typeof risk !== 'boolean') return fail('E_BAD_REQUEST');
+  const L = levelOf(st.player), S = pstats(st), got: string[] = [];
+  const win = !risk || hash01(`fate|${worldSeed()}|${st.seed}|${open.id}`) < TD.fateOdds(f, st.player.linh);
+  box.list = box.list.filter((x) => x !== open);
+  const gain = !risk ? f.safe.gain : win ? f.risk.gain : null;
+  if (gain) {
+    if (gain.stones) got.push(`+${earn(st, gain.stones * L, 'fate').toLocaleString('vi-VN')} Linh Thạch`);
+    const goods: { key: string; qty: number }[] = [];
+    if (gain.taming) goods.push({ key: 'shop:taming0', qty: gain.taming });
+    if (gain.tamingHigh) goods.push({ key: 'shop:taming1', qty: gain.tamingHigh });
+    if (gain.pill) goods.push({ key: 'shop:hp0', qty: gain.pill });
+    if (gain.pillHigh) goods.push({ key: 'shop:hp1', qty: gain.pillHigh });
+    if (gain.mats) { const z = C.ZONE(st.zone), m = z.materials[O.hash32(`fate|mat|${st.seed}|${open.id}`) % z.materials.length]; goods.push({ key: `mat:${m.id}`, qty: gain.mats }); }
+    grantGoods(st, goods, got);
+    if (gain.item !== undefined) { const it = giftItem(st, gain.item, C.SLOTS[O.hash32(`fate|slot|${st.seed}|${open.id}`) % C.SLOTS.length], L, `fate|${st.seed}|${open.id}`); giveItem(st, it, undefined, 'Kỳ ngộ: '); got.push(it.name); }
+    if (gain.cp) { const x = cultRate(L) * gain.cp; st.player.cp += x; got.push(`+${x.toLocaleString('vi-VN')} Tu Vi`); advance(st); }
+  } else {
+    const loss = f.risk.loss;
+    if (loss.hp) { const x = Math.max(0, Math.min(st.player.hp - 1, Math.floor(S.maxHp * loss.hp))); st.player.hp -= x; got.push(`-${x} Sinh Lực`); }
+    if (loss.injury) { st.player.injury = Math.max(st.player.injury || 0, B.injuryTicks); got.push('Thương Thế'); }
+    if (loss.stones) { const x = Math.floor(st.stones * loss.stones); if (x > 0) { spend(st, x, 'robbed'); got.push(`-${x.toLocaleString('vi-VN')} Linh Thạch`); } }
+    if (loss.cp) { const x = Math.min(Math.floor(st.player.cp), cultRate(L) * loss.cp); st.player.cp -= x; if (x > 0) got.push(`-${x.toLocaleString('vi-VN')} Tu Vi`); }
+  }
+  box.done = [...box.done, { k: f.id, risk, win, got }];
+  markDay(st);
+  return ok(!risk ? f.safe.text : win ? f.risk.win : f.risk.lose, { k: f.id, risk, win, got });
+}
+export function setStance(st: GameState, day: string, s: unknown): Res {
+  if (!TD.STANCES.some((x) => x.id === s)) return fail('E_BAD_REQUEST');
+  st.raidPlan = { day, s: s as TD.Stance };
+  markDay(st);
+  return ok(`Thế trận hôm nay: ${TD.stanceName(s as TD.Stance)}.`);
+}
+/** Open one weekly chest: a Địa artifact, Linh Thạch, Khế Ước Phù and a Linh Noãn (Linh Thạch instead when the nest is full). */
+export function weekChest(st: GameState): Res {
+  ensureToday(st);
+  const g = st.weekGoal!;
+  if (TD.chestsReady(g) <= 0) return fail('E_WEEK_NOT_READY');
+  if (g.owed > 0) g.owed--; else g.got = true;
+  const L = levelOf(st.player), W_ = TD.WEEK_CHEST, got: string[] = [];
+  const key = `week|${st.seed}|${g.w}|${g.owed}|${st.uid}`;
+  const it = giftItem(st, W_.item, C.SLOTS[O.hash32(`${key}|slot`) % C.SLOTS.length], L, key);
+  giveItem(st, it, undefined, 'Rương tuần: '); got.push(it.name);
+  let stones = W_.stonesPerLv * L;
+  if (st.pets && st.pets.eggs.length < PB.PET.eggMax) { st.pets.eggs.push({ id: ++st.uid, hatch: st.tick + PB.PET.hatchTicks }); got.push('Linh Noãn'); } else stones *= 2;
+  got.push(`+${earn(st, stones, 'week_chest').toLocaleString('vi-VN')} Linh Thạch`);
+  grantGoods(st, [{ key: 'shop:taming1', qty: W_.taming }], got);
+  feed(st, { kind: 'story', text: 'Mở Rương Tuần.' });
+  return ok('Đã mở Rương Tuần.', { got });
 }
 
 // ---------- state

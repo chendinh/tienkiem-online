@@ -797,6 +797,22 @@
   }
 }
 @layer game {
+  /* a name under each medallion on the phone: round pictures alone looked alike */
+  @media (max-width: 720px) {
+    .app { --topH: 64px; }
+    .app .top .topNav { gap: 2px; }
+    .app .top .topNav .nav.pic.quick, .app .top .topNav .nav.pic.alt.daily.quick { flex-direction: column; justify-content: center; gap: 2px; width: 46px; height: auto; min-width: 0; border-radius: var(--r-sm); }
+    .app .top .topNav .nav.pic.quick .navArt { width: 36px; height: 36px; flex: none; }
+    .app .top .topNav .nav.pic.quick .lbl { position: static; display: block; width: auto; height: auto; overflow: visible; clip: auto; font: 600 8.5px / 1.2 var(--font-text); letter-spacing: 0; white-space: nowrap; color: var(--text-1); text-shadow: 0 1px 2px #000; }
+  }
+  /* the narrowest phones: smaller medallions and names (fitTop already drops Linh Thú Viên and Tinh Đồ into the menu when they do not fit) */
+  @media (max-width: 360px) {
+    .app .top .topNav .nav.pic.quick, .app .top .topNav .nav.pic.alt.daily.quick { width: 42px; }
+    .app .top .topNav .nav.pic.quick .navArt { width: 32px; height: 32px; }
+    .app .top .topNav .nav.pic.quick .lbl { font-size: 8px; }
+  }
+}
+@layer game {
   /* tags at the top of the welcome-back window: today's quest, the drop event, the phenomenon of the current zone */
   .repTags { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-2) 0 var(--sp-3); }
   .repTag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 12px; text-align: left; font: inherit; font-size: var(--fs-xs); line-height: 1.35; color: var(--text-2); border-radius: var(--r-sm); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.3); cursor: pointer; }

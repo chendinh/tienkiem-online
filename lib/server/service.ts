@@ -33,10 +33,11 @@ export function createState(gender: 'f' | 'm' | undefined, now: number, email?: 
 
 // What the browser may see: no seeds, no RNG positions, no request cache (Requirement 13.16).
 // The open question with the numbers the player needs, all computed here (Requirement 31.8).
-function decisionView(st: G.GameState, now: number) {
+const tameView = (st: G.GameState, d: G.TameAsk) => { const sp = G.SP(d.beast.sp); return { ...d, log: [] as string[], grades: B.tameGradeMult.map((_, g) => ({ grade: g, have: st.inv.taming[g], p: G.tameProb(st, sp, d.beast, g) })), penFull: st.beasts.length >= B.penCapacity }; };
+function decisionView(st: G.GameState) {
   const d = st.decision;
   if (!d) return null;
-  if (d.kind === 'tame') { const sp = G.SP(d.beast.sp); return { ...d, grades: B.tameGradeMult.map((_, g) => ({ grade: g, have: st.inv.taming[g], p: G.tameProb(st, sp, d.beast, g) })), penFull: st.beasts.length >= B.penCapacity, msLeft: Math.max(0, Math.min(B.tameDecisionSec * 1000, (d.until ?? now + B.tameDecisionSec * 1000) - now)) }; }
+  if (d.kind === 'tame') return tameView(st, d);
   if (d.kind === 'npc') { const S = G.pstats(st); return { ...d, mine: S.atk + S.def + S.spd + Math.round(S.maxHp / 8), hp: st.player.hp, maxHp: S.maxHp }; }
   const pv = G.previewBreakthrough(st);
   return { ...d, preview: pv.ok ? pv.data : null };
@@ -48,7 +49,7 @@ export function toView(st: G.GameState, now: number, logsSince = 0) {
     ...rest,
     feed: cutFeedLogs(st.feed, logsSince),
     ledger: ledger.slice(-40), ledgerBalance: G.ledgerSum(st), ledgerDaily,
-    pending: reports.filter((r) => !r.seen), decision: decisionView(st, now),
+    pending: reports.filter((r) => !r.seen), decision: decisionView(st), tames: (st.tames || []).map((d) => tameView(st, d)),
     now, odds: G.oddsOf(st, now), zones: G.zonesView(st, now), events: G.eventsView(now), week: W.weekView(now),
     shop: C.SHOP.map((s) => ({ ...s, sell: G.sellPrice(s) })), materials: C.MATERIALS,
     caps: { bag: B.bagCapacity, stash: B.overflowCapacity, pen: B.penCapacity, party: B.maxParty, stoneMax: B.stoneMax, stackMax: B.stackMax, maxQty: B.maxPurchaseQty },
@@ -143,6 +144,9 @@ const INTENTS: Record<string, Handler> = {
   ...PURE_INTENTS,
   decide: (st, b) => G.decide(st, b),
   break: (st, b) => G.attemptBreakthrough(st, { pill: b.pill === true, trib: b.trib === true, src: 'player' }),
+  tower: (st) => G.towerFight(st),
+  fate: (st, b) => G.fateChoose(st, b.id, b.risk),
+  week_chest: (st) => G.weekChest(st),
   ack: (st, b) => { const r = st.reports.find((x) => x.id === b.id); if (!r) return G.fail('E_NOT_FOUND'); r.seen = true; return G.ok(''); },
   cosmetic: (st, b) => cosmetic(st, b),
 };
@@ -151,7 +155,7 @@ const INTENTS: Record<string, Handler> = {
 type AsyncHandler = (acc: string, st: G.GameState, b: any, now: number) => Promise<G.Res>;
 const ASYNC_INTENTS: Record<string, AsyncHandler> = {
   ...(MARKET_ON ? { market_list: M.list, market_cancel: M.cancel, market_offer: M.offer, market_withdraw: M.withdraw, market_accept: M.accept, market_decline: M.decline, market_claim: M.claim } : {}),
-  raid_join: RD.join, raid_leave: RD.leave, raid_auto: RD.setAuto, raid_claim: RD.claim,
+  raid_join: RD.join, raid_leave: RD.leave, raid_auto: RD.setAuto, raid_claim: RD.claim, raid_stance: RD.stance,
   zoo_harvest: zooHarvest,
 };
 const READ_ONLY = new Set(['preview']);

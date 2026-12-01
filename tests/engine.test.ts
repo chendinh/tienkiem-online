@@ -353,8 +353,9 @@ const auto = (st: G.GameState, on: boolean) => { Object.assign(st.set, { autoTam
 function runUntilDecision(kind: 'tame' | 'npc', from = 100, tries = 400) {
   for (let seed = from; seed < from + tries; seed++) {
     const st = fresh(seed); auto(st, false); st.set.autoBreak = true; st.inv.trib = 99; st.inv.taming = [50, 50, 50, 50];
-    for (let i = 0; i < 4000 && !st.decision; i++) G.settle(st, 1);   // one tick at a time: a taming question lapses on its own, so it must be caught while open
-    if (st.decision && st.decision.kind === kind) return st;
+    const found = () => (kind === 'tame' ? !!st.tames?.length : st.decision?.kind === kind);
+    for (let i = 0; i < 4000 && !found() && (kind === 'tame' || !st.decision); i++) G.settle(st, 1);
+    if (found()) return st;
   }
   throw new Error('no decision of kind ' + kind);
 }
@@ -378,39 +379,40 @@ test('a journey meets something on about 40% of the ticks it is not recovering (
   const rep = G.settle(st, 20000), N = rep.ticks - rep.recoveryTicks;
   assert.ok(Math.abs(rep.encounters - N * B.encounterChance) <= 4 * sigma(N, B.encounterChance), `${rep.encounters} of ${N}`);
 });
-test('Auto Tame off: a notable Linh Thú asks the player and the journey waits (decision)', () => {
+test('Auto Tame off: a notable Linh Thú waits in a line and the journey goes on', () => {
   const st = runUntilDecision('tame');
-  const d = st.decision as Extract<G.Decision, { kind: 'tame' }>;
-  const feedLen = st.feed.length, tick = st.tick;
-  const rep = G.settle(st, 1);
-  assert.equal(rep.encounters, 0); assert.equal(st.feed.length, feedLen);   // nothing new happens while it waits
-  assert.equal(rep.blockedTicks, 1); assert.equal(st.tick, tick + 1);
-  assert.equal(G.decide(st, { id: d.id + 99, choice: 'skip' }).code, 'E_NO_DECISION');
-  assert.equal(G.decide(st, { id: d.id, choice: 'tame', grade: 9 }).code, 'E_BAD_REQUEST');
+  const d = st.tames![0];
+  assert.equal(st.decision, null);
+  assert.ok(G.settle(st, 400).encounters > 0);   // nothing is blocked
+  assert.ok(st.tames!.some((x) => x.id === d.id) || st.tames!.length === B.tameQueueMax);
+  const ask = st.tames![0];
+  assert.equal(G.decide(st, { id: ask.id + 99999, choice: 'skip' }).code, 'E_NO_DECISION');
+  assert.equal(G.decide(st, { id: ask.id, choice: 'tame', grade: 9 }).code, 'E_BAD_REQUEST');
   const left = st.inv.taming[1], had = st.beasts.length;
-  const r = G.decide(st, { id: d.id, choice: 'tame', grade: 1 });
-  assert.ok(r.ok); assert.equal(st.inv.taming[1], left - 1); assert.equal(st.decision, null);
+  const r = G.decide(st, { id: ask.id, choice: 'tame', grade: 1 });
+  assert.ok(r.ok); assert.equal(st.inv.taming[1], left - 1); assert.ok(!st.tames!.some((x) => x.id === ask.id));
   assert.equal(st.beasts.length, had + ((r.data as any).won ? 1 : 0));
-  assert.ok(G.settle(st, 400).encounters > 0);   // the journey goes on
 });
-test('Auto Tame off: an unanswered taming question is skipped on its own after Tame_Decision_Seconds', () => {
+test('the waiting line has no time limit and holds at most Tame_Queue_Max creatures', () => {
   const st = runUntilDecision('tame', 100);
-  const d = st.decision as Extract<G.Decision, { kind: 'tame' }>, ticks = Math.ceil((B.tameDecisionSec * 1000) / (B.tickSec * 1000)), before = JSON.stringify(st.inv.taming);
-  assert.ok(d.until! > st.clock);
-  G.settle(st, ticks - 1); assert.equal(st.decision?.id, d.id);   // still open just before the time is up
+  const before = JSON.stringify(st.inv.taming);
+  G.settle(st, 20000);
+  assert.equal(st.tames!.length, B.tameQueueMax);
+});
+test('a taming question saved before the waiting line joins it on the next tick', () => {
+  const st = runUntilDecision('tame', 100), d = st.tames!.shift()!;
+  st.tames = []; st.decision = d;
   G.settle(st, 1);
-  assert.ok(st.decision === null || st.decision.id !== d.id);       // gone
-  assert.ok(st.feed.some((e) => e.kind === 'system' && e.text.includes('hết thời gian')));
-  assert.equal(JSON.stringify(st.inv.taming), before);              // lapsing costs no talisman
+  assert.equal(st.decision, null); assert.ok(st.tames.some((x) => x.id === d.id));
 });
 test('Auto Tame off: skipping costs nothing; a full pen or no talisman is refused', () => {
   const st = runUntilDecision('tame', 300);
-  const d = st.decision!, before = JSON.stringify(st.inv.taming);
-  const full = structuredClone(st); while (full.beasts.length < B.penCapacity) full.beasts.push(full.decision && (full.decision as any).beast);
+  const d = st.tames![0], before = JSON.stringify(st.inv.taming);
+  const full = structuredClone(st); while (full.beasts.length < B.penCapacity) full.beasts.push(full.tames![0].beast);
   assert.equal(G.decide(full, { id: d.id, choice: 'tame', grade: 0 }).code, 'E_PEN_FULL');
   const none = structuredClone(st); none.inv.taming = [0, 0, 0, 0];
   assert.equal(G.decide(none, { id: d.id, choice: 'tame', grade: 0 }).code, 'E_NO_STOCK');
-  assert.ok(G.decide(st, { id: d.id, choice: 'skip' }).ok); assert.equal(JSON.stringify(st.inv.taming), before); assert.equal(st.decision, null);
+  assert.ok(G.decide(st, { id: d.id, choice: 'skip' }).ok); assert.equal(JSON.stringify(st.inv.taming), before); assert.ok(!st.tames!.some((x) => x.id === d.id));
 });
 test('Tu Sĩ: the player chooses to fight or avoid when Auto Fight is off', () => {
   const a = runUntilDecision('npc'), d = a.decision as Extract<G.Decision, { kind: 'npc' }>;
@@ -1416,7 +1418,7 @@ test('Nhập Môn pays no random number: the random streams are left as they wer
 test('the hint texts only use the numbers the page can fill, and every hint topic is in the guide', async () => {
   const { TOPICS, TOUR_IDS, fill } = await import('../lib/tour');
   assert.equal(new Set(TOUR_IDS).size, TOUR_IDS.length, 'ids are unique');
-  for (const t of TOPICS) for (const s of [t.hint || '', t.guide]) assert.ok(!/\{\w+\}/.test(fill(s, { offline: 1, tameSec: 1, bag: 1, stash: 1, pen: 1 })), `${t.id}: a number is left unfilled`);
+  for (const t of TOPICS) for (const s of [t.hint || '', t.guide]) assert.ok(!/\{\w+\}/.test(fill(s, { offline: 1, tameMax: 1, bag: 1, stash: 1, pen: 1 })), `${t.id}: a number is left unfilled`);
   assert.equal(fill('{pen} chỗ', { pen: 100 }), '100 chỗ');
   assert.ok(TOPICS.filter((t) => t.hint).length >= 8);
 });

@@ -5,6 +5,7 @@
 // A fighter is a SNAPSHOT of the player's fighting numbers (taken when they join, refreshed when they open the screen before the fight), so the fight never has to load saves.
 // Fairness between levels: a fighter hits with its own Công Kích (a stronger player does more), but the Dị Thú hurts each one by a share of that fighter's own Sinh Lực,
 // lowered by its Phòng Ngự compared with the Phòng Ngự of its level. So a new player is not killed in one blow and still stays for the film.
+import * as TD from './today';
 import * as C from './content';
 import * as A from './arts';
 import { BALANCE as B, baseStat as baseStatOf } from './balance';
@@ -121,7 +122,10 @@ export const prevDay = (day: string) => new Date(Date.parse(day + 'T00:00:00Z') 
 export interface Fighter {
   pid: string; name: string; g: 'f' | 'm'; arch: string; hair: number; level: number; realm: number; sub: number; el: string; cls: string;
   skills: string[]; atk: number; def: number; spd: number; hp: number; crit: number; critdmg: number; power: number; av?: string;
+  plan?: TD.RaidPlan;   // the stance chosen for a day (lib/today.ts); stripped before a fighter is shown to anyone else
 }
+/** A fighter as others may see it: without the stance (it would give the answer away). */
+export const unplanned = ({ plan: _p, ...f }: Fighter): Fighter => f;
 /** The kind of cultivator a player looks like on the stage (components/Cultivator.tsx), from the môn of the weapon and the element. */
 export const archOf = (cls: string, el: string) => (el === 'Âm' ? 'Ma Tu' : cls === 'kiem' ? 'Kiếm Tu' : cls === 'dao' || cls === 'quyen' ? 'Thể Tu' : cls === 'phat' ? 'Phù Sư' : cls === 'cam' || cls === 'tieu' ? 'Đan Sư' : 'Tán Tu');
 // The Phòng Ngự a player of this level has with no gear: a fighter with more takes less from the Dị Thú.
@@ -241,7 +245,8 @@ export function bossStats(fs: Fighter[], day: string, boss: Boss) {
 /** The whole fight. Fighters act fastest first, then the Dị Thú answers. Deterministic from the day and the fighters. hpMul (the demo stage only, lib/raiddemo.ts)
  *  makes the Dị Thú sturdier or frailer, to show a given ending. */
 export function fight(boss: Boss, fs: Fighter[], day: string, hpMul = 1): Result {
-  const bs = bossStats(fs, day, boss);
+  // the Dị Thú is measured without the stances, so the right one really tilts the fight
+  const bs = bossStats(fs.map(unplanned), day, boss);
   const { win, rounds, max, dmg, ko, mvp } = battle(boss, fs, day, hpMul === 1 ? bs.hp : Math.max(100 * HIT_MULT, Math.round(bs.hp * hpMul)), bs.def, bs.pow);
   return { win, rounds, max, dmg, ko, mvp };
 }
@@ -304,7 +309,7 @@ function battle(boss: Boss, fs: Fighter[], seed: string, max: number, bossDef: n
       for (let h = 0; h < (s.hits || 1); h++) {
         const v = 0.88 + rnd() * 0.24, cr = rnd() < (f.crit + (critUp.until >= r ? critUp.amt : 0) + (s.crit || 0)) / 100;
         const atk = f.atk * up;
-        d += Math.max(1, Math.round(atk * s.coef * elMult(s.el || f.el, boss.el) * v * (atk / (atk + dd)) * (cr ? f.critdmg / 100 : 1) * B.combatPace * HIT_MULT));
+        d += Math.max(1, Math.round(atk * s.coef * elMult(s.el || f.el, boss.el) * v * (atk / (atk + dd)) * (cr ? f.critdmg / 100 : 1) * B.combatPace * HIT_MULT * (TD.stanceRight(f.plan, seed) ? TD.STANCE_HIT : 1)));
         c = c || cr;
       }
       hp = Math.max(0, hp - d); dmg[i] += d;
@@ -343,7 +348,7 @@ function battle(boss: Boss, fs: Fighter[], seed: string, max: number, bossDef: n
         if (sh) b.g = 1;
         for (const j of targets) {
           const f = fs[j], ratio = clamp(f.def / baseDef(f.level), 0.5, 3);
-          const pct = BOSS_POWER * teamPow * sk.coef * share * (rage ? RAGE_MULT : 1) * clamp(1.15 - 0.15 * ratio, 0.7, 1.1) * elMult(boss.el, f.el) * (0.85 + rnd() * 0.3) * soft * (1 - sh);
+          const pct = BOSS_POWER * teamPow * sk.coef * share * (rage ? RAGE_MULT : 1) * clamp(1.15 - 0.15 * ratio, 0.7, 1.1) * elMult(boss.el, f.el) * (0.85 + rnd() * 0.3) * soft * (1 - sh) * (TD.stanceRight(f.plan, seed) ? TD.STANCE_TAKEN : 1);
           const d = Math.max(1, Math.round(f.hp * pct));
           press.want += f.hp * (pct / Math.max(0.05, soft * (1 - sh))); press.took += Math.min(cur[j], d);
           cur[j] = Math.max(0, cur[j] - d);
@@ -361,14 +366,15 @@ function battle(boss: Boss, fs: Fighter[], seed: string, max: number, bossDef: n
 }
 
 // ---------- rewards
-export interface Reward { stones: number; goods: { key: string; qty: number }[]; rank: number; share: number; items?: LootItem[] /* the Thiên prize pieces this fighter got (lib/raidloot.ts) */ }
+export interface Reward { stance?: boolean /* the right stance was taken */; stones: number; goods: { key: string; qty: number }[]; rank: number; share: number; items?: LootItem[] /* the Thiên prize pieces this fighter got (lib/raidloot.ts) */ }
 /** What one fighter gets: Linh Thạch by level, more for a win and for a bigger share of the damage; goods for a win; a Bí Kíp of the Dị Thú's element for the best three of a win. */
 export function rewardOf(boss: Boss, res: Result, fs: Fighter[], i: number, day: string): Reward {
   const f = fs[i], n = fs.length;
   const order = fs.map((_, j) => j).sort((a, b) => res.dmg[b] - res.dmg[a] || a - b), rank = order.indexOf(i) + 1;
   const share = res.dmg[i] / Math.max(1, res.dmg.reduce((a, b) => a + b, 0));
   const c = clamp(share * n, 0, 3);   // 1 = an average share
-  const stones = Math.round(f.level * (res.win ? 120 : 50) * (0.7 + 0.3 * c) * (rank === 1 && n > 1 ? 1.5 : 1));
+  const right = TD.stanceRight(f.plan, day);
+  const stones = Math.round(f.level * (res.win ? 120 : 50) * (0.7 + 0.3 * c) * (rank === 1 && n > 1 ? 1.5 : 1) * (right ? 1 + TD.STANCE_BONUS : 1));
   const goods: Reward['goods'] = [];
   if (res.win) {
     goods.push({ key: 'shop:taming1', qty: 2 }, { key: 'shop:hp1', qty: 2 }, { key: `mat:${boss.mat}`, qty: 3 + Math.min(5, Math.floor(c * 2)) }, { key: 'mat:linhthao', qty: 60 });
@@ -380,5 +386,5 @@ export function rewardOf(boss: Boss, res: Result, fs: Fighter[], i: number, day:
       if (list.length) goods.push({ key: `book:${list[Math.floor(rng(`raid|bk|${day}|${f.pid}`)() * list.length)].name}`, qty: 1 });
     }
   } else goods.push({ key: 'shop:hp0', qty: 2 }, { key: 'mat:linhthao', qty: 25 });
-  return { stones, goods, rank, share };
+  return { stones, goods, rank, share, ...(right ? { stance: true } : {}) };
 }

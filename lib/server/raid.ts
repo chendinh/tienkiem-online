@@ -100,6 +100,7 @@ async function resolve(day: string, now: number) {
       await query(`UPDATE raid_entries SET idx = $3, reward = $4::jsonb WHERE day = $1 AND acc = $2`, [day, rows[i].acc, i, JSON.stringify(rw)]);
     }
     const film: Film = { day, boss: boss.id, at: row.at, win: res.win, max: res.max, fighters: fs, rounds: res.rounds, dmg: res.dmg, ko: res.ko, mvp: res.mvp, loot };
+    film.fighters = fs.map(R.unplanned);
     await query(`UPDATE raids SET status = 'done', n = $2, film = $3::jsonb, done = $4 WHERE day = $1`, [day, rows.length, JSON.stringify(film), now]);
     films.set(day, film);
   });
@@ -117,7 +118,7 @@ async function crowdOf(day: string, acc: string): Promise<{ count: number; list:
   const all = (await query<{ acc: string; fighter: R.Fighter }>(`SELECT acc, fighter FROM raid_entries WHERE day = $1 UNION ALL SELECT acc, fighter FROM raid_auto WHERE acc NOT IN (SELECT acc FROM raid_entries WHERE day = $1)`, [day])).rows;
   const mine = all.find((r) => r.acc === acc);
   const rest = all.filter((r) => r.acc !== acc).map((r) => r.fighter).sort((a, b) => b.power - a.power).slice(0, mine ? SHOW - 1 : SHOW);
-  return { count: all.length, list: mine ? [mine.fighter, ...rest] : rest };
+  return { count: all.length, list: (mine ? [mine.fighter, ...rest] : rest).map(R.unplanned) };
 }
 
 export interface Claim { day: string; boss: string; win: boolean; reward: R.Reward }
@@ -195,6 +196,14 @@ export async function setAuto(acc: string, st: G.GameState, body: any, now: numb
   const day = R.raidDay(now);
   if (now < (await atOf(day))) await query(`INSERT INTO raid_entries (day, acc, fighter, joined) VALUES ($1, $2, $3::jsonb, $4) ON CONFLICT (day, acc) DO NOTHING`, [day, acc, JSON.stringify(f), now]);
   return G.ok('Mỗi ngày sẽ tự tham gia Phó Bản.');
+}
+/** Choose the stance for today's fight (before it starts): kept in the save, and put on today's entry when the player is already in. */
+export async function stance(acc: string, st: G.GameState, body: any, now: number): Promise<Res> {
+  const day = R.raidDay(now), at = await atOf(day);
+  if (now >= at) return G.fail('E_RAID_CLOSED');
+  const res = G.setStance(st, day, body && body.s);
+  if (res.ok) await query(`UPDATE raid_entries SET fighter = $3::jsonb WHERE day = $1 AND acc = $2`, [day, acc, JSON.stringify(fighterOf(st, await publicId(acc)))]);
+  return res;
 }
 /** Take the reward of a fought day into the save. A good that does not fit (the counter is full) is paid in Linh Thạch at its Phường Thị price instead. */
 export async function claim(acc: string, st: G.GameState, body: any, _now: number): Promise<Res> {

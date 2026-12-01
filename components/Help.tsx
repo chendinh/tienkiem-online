@@ -5,6 +5,7 @@ import * as C from '@/lib/content';
 import * as D from '@/lib/daily';
 import * as PB from '@/lib/pets';
 import * as R from '@/lib/raid';
+import * as TD from '@/lib/today';
 import type { Guide } from './ds/InfoTip';
 import { Icon } from './ds/Icon';
 
@@ -62,7 +63,7 @@ export const HELP = {
   settings: (markup: number): Guide => ({ title: 'Cài đặt', lines: [
     <><b>Tự dùng đan:</b> sau mỗi trận uống Hồi Khí Đan cho đầy sinh lực. Vết thương nhỏ dùng đan hạng 1, đan lớn để dành lúc mất nhiều máu. Bế Quan thì không dùng.</>,
     <><b>Tự mua:</b> mua Hồi Khí Đan hạng 1 hoặc Khế Ước Phù khi hết, giá ×{markup} giá Phường Thị. Tự mua đan chỉ chạy khi bật tự dùng đan.</>,
-    <><b>Tắt tự động:</b> hành trình dừng lại chờ ngươi chọn thu phục, giao chiến hay đột phá, kể cả khi ngươi vắng mặt.</>,
+    <><b>Tắt tự động:</b> giao chiến và đột phá thì hành trình dừng lại chờ ngươi, kể cả khi ngươi vắng mặt. Thu phục thì không dừng: linh thú vào hàng chờ ở mục Hôm Nay.</>,
     <><b>Tự mặc, tự học:</b> tắt thì đồ nằm trong túi, bí kíp nằm trong Thần Thông để ngươi tự quyết định.</>,
     <><b>Tự phân giải:</b> chỉ phân giải món không khóa, khi ô trang bị tương ứng đã có đồ khác.</>,
     <><b>Tự thu phục:</b> tắt thì game hỏi ngươi với quái đáng chú ý (Dị Biến, Tinh Anh, loài mới, rất nhỏ hoặc rất lớn). Hết hạng Khế Ước Phù đã chọn thì dùng hạng thấp hơn; Dị Biến luôn dùng phù mạnh nhất.</>,
@@ -121,7 +122,27 @@ export const HELP = {
     'Phần “mong” chỉ là lời nhắn; chủ quầy tự chọn đề nghị.',
     'Món bày rời khỏi túi cho tới khi đổi được hoặc dọn quầy. Quầy tự đóng sau 3 ngày, món về hòm thư.',
   ] }),
+  tower: (): Guide => ({ title: 'Tháp Thử Luyện', lines: [
+    'Địch ở mỗi tầng cố định, không mạnh yếu theo ngươi. Bại thì đổi pháp khí, Thần Thông, Linh Thú rồi đánh lại.',
+    'Mỗi ngày một luật khác. Tầng khó hôm nay có thể dễ vào hôm khác.',
+    `Mỗi ngày được thua ${TD.TOWER.lives} lần, vượt tối đa ${TD.TOWER.perDay} tầng. Thắng không mất lượt.`,
+    'Vào tháp luôn đầy Sinh Lực, không tốn đan, không ảnh hưởng hành trình.',
+    'Lần đầu vào tháp được bắt đầu gần sức mình, không phải leo từ tầng 1.',
+    'Thưởng nhận một lần ở mỗi tầng; tầng 5 có thêm phù và đan, tầng 10 có pháp khí hạng Địa.',
+  ] }),
+  fates: (): Guide => ({ title: 'Kỳ Ngộ', lines: [
+    `Mỗi ngày thêm ${TD.FATE_PER_DAY} kỳ ngộ, giữ tối đa ${TD.FATE_MAX}. Chúng đợi ngươi, không tự trôi mất.`,
+    'Đường chắc chắn được ít. Đường liều được nhiều, hỏng thì mất Sinh Lực, Linh Thạch hoặc bị thương.',
+    `Linh Căn trùng hệ của kỳ ngộ: đường liều thêm ${Math.round(TD.FATE_EL_BONUS * 100)}% cơ hội.`,
+  ] }),
+  week: (): Guide => ({ title: 'Rương Tuần', lines: [
+    `Trong tuần, ${TD.WEEK_NEED} ngày có làm ít nhất một việc: leo tháp, giải kỳ ngộ hoặc chọn thế trận Phó Bản.`,
+    'Nghỉ 2 ngày vẫn đủ. Tuần bắt đầu thứ Hai, lúc 7 giờ sáng (giờ Việt Nam).',
+    'Rương đã đạt mà chưa mở thì được giữ sang tuần sau.',
+    'Chuồng Linh Noãn đang có trứng thì phần trứng đổi thành Linh Thạch.',
+  ] }),
   raid: (): Guide => ({ title: 'Trảm Dị Thú', lines: [
+    `Đọc điềm báo rồi chọn thế trận trước giờ đánh. Chọn đúng: đánh mạnh hơn, chịu đòn nhẹ hơn, thêm ${Math.round(TD.STANCE_BONUS * 100)}% Linh Thạch. Chọn sai không bị phạt.`,
     `Mỗi ngày một Dị Thú. Ghi danh trước ${R.FIGHT_HOUR}:00 (giờ Việt Nam), đánh bằng chỉ số lúc đó.`,
     'Máy chủ đánh một lần cho mọi người, màn này chỉ chiếu lại.',
     'Thắng hay thua, ba món Thiên đều có chủ. Mỗi món bốc riêng: ngươi gây bao nhiêu phần trăm tổng sát thương thì có bấy nhiêu phần trăm cơ hội nhận. Gục giữa trận vẫn được tính.',

@@ -29,6 +29,7 @@ import { guestLook } from '@/lib/look';
 import { useGenImage } from '@/lib/useGenImage';
 import { Welcome, StarterBar, HintCard, GuideModal, Graduate, pickHint, ALL_HINTS } from './Onboarding';
 import { Coach } from './Coach';
+import { TodayStrip, TowerModal, FatesModal, WeekModal } from './Today';
 import { STARTER_IDS } from '@/lib/starter';
 import lore from '@/content/lore.json';
 import { Img, GenImg, ItemCard, BeastArt, LookTag, SizeMeter, Bar, ElChip, GenCtx, ZoomProvider, useZoom, fmt } from './ui';
@@ -114,7 +115,7 @@ function FeedRowInner({ e }: { e: FeedEntry }) {
 // `pend` (what the engine counts for the report) is not sent to the browser, but the rules still write to it.
 const forkState = (st: GS): GS => ({
   ...st, bag: st.bag.map((x) => ({ ...x })), stash: st.stash.map((x) => ({ ...x })), eq: Object.fromEntries(Object.entries(st.eq).map(([k, v]) => [k, v ? { ...v } : v])) as GS['eq'],
-  player: { ...st.player }, beasts: [...st.beasts], inv: structuredClone(st.inv), set: structuredClone(st.set), arts: structuredClone(st.arts), orders: st.orders ? structuredClone(st.orders) : st.orders, jobs: st.jobs ? structuredClone(st.jobs) : st.jobs, work: st.work ? structuredClone(st.work) : st.work, expo: st.expo ? structuredClone(st.expo) : st.expo, feed: [...st.feed], pend: {},
+  player: { ...st.player }, beasts: [...st.beasts], inv: structuredClone(st.inv), set: structuredClone(st.set), arts: structuredClone(st.arts), orders: st.orders ? structuredClone(st.orders) : st.orders, jobs: st.jobs ? structuredClone(st.jobs) : st.jobs, work: st.work ? structuredClone(st.work) : st.work, expo: st.expo ? structuredClone(st.expo) : st.expo, tames: st.tames && [...st.tames], feed: [...st.feed], pend: {},
 } as GS);
 
 function ZoomBridge({ r }: { r: { current: ((z: any) => void) | null } }) { r.current = useZoom(); return null; }
@@ -372,6 +373,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     else if (c !== 'cancel') toast(errText(c), false);
   };
   const removePk = async () => { if (await askConfirm({ title: 'Gỡ passkey?', body: 'Mọi passkey của tài khoản này sẽ bị gỡ. Ngươi vẫn đăng nhập được bằng cách khác nếu đã có email.', ok: 'Gỡ', danger: true })) { await authPost({ action: 'pk-remove' }); setUser((u) => ({ ...u, passkeys: 0 })); } };
+  const [taming, setTaming] = useState(false);   // the waiting line of creatures is open
   const [linkOpen, setLinkOpen] = useState(false), [nagGone, setNagGone] = useState(false), [replay, setReplay] = useState(false), [book, setBook] = useState(false), [coach, setCoach] = useState(false), [stageHp, setStageHp] = useState<number | null>(null);   // replay: the tutorial opened again from Cài đặt
   useEffect(() => { if (linkNote) toast(linkNote.t, linkNote.ok); }, [linkNote]);
   const stRef = useRef<GS | null>(null);
@@ -401,13 +403,13 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [ai, setAi] = useState<any>(null);
   const [codex, setCodex] = useState<null | 'bio' | 'story' | 'world' | 'daily'>(null);
   const [, setDailyTick] = useState(0);
-  const [modal, setModal] = useState<null | 'settings' | 'odds' | 'rank' | 'market' | 'jobs' | 'raid' | 'night' | 'daily' | 'pen' | 'dex' | 'arts' | 'dao' | 'title' | 'purity' | 'alchemy'>(null);
+  const [modal, setModal] = useState<null | 'settings' | 'odds' | 'rank' | 'market' | 'jobs' | 'raid' | 'night' | 'daily' | 'pen' | 'dex' | 'arts' | 'dao' | 'title' | 'purity' | 'tower' | 'fates' | 'week' | 'alchemy'>(null);
   // Linh Thú Viên is its own page: a full page load, so the game (its timers, canvases, music) is gone and the zoo has the whole phone to itself
   const [aiLock, setAiLock] = useState<string | null>(null);   // a guest pressed a feature that draws with AI: it opens after linking an email
   const goZoo = () => { if (guest) { setAiLock('Linh Thú Viên'); return; } cue.open(); window.location.assign('/linh-thu-vien'); };
   // Vạn Giới Tinh Đồ (the star chart of galaxies) is a page of its own too
   const goGalaxy = () => { cue.open(); window.location.assign('/tinh-ha'); };
-  const openWin = (w: 'market' | 'jobs' | 'raid' | 'pen' | 'dex' | 'arts' | 'alchemy') => { cue.open(); setSideOpen(false); setModal(w); };
+  const openWin = (w: 'market' | 'jobs' | 'raid' | 'pen' | 'dex' | 'arts' | 'alchemy' | 'daily' | 'tower' | 'fates' | 'week') => { cue.open(); setSideOpen(false); setModal(w); };
   const [view, setView] = useState<'journey' | 'hero'>('journey');   // phone only: one panel at a time instead of one very long page
   // Công việc is a screen of its own over the game (components/Jobs.tsx JobsScreen): the game under it is hidden (.app.jobsOn), and an address with ?cong-viec= opens it
   useEffect(() => { if (jobsInUrl()) setModal('jobs'); else if (raidInUrl()) setModal('raid'); }, []);
@@ -526,7 +528,11 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const act: Act = useCallback(async (type, payload = {}): Promise<ActRes> => {
     // The question of the journey: a skip, an avoid or a "later" is decided here. A taming or a fight has chance in it, so only the question closes at once
     // and the result (a new row in the journey) comes with the server's answer.
-    const closeAsk = (s: G.GameState, b: any): G.Res => (s.decision && s.decision.id === b.id ? ((s.decision = null), G.ok('')) : G.fail('E_NO_DECISION'));
+    const closeAsk = (s: G.GameState, b: any): G.Res => {
+      if (s.decision && s.decision.id === b.id) { s.decision = null; return G.ok(''); }
+      if (s.tames?.some((x) => x.id === b.id)) { s.tames = s.tames.filter((x) => x.id !== b.id); return G.ok(''); }
+      return G.fail('E_NO_DECISION');
+    };
     const pure = type === 'decide' ? (decideIsPure(payload) ? (s: G.GameState, b: any) => G.decide(s, b) : payload && (payload.choice === 'tame' || payload.choice === 'fight') ? closeAsk : undefined) : PURE_INTENTS[type];
     const st = stRef.current;
     if (!pure || !st || SERVER_FIRST.has(type)) return actNet(type, payload);
@@ -765,7 +771,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         </div>}
         <nav className="topNav" aria-label="Chức năng">
           <button type="button" aria-label="Phó Bản: Trảm Dị Thú" title="Phó Bản · Trảm Dị Thú: mỗi ngày một Dị Thú" className="nav pic raid quick" data-tone="gold" onClick={() => openWin('raid')}><span className="navArt raidArt" style={{ backgroundImage: `url(${raidArt(bossOfDay(raidDay(Date.now())).id, 'boss')})` }} aria-hidden="true" /><span className="navIco"><Icon name="atk" size={18} /></span><span className="lbl">Phó Bản</span>{raidLive(Date.now()) && <i className="raidLiveDot" aria-label="Đang khai chiến" />}</button>
-          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">Linh Thú Viên</span></button>
+          <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">{narrow ? 'Thú Viên' : 'Linh Thú Viên'}</span></button>
           <button type="button" aria-label="Tinh Đồ" title="Vạn Giới Tinh Đồ" className="nav pic galaxy quick" data-tone="azure" onClick={goGalaxy}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/galaxy.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="galaxy" size={18} /></span><span className="lbl">Tinh Đồ</span></button>
           <button type="button" aria-label="Phong Thần" className="nav pic rank quick" data-tone="gold" onClick={() => { cue.open(); setModal('rank'); }}><span className="navArt" style={{ backgroundImage: `url(${C.uiArt('ico_rank')})` }} aria-hidden="true" /><span className="navIco"><Icon name="crown" size={18} /></span><span className="lbl">Phong Thần</span></button>
           <button type="button" aria-label="Phường Thị" className="nav pic alt market" data-tone="gold" onClick={() => openWin('market')}><span className="navIco"><Icon name="stone" size={18} /></span><span className="lbl">Phường Thị</span></button>
@@ -826,6 +832,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
         </div>
       )}
       {p.prologueSeen && !replay && <StarterBar st={st} onBook={() => setBook(true)} />}
+      {/* Hôm Nay: shown once the first jobs of Nhập Môn are behind (or something is already waiting), so a brand new player is not handed everything at once */}
+      {p.prologueSeen && !replay && (!st.starter || st.starter.done.includes('tame') || L >= 3 || !!st.tames?.length) && <TodayStrip st={st} onOpen={(w) => { if (w === 'tames') { cue.open(); setTaming(true); } else openWin(w); }} />}
       <div className="mobView"><Seg<'journey' | 'hero'> label="Màn hình" value={view} onChange={setView} options={[{ v: 'journey' as const, label: <><Icon name="wind" size={15} /><span>Hành trình</span></>, title: 'Các lần gặp gỡ và trận đánh' }, { v: 'hero' as const, label: <><Icon name="lotus" size={15} /><span>Nhân vật</span></>, title: 'Chỉ số, đột phá, khu vực' }]} /></div>
       <main className={`main ${sideOpen ? 'sideOpen' : ''}`} data-view={view}>
         <section className="panel heroPanel">
@@ -906,7 +914,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {((!p.prologueSeen && !rep) || replay || (p.fresh && !rep)) && <Welcome st={st} aiOn={!!ai && ai.enabled && !ai.locked} guest={guest} onLink={() => setLinkOpen(true)} onDone={() => { const again = replay; setReplay(false); if (again || !(p.tour || []).includes('coach')) setTimeout(() => setCoach(true), 350); if (!p.prologueSeen || p.fresh) { p.prologueSeen = true; if (p.fresh) { freshSeen.current = true; delete p.fresh; } save(); re(); } }} />}
 
       {(() => {
-        const id = p.prologueSeen && !p.fresh && !rep && !stage && !modal && !codex && !replay && !book && !coach ? pickHint(st, p.tour || []) : null;
+        const id = p.prologueSeen && !p.fresh && !rep && !stage && !modal && !codex && !replay && !book && !coach && !st.decision && !taming ? pickHint(st, p.tour || []) : null;
         if (!id) return null;
         const seen = () => { p.tour = [...new Set([...(p.tour || []), id])]; save(); re(); };
         return <HintCard st={st} id={id} onDone={seen} onOff={() => { p.tour = [...ALL_HINTS]; save(); re(); }} onBook={() => { seen(); setBook(true); }} />;
@@ -988,6 +996,10 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {zoneOpen && <ZoneModal st={st} act={act} onClose={() => setZoneOpen(false)} />}
       {breakOpen && bott && <BreakModal st={st} onBreak={doBreak} onClose={() => setBreakOpen(false)} onLater={st.decision?.kind === 'break' ? () => { setBreakOpen(false); act('decide', { id: st.decision!.id, choice: 'later' }); } : undefined} />}
       {st.decision && !rep && !stage && p.prologueSeen && <DecisionBar st={st} act={act} onOpenBreak={() => setBreakOpen(true)} />}
+      {taming && !st.decision && !rep && !modal && !!st.tames?.length && <DecisionBar st={st} act={act} ask={st.tames[0]} onOpenBreak={() => setBreakOpen(true)} onClose={() => setTaming(false)} />}
+      {modal === 'tower' && <TowerModal st={st} act={act} onClose={() => setModal(null)} onGear={(w) => openWin(w)} />}
+      {modal === 'fates' && <FatesModal st={st} act={act} onClose={() => setModal(null)} />}
+      {modal === 'week' && <WeekModal st={st} act={act} onClose={() => setModal(null)} />}
       {modal === 'arts' && <Window title="Thần Thông" icon="bolt" info={HELP.arts()} wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}
       {modal === 'pen' && <Window title="Linh Thú" icon="paw" sub={`${st.beasts.length}/${st.caps.pen} Linh Thú`} info={HELP.pen(st.caps.party)} wide onClose={() => setModal(null)}><PenPanel st={st} act={act} say={say} zooLocked={guest ? () => setAiLock('Linh Thú Viên') : undefined} /></Window>}
       {modal === 'dex' && <Window title="Sưu Tập" icon="book" sub={dexTab === 'thu' ? `Linh Thú Đồ Giám · đã gặp ${seenSpecies}/${speciesAll.length} loài` : dexTab === 'di' ? 'Album Dị Biến' : dexTab === 'sung' ? 'Tâm Họa Lục' : 'Album Pháp Khí'} info={HELP.dex(dexTab)} wide onClose={() => setModal(null)}>

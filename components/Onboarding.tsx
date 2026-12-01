@@ -114,14 +114,14 @@ export function Welcome({ st, aiOn, guest, onLink, onDone }: { st: GS; aiOn: boo
 
 // ---------- after the story: Nhập Môn bar, one-time hints, and the Cẩm nang
 
-const tourVars = (st: GS) => ({ offline: st.config.offlineCapH, tameSec: B.tameDecisionSec, bag: st.caps.bag, stash: st.caps.stash, pen: st.caps.pen });
+const tourVars = (st: GS) => ({ offline: st.config.offlineCapH, tameMax: B.tameQueueMax, bag: st.caps.bag, stash: st.caps.stash, pen: st.caps.pen });
 
 // The topic worth showing now, or null: the first one that applies and that the player has not read yet.
 export function pickHint(st: GS, seen: string[]): string | null {
   const d = st.decision, items = st.bag.length + Object.values(st.eq).filter(Boolean).length;
   const rules: [string, boolean][] = [
-    ['mut', !!d && d.kind === 'tame' && !!d.beast.mut],
-    ['tame', !!d && d.kind === 'tame'],
+    ['mut', (!!d && d.kind === 'tame' && !!d.beast.mut) || !!st.tames?.some((x) => x.beast.mut)],
+    ['tame', (!!d && d.kind === 'tame') || !!st.tames?.length],
     ['npc', !!d && d.kind === 'npc'],
     ['break', !!d && d.kind === 'break'],
     ['recovery', st.recovery],

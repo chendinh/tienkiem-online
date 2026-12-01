@@ -1,0 +1,72 @@
+/* Hôm Nay (components/Today.tsx): the strip on the main screen and its windows. No looping animation: it is on screen all the time. */
+@layer game {
+  .todayStrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 0 0 var(--sp-3); }
+  .tdTile { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; text-align: left; border-radius: var(--r-md); border: 1px solid var(--line); background: rgb(8 18 26 / 0.86); color: var(--text-1); cursor: pointer; }
+  .tdTile > svg { flex: none; color: var(--gold-300); }
+  .tdTile span { display: grid; min-width: 0; line-height: 1.25; }
+  .tdTile small { font-size: var(--fs-2xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tdTile b { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tdTile.hot { border-color: var(--gold-300); background: linear-gradient(135deg, rgb(74 56 20 / 0.9), rgb(8 18 26 / 0.9)); }
+  .tdTile.done { opacity: 0.62; }
+  .tdTile.done > svg { color: var(--jade-300); }
+  .tdTile:active { transform: scale(0.97); }
+  .tdDot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--cinnabar-300); }
+  @media (max-width: 720px) {
+    .todayStrip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tdTile { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 4px; text-align: center; min-height: 62px; }
+    .tdTile span { justify-items: center; width: 100%; }
+    .tdTile small, .tdTile b { max-width: 100%; }
+  }
+
+  .twRule { display: grid; gap: 2px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--gold-300); background: rgb(74 56 20 / 0.35); }
+  .twRule small, .twHead small, .twResult small { font-size: var(--fs-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  .twRule b { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--gold-200); }
+  .twRule span { font-size: var(--fs-sm); }
+  .twFoe { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 12px; align-items: start; padding: 12px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--el, var(--gold-300)) 45%, transparent); background: rgb(0 0 0 / 0.25); }
+  .twFoe.boss { border-color: var(--cinnabar-300); }
+  .twPic { position: relative; width: 96px; height: 96px; border-radius: var(--r-md); overflow: hidden; }
+  .twHead { display: grid; gap: 3px; }
+  .twHead b { font-family: var(--font-display); font-size: var(--fs-lg); }
+  .twHead span { font-size: var(--fs-xs); color: var(--text-3); }
+  .twStats, .twParty, .twReward { grid-column: 1 / -1; }
+  .twLine { display: grid; grid-template-columns: 1fr 76px 1fr; align-items: baseline; text-align: center; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .twLine small { font-size: var(--fs-2xs); color: var(--text-3); }
+  .twLine .up { color: var(--jade-300); }
+  .twLine .down { color: var(--cinnabar-300); }
+  .twParty, .twReward { font-size: var(--fs-xs); color: var(--text-2, var(--text-1)); }
+  .twBtns { display: grid; justify-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+  .twBtns .btn.big { width: 100%; }
+  .twBtns .row { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+  .twLives { display: flex; gap: 6px; }
+  .twLives i { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid var(--cinnabar-300); }
+  .twLives i.on { background: var(--cinnabar-300); }
+  .twResult { display: grid; justify-items: start; gap: 6px; margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--jade-300); background: rgb(20 60 48 / 0.35); }
+  .twResult.lose { border-color: var(--cinnabar-300); background: rgb(70 24 20 / 0.35); }
+  .twResult .battle { justify-self: stretch; }
+
+  .fateCard { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line-gold); background: rgb(0 0 0 / 0.25); }
+  .fateHead { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-lg); color: var(--gold-200); }
+  .fateCard p { margin: 0; font-size: var(--fs-sm); line-height: 1.55; }
+  .fateBtns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+  .fateBtns .btn { display: grid; gap: 2px; height: auto; min-height: 56px; padding: 8px; white-space: normal; line-height: 1.3; }
+  .fateBtns .btn small { font-size: var(--fs-2xs); opacity: 0.8; font-weight: 600; }
+
+  .wkDays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: var(--sp-3); }
+  .wkDays span { display: grid; justify-items: center; gap: 4px; }
+  .wkDays small { font-size: var(--fs-2xs); color: var(--text-3); }
+  .wkDays i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); }
+  .wkDays .on i { border-color: var(--jade-300); background: rgb(20 60 48 / 0.6); color: var(--jade-200); }
+  .wkDays .now i { box-shadow: 0 0 0 2px var(--gold-300); }
+  .wkPrize { margin: 0; font-size: var(--fs-sm); text-align: center; }
+
+  /* the stance of Phó Bản */
+  .raidStance { display: grid; gap: var(--sp-2); }
+  .raidStance .omen { margin: 0; padding: 8px 10px; border-left: 2px solid var(--gold-300); font-style: italic; font-size: var(--fs-sm); line-height: 1.55; }
+  .raidStance .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .raidStance .pick button { display: grid; gap: 2px; min-height: 54px; padding: 6px 4px; border-radius: var(--r-md); border: 1px solid var(--line); background: rgb(255 255 255 / 0.04); color: var(--text-1); cursor: pointer; }
+  .raidStance .pick button small { font-size: var(--fs-2xs); color: var(--text-3); }
+  .raidStance .pick button[aria-pressed='true'] { border-color: var(--gold-300); background: rgb(74 56 20 / 0.6); }
+
+  /* the queued taming question opened from the strip can be put away again */
+  .decisionBar .dbClose { margin-left: auto; align-self: flex-start; }
+}

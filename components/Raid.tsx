@@ -4,6 +4,7 @@ import { InfoTip } from './ds/InfoTip';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import * as R from '@/lib/raid';
+import * as TD from '@/lib/today';
 import * as P from '@/lib/raidplay';
 import * as L from '@/lib/raidloot';
 import { levelOf, type Item } from '@/lib/game';
@@ -195,6 +196,7 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
                     <span className="track" aria-hidden="true"><i /></span>
                     <span className="lbl">Tự tham gia mỗi ngày</span>
                   </button>}
+                  <StancePick day={t.day} plan={st.raidPlan} busy={!!busy} onPick={(s) => void run('raid_stance', { s })} />
                   <div className="raidCrowd"><Icon name="sparkle" size={14} /> <b>{t.count}</b> tu sĩ {t.all ? 'xuất chiến' : 'đã ghi danh'}{t.count > P.SHOWN_MAX ? ` (trên sân hiện ${P.SHOWN_MAX})` : ''}</div>
                 </>
               ) : (
@@ -236,6 +238,18 @@ export function RaidScreen({ st, act, onClose }: { st: GS; act: Act; onClose: ()
 
 // Full screen, like a video player: the stage alone, as big as the screen allows. The browser's own full screen where it exists; where it does not
 // (an iPhone only lets a <video> go full screen) the stage covers the page itself. Esc, the button or the phone's Back leaves it.
+// Before the fight: read the omen, choose the stance (lib/today.ts). The right one hits harder, takes less and pays more; the omen never names it.
+function StancePick({ day, plan, busy, onPick }: { day: string; plan?: TD.RaidPlan; busy: boolean; onPick: (s: TD.Stance) => void }) {
+  return (
+    <div className="raidStance">
+      <p className="omen">{TD.omenOfDay(day).text}</p>
+      <div className="pick" role="group" aria-label="Thế trận">
+        {TD.STANCES.map((s) => <button key={s.id} type="button" aria-pressed={plan?.day === day && plan.s === s.id} disabled={busy} onClick={() => onPick(s.id)}><b>{s.name}</b><small>{s.short}</small></button>)}
+      </div>
+    </div>
+  );
+}
+
 export function useFullStage() {
   const wrap = useRef<HTMLDivElement>(null);
   const [big, setBig] = useState(false);
@@ -306,7 +320,7 @@ export function ResultCard({ film, boss, onReplay, demo }: { film: FilmOut; boss
       )}
       {mvp && film.fighters.length > 1 && <div className="raidMvp"><span className="fig"><Cultivator look={lookOf(mvp.arch, mvp.g, mvp.hair, mvp.cls)} /></span><span><small>Công đầu</small><b>{mvp.name}</b><em>{fmt(film.dmg[film.mvp])} sát thương</em></span></div>}
       {demo ? null : mine
-        ? <div className="raidMine"><span>Ngươi: hạng <b>{rank}</b>/{film.fighters.length} · {fmt(film.dmg[film.me])} sát thương ({Math.round((film.dmg[film.me] / total) * 100)}%){film.ko[film.me] ? ` · trọng thương ở hiệp ${film.ko[film.me]}` : ''}</span>{film.reward && <RewardList r={film.reward} />}{film.reward && film.claimed && <small className="ok">Đã nhận thưởng</small>}</div>
+        ? <div className="raidMine">{film.reward && <span className={film.reward.stance ? 'ok' : ''}>{film.reward.stance ? `Thế trận đúng: +${Math.round(TD.STANCE_BONUS * 100)}% Linh Thạch. ` : ''}{TD.omenOfDay(film.day).why}</span>}<span>Ngươi: hạng <b>{rank}</b>/{film.fighters.length} · {fmt(film.dmg[film.me])} sát thương ({Math.round((film.dmg[film.me] / total) * 100)}%){film.ko[film.me] ? ` · trọng thương ở hiệp ${film.ko[film.me]}` : ''}</span>{film.reward && <RewardList r={film.reward} />}{film.reward && film.claimed && <small className="ok">Đã nhận thưởng</small>}</div>
         : <div className="raidMine"><span>Ngươi không tham gia trận này.</span></div>}
       <button type="button" className="btn ghost" onClick={onReplay}><Icon name="play" size={15} /> Xem lại</button>
     </div>

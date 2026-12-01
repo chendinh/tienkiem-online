@@ -77,8 +77,7 @@ export const BALANCE = {
   tameBase: 0.35,
   tameGradeMult: [1, 1.5, 2.2, 3],
   tameLevelStep: 0.05,
-  tameDecisionSec: 30,         // the server skips the taming question on its own after this long (the journey then goes on). It covers the fight replay, which hides the question
-  tameShowSec: 10,             // how long the player sees the question (the countdown starts when the bar appears, after the replay)
+  tameQueueMax: 5,             // creatures that can wait for the player's answer (no time limit; the oldest leaves when one more arrives)
   tameMin: 0.02,
   tameMax: 0.95,
   penCapacity: 100,
@@ -220,7 +219,7 @@ export function validateBalance(b: Balance = BALANCE): string[] {
   need(b.phenomenonSlotSec > 0 && inRange(b.phenomenonP, 0, 1), 'Phenomenon_Slot_Duration hoặc Phenomenon_Probability không hợp lệ');
   need(isInt(b.eventDistinctWindow) && b.eventDistinctWindow >= 1, 'Event_Distinct_Window phải là số nguyên >= 1');
   // Requirement 9, 16, 17
-  need(isInt(b.tameDecisionSec) && b.tameDecisionSec >= 1, 'Tame_Decision_Seconds không hợp lệ');
+  need(isInt(b.tameQueueMax) && b.tameQueueMax >= 1, 'Tame_Queue_Max không hợp lệ');
   need(b.tameMin > 0 && b.tameMin <= b.tameMax && b.tameMax <= 1, 'Taming_Min/Max_Probability không hợp lệ');
   need(nonDecreasing(b.tameGradeMult) && b.tameGradeMult.length === 4, 'Hệ số hạng Khế Ước Phù phải gồm 4 giá trị không giảm');
   need(b.aptMin > 0 && b.aptMin <= b.aptMax, 'Aptitude_Min/Max không hợp lệ');
