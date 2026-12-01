@@ -943,6 +943,8 @@
   /* a Linh Sủng is a painting on rice paper (thủy mặc): paper behind the picture, and as the stand-in while the picture is not drawn yet */
   .petPic { --pc: var(--gold-400); --paper: #efe5cf; position: relative; display: inline-grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: var(--r-sm); background: radial-gradient(circle at 50% 45%, #f7f0df, var(--paper) 60%, #d9c9a6); }
   .petPic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .petPic[data-sp='ca'] img { transform: scale(1.45); transform-origin: 50% 52%; }   /* Kim Lý is painted small on wide paper: bring it forward in the frames */
+  .petZoom .petPic[data-sp='ca'] img { transform: none; }
   .petPic.none { color: rgb(38 34 29 / 0.78); box-shadow: inset 0 0 14px rgb(110 85 45 / 0.35); }
   .petPic.none .eggShape { background: radial-gradient(circle at 45% 40%, rgb(230 200 120 / 0.45), transparent 70%); border: 2px solid rgb(38 34 29 / 0.72); box-shadow: none; }
   .eggShape { display: block; width: 26px; height: 33px; border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%; background: radial-gradient(circle at 38% 30%, #fffbe9, #f1dca4 45%, #b8935a 100%); box-shadow: 0 0 14px rgb(255 226 150 / 0.45); }
@@ -1080,7 +1082,8 @@
   .hatchLog summary { min-height: 40px; display: flex; align-items: center; padding: 0 10px; cursor: pointer; font-size: var(--fs-sm); font-weight: 700; color: var(--gold-200); }
   .hatchLog ol { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 6px; }
   .hatchLog li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); background: rgb(255 255 255 / 0.03); border-left: 2px solid var(--pc, var(--line-gold)); }
-  .hatchLog li > span { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: var(--fs-sm); }
+  .hatchLog li > .petPic { flex: none; }
+  .hatchLog li > span:not(.petPic) { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: var(--fs-sm); }
   .hatchLog li small { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.4; }
   .hatchLog time { flex: none; color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 }

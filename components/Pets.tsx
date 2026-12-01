@@ -22,7 +22,7 @@ export function PetPic({ sp, stage, egg, size }: { sp?: string; stage?: number; 
   const [badSrc, setBadSrc] = useState('');   // the picture that failed (another Linh Sủng or form tries its own)
   const box: CSSProperties = size ? { width: size, height: size } : {};
   if (badSrc === src) return <span className={`petPic none ${egg ? 'egg' : ''}`} style={box}>{egg ? <i className="eggShape" /> : <Icon name="paw" size={size ? Math.round(size * 0.42) : 30} />}</span>;
-  return <span className="petPic" style={box}><img src={src} alt="" draggable={false} onError={() => setBadSrc(src)} /></span>;
+  return <span className="petPic" data-sp={egg ? undefined : sp} style={box}><img src={src} alt="" draggable={false} onError={() => setBadSrc(src)} /></span>;
 }
 
 // "1 giờ 20 phút", "12 phút", "sắp nở": game time left before the egg in the nest opens
