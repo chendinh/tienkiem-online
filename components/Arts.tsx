@@ -201,7 +201,7 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
             <button key={x.id} type="button" className={`artPick ${x.id === pick ? 'on' : ''}`} aria-pressed={x.id === pick} title={`${x.name}: ${x.style}. Đã học ${k}/${list.length}${ready ? `, ${ready} bí kíp học được ngay` : ''}`} onClick={() => { setPick(x.id); setHeld(null); }}>
               {x.id === cur && <span className="curMark" title="Môn của pháp khí đang cầm"><Icon name="check" size={10} /></span>}
               {ready > 0 && <span className="readyMark" title={`${ready} bí kíp học được ngay`}><Icon name="book" size={10} />{ready}</span>}
-              <Img src={C.bookArt(x.id)} className="pickImg" fb={<span>✦</span>} />
+              <Img small src={C.bookArt(x.id)} className="pickImg" fb={<span>✦</span>} />
               <b>{x.short}</b>
               <small>{k}/{list.length}</small>
             </button>
@@ -226,7 +226,7 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
               <span className="bkNo">{i + 1}</span>
               {t ? (
                 <>
-                  <span className="bkArt" draggable onDragStart={drag(t.name)} onDragEnd={() => { setHeld(null); setOver(null); }}><Img src={C.techArt(t.name)} className="fill" fb={<Icon name="book" size={30} />} /></span>
+                  <span className="bkArt" draggable onDragStart={drag(t.name)} onDragEnd={() => { setHeld(null); setOver(null); }}><Img small src={C.techArt(t.name)} className="fill" fb={<Icon name="book" size={30} />} /></span>
                   <b className="bkName">{t.name}</b>
                   <small className="bkSub">{t.el || t.group}</small>
                   <button type="button" className="bkX" aria-label={`Cất ${t.name} xuống kệ`} title="Cất xuống kệ" onClick={(e) => { e.stopPropagation(); take(t.name); }}><Icon name="close" size={12} /></button>
@@ -249,7 +249,7 @@ function ShelfView({ st, run }: { st: GS; run: Run }) {
             <article key={t.name} className={`bkCard r${ri} st-${s} ${pickd ? 'held' : ''}`} style={{ '--rc': C.RCOLOR[ri] } as CSSProperties}
               draggable={can} onDragStart={can ? drag(t.name) : undefined} onDragEnd={() => { setHeld(null); setOver(null); }}
               onClick={() => { if (can) setHeld(pickd ? null : t.name); }}>
-              <button type="button" className="bkArt" title="Bấm để xem ảnh lớn" onClick={(e) => { e.stopPropagation(); info(t); }}><Img src={C.techArt(t.name)} className="fill" fb={<Icon name="book" size={30} />} /></button>
+              <button type="button" className="bkArt" title="Bấm để xem ảnh lớn" onClick={(e) => { e.stopPropagation(); info(t); }}><Img small src={C.techArt(t.name)} className="fill" fb={<Icon name="book" size={30} />} /></button>
               <div className="bkBody">
                 <b className="bkName">{t.name}</b>
                 <span className="acTags"><span className="rarTag">{C.RARITY[ri]}</span><GroupChip g={t.group} />{t.el && <ElChip el={t.el} />}<span className={`chip lv ${low ? 'low' : ''}`}>Lv{t.minLevel}</span></span>
@@ -362,7 +362,7 @@ function BooksView({ st, run }: { st: GS; run: Run }) {
     const line = mode === 'wait' ? `Cần Lv${r.need} (ngươi Lv${L})` : '';
     return (
       <div key={r.n} className={`bookRow r${ri} ${mode}`} style={{ '--rc': C.RCOLOR[ri] } as CSSProperties}>
-        <Img src={C.bookArt(r.kind === 'tech' ? A.TECHS[r.n].cls : 'method')} className="artBookSm" fb={<span>✦</span>} />
+        <Img small src={C.bookArt(r.kind === 'tech' ? A.TECHS[r.n].cls : 'method')} className="artBookSm" fb={<span>✦</span>} />
         <div className="bkInfo">
           <b>{r.n} <small>×{r.q}</small></b>
           <small>{C.RARITY[ri]} · {r.sub}</small>

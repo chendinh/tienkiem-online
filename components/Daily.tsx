@@ -154,7 +154,7 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
               <div className="dqEvents">
                 {st.events.map((e) => (
                   <div key={e.startsAt} className={`dqEvent ${e.active ? 'on' : ''}`}>
-                    <Img src={C.zoneArt(e.zone)} className="dqEvImg" fb={<span>✦</span>} />
+                    <Img small src={C.zoneArt(e.zone)} className="dqEvImg" fb={<span>✦</span>} />
                     <span><b>{e.name}</b><small>{e.active ? `Đang diễn ra, còn ${dur(e.endsAt - now)}` : `Bắt đầu ${hhmm(e.startsAt)} (sau ${dur(e.startsAt - now)}), kéo dài 15 phút`}</small></span>
                     <em className="chip gold">+{Math.round(e.bonus * 100)}% Thiên/Tiên</em>
                     {e.active && st.zone !== e.zone && <small className="dqHintTxt">Đổi sang vùng này để hưởng.</small>}
@@ -168,7 +168,7 @@ export function DailyModal({ st, onClose, onLore }: { st: GS; onClose: () => voi
               <h3>Linh khí từng vùng</h3>
               <div className="dqZones">
                 {st.zones.map((z) => (
-                  <div key={z.id} className="dqZone" style={{ backgroundImage: `linear-gradient(90deg, rgb(4 10 16 / 0.92), rgb(4 10 16 / 0.55)), url(${C.zoneArt(z.id)})` }}>
+                  <div key={z.id} className="dqZone" style={{ backgroundImage: `linear-gradient(90deg, rgb(4 10 16 / 0.92), rgb(4 10 16 / 0.55)), url(${C.smArt(C.zoneArt(z.id))})` }}>
                     <b>{z.name}</b>
                     {z.phen
                       ? <><span className="dqPhen">{z.phen.name} <small>đến {hhmm(z.phen.endsAt)}</small></span><span className="effRow">{z.phen.effects.map((e) => <span key={e} className={`chip ${/−/.test(e) ? 'bad' : 'gold'}`}>{e}</span>)}</span><small>{z.phen.text}</small></>

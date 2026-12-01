@@ -292,7 +292,7 @@ function RewardList({ r }: { r: R.Reward }) {
     <ul className="raidReward">
       {(r.items || []).map((x, k) => <li key={`it${k}`} className="thien"><span className="pic"><ItemIcon it={asItem(x, k)} size={26} zoom /></span><b>{x.name}</b><small>Thiên · Lv{x.level}</small></li>)}
       <li><Icon name="stone" size={16} /><b>{fmt(r.stones)}</b><small>Linh Thạch</small></li>
-      {r.goods.map((g) => { const x = goodsLine(g); return x && <li key={g.key}><Img src={x.art} className="ico" fb={<Icon name="sparkle" size={16} />} /><b>×{g.qty}</b><small>{x.name}</small></li>; })}
+      {r.goods.map((g) => { const x = goodsLine(g); return x && <li key={g.key}><Img small src={x.art} className="ico" fb={<Icon name="sparkle" size={16} />} /><b>×{g.qty}</b><small>{x.name}</small></li>; })}
     </ul>
   );
 }

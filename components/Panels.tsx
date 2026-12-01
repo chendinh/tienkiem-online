@@ -34,7 +34,7 @@ export function ZonePicker({ st, act, say }: { st: GS; act: Act; say: (t: string
   return (
     <div className="zoneList" role="radiogroup" aria-label="Khu vực lịch luyện">
       {st.zones.map((z) => (
-        <button key={z.id} role="radio" aria-checked={st.zone === z.id} className={`zoneRow ${st.zone === z.id ? 'on' : ''}`} disabled={!z.open} style={{ backgroundImage: `url(${C.zoneArt(z.id)})` }}
+        <button key={z.id} role="radio" aria-checked={st.zone === z.id} className={`zoneRow ${st.zone === z.id ? 'on' : ''}`} disabled={!z.open} style={{ backgroundImage: `url(${C.smArt(C.zoneArt(z.id))})` }}
           onClick={async () => { if (st.zone === z.id) return; const r = await act('zone', { zone: z.id }); say(r.msg, r.ok); }}>
           <b className="zn">{z.name}</b>
           <span className="zs">Lv{z.lv[0]}–{z.lv[1]} · linh khí ×{z.density}</span>
@@ -88,7 +88,7 @@ export function ShopPanel({ st, act }: { st: GS; act: Act }) {
         <div className="shopGrid">
           {st.shop.map((s) => (
             <div key={s.id} className="shopCard">
-              <button type="button" className="shopZoom" title="Bấm để xem ảnh lớn" onClick={() => zoom({ kind: 'prop', src: C.shopArt(s.id), name: s.name, text: s.note })}><Img src={C.shopArt(s.id)} className="shopImg" fb={<span>✦</span>} /></button>
+              <button type="button" className="shopZoom" title="Bấm để xem ảnh lớn" onClick={() => zoom({ kind: 'prop', src: C.shopArt(s.id), name: s.name, text: s.note })}><Img small src={C.shopArt(s.id)} className="shopImg" fb={<span>✦</span>} /></button>
               <b className="shopName">{s.name}</b>
               <small className="shopNote">{s.note}</small>
               <div className="shopPrice"><span>Mua <b>{fmt(s.price)}</b></span><span>Bán lại <b>{fmt(s.sell)}</b></span><span>Đang có <b>{fmt(owned(st, s))}</b></span></div>
@@ -105,7 +105,7 @@ export function ShopPanel({ st, act }: { st: GS; act: Act }) {
         <div className="shopGrid">
           {mats.map((m) => (
             <div key={m.id} className="shopCard">
-              <button type="button" className="shopZoom" title="Bấm để xem ảnh lớn" onClick={() => zoom({ kind: 'prop', src: C.matArt(m.id), name: m.name })}><Img src={C.matArt(m.id)} className="shopImg" fb={<span>✦</span>} /></button>
+              <button type="button" className="shopZoom" title="Bấm để xem ảnh lớn" onClick={() => zoom({ kind: 'prop', src: C.matArt(m.id), name: m.name })}><Img small src={C.matArt(m.id)} className="shopImg" fb={<span>✦</span>} /></button>
               <b className="shopName">{m.name}</b>
               <div className="shopPrice"><span>Bán <b>{fmt(m.price)}</b>/cái</span><span>Đang có <b>{fmt(st.inv.mat[m.id])}</b></span></div>
               {qtyBox(`mat:${m.id}`, st.inv.mat[m.id])}
@@ -353,7 +353,7 @@ export function ReportModal({ rep, title, onClose, st, onDaily }: { rep: Report;
           {shown.map((h, i) => (
             <div key={i} className="hlRow">
               {h.beast && <BeastArt b={h.beast as Beast} box={88} />}
-              {h.book && <span className="hlBook" title={h.book.name}><Img src={h.book.method ? C.bookArt('method') : C.techArt(h.book.name)} className="fill" fb={<span>✦</span>} /></span>}
+              {h.book && <span className="hlBook" title={h.book.name}><Img small src={h.book.method ? C.bookArt('method') : C.techArt(h.book.name)} className="fill" fb={<span>✦</span>} /></span>}
               <div className="hlMain">
                 {h.item ? <ItemCard it={h.item} /> : h.book ? <><b className="hlName">{h.book.method ? 'Công Pháp' : 'Bí Công'} «{h.book.name}»</b><small className="hlNote">{bookNote(h.text)}</small></> : h.text}
                 {h.beast && <SizeMeter b={h.beast as Beast} />}
@@ -400,7 +400,7 @@ export function AlchemyModal({ st, act, onClose }: { st: GS; act: Act; onClose: 
           const max = Math.max(0, maxOf(r));
           return (
             <div key={r.id} className="recipe">
-              <Img src={C.shopArt(r.id)} className="shopImg" fb={<span>✦</span>} />
+              <Img small src={C.shopArt(r.id)} className="shopImg" fb={<span>✦</span>} />
               <div className="recMain">
                 <b>Hồi Khí Đan hạng {r.grade + 1}</b> <small>hồi {Math.round(B.pillRestore[r.grade] * 100)}% sinh lực{r.grade >= B.injuryCurePillGrade ? ', chữa Thương Thế' : ''} · đang có {st.inv.hp[r.grade]}</small>
                 <div className="recNeed">{Object.entries(r.need).map(([m, n]) => <span key={m} className={have(m) >= n ? 'ok' : 'lack'}>{C.MAT(m).name} {have(m)}/{n}</span>)}</div>

@@ -6,6 +6,7 @@ import { InfoTip } from './ds/InfoTip';
 // A Linh Sủng is an ink wash painting (it lives in its master's mind): paper behind every picture. Like the bag, it has nothing to do with Công việc.
 import { useEffect, useState, type CSSProperties, type KeyboardEvent as RKey } from 'react';
 import * as PB from '@/lib/pets';
+import { smArt } from '@/lib/content';
 import { levelOf } from '@/lib/game';
 import type { GS } from '@/lib/client/types';
 import type { Eqx } from './Equip';
@@ -17,12 +18,14 @@ import { useZoom } from './ui';
 const keyAct = (fn: () => void) => (e: RKey) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
 
 // The painting of a Linh Sủng in one form, or of the egg. Until `npm run pregen -- --only pets` has painted the set, plain paper with an ink mark stands in.
-export function PetPic({ sp, stage, egg, size }: { sp?: string; stage?: number; egg?: boolean; size?: number }) {
-  const src = egg ? PB.EGG_ART : PB.petArt(sp || 'tho', stage || 0);
+export function PetPic({ sp, stage, egg, size, big }: { sp?: string; stage?: number; egg?: boolean; size?: number; big?: boolean }) {
+  const full = egg ? PB.EGG_ART : PB.petArt(sp || 'tho', stage || 0);
+  const [noSm, setNoSm] = useState('');   // the original whose small copy is missing
+  const src = big || noSm === full ? full : smArt(full);
   const [badSrc, setBadSrc] = useState('');   // the picture that failed (another Linh Sủng or form tries its own)
   const box: CSSProperties = size ? { width: size, height: size } : {};
   if (badSrc === src) return <span className={`petPic none ${egg ? 'egg' : ''}`} style={box}>{egg ? <i className="eggShape" /> : <Icon name="paw" size={size ? Math.round(size * 0.42) : 30} />}</span>;
-  return <span className="petPic" data-sp={egg ? undefined : sp} style={box}><img src={src} alt="" draggable={false} onError={() => setBadSrc(src)} /></span>;
+  return <span className="petPic" data-sp={egg ? undefined : sp} style={box}><img src={src} alt="" draggable={false} onError={() => (src !== full ? setNoSm(full) : setBadSrc(src))} /></span>;
 }
 
 // "1 giờ 20 phút", "12 phút", "sắp nở": game time left before the egg in the nest opens
@@ -112,7 +115,7 @@ export function PetPopup({ st, eqx }: { st: GS; eqx: Eqx }) {
     <div className="modal zoom" onClick={close} role="dialog" aria-modal="true" aria-label={s.name}>
       <ModalClose onClose={close} />
       <div className="modalBody zoomBody petBody" onClick={(e) => e.stopPropagation()} style={{ '--rc': s.hue } as CSSProperties}>
-        <div className="zoomPic petZoom"><PetPic sp={p.sp} stage={stage} /></div>
+        <div className="zoomPic petZoom"><PetPic sp={p.sp} stage={stage} big /></div>
         <div className="zoomInfo">
           <h2 style={{ color: s.hue }}>{s.name}</h2>
           <p className="petLoreLine">Nhập tâm như {s.enter}. {s.lore}</p>

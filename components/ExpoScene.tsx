@@ -237,7 +237,7 @@ const Flight = memo(function Flight({ f, pieces, chest, onDone, release }: { f: 
       {plan.gift && v.gift && (
         <>
           <div ref={gift} className="xGift" style={{ '--c': gc } as CSSProperties}>
-            {v.gift.kind === 'pill' ? <img src={C.shopArt(`hp${v.gift.grade}`)} alt="" draggable={false} /> : <Icon name={v.gift.kind === 'book' ? 'book' : 'atk'} size={16} />}
+            {v.gift.kind === 'pill' ? <img src={C.smArt(C.shopArt(`hp${v.gift.grade}`))} alt="" draggable={false} /> : <Icon name={v.gift.kind === 'book' ? 'book' : 'atk'} size={16} />}
           </div>
           <Sparks at={FL.CHEST_AT} delay={f.delay + plan.gift.at + 1050} color={gc} count={6} seed={v.n * 13} />
         </>

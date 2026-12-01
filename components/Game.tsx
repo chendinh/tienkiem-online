@@ -862,7 +862,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             <button className={`btn big ${storm ? 'storming' : ''}`} disabled={!bott || storm} onClick={() => setBreakOpen(true)}>
               {storm ? <><Icon name="bolt" size={18} /> Đang độ kiếp…</> : bott ? `Đột Phá lên ${C.REALMS[target]}` : L >= BALANCE.playableLevelCap ? 'Đã tới giới hạn bản hiện tại' : 'Đang tích lũy Tu Vi…'}
             </button>
-            <button className="zoneBtn" onClick={() => setZoneOpen(true)} style={{ backgroundImage: `url(${C.zoneArt(st.zone)})` }} aria-label={`Khu vực ${zone?.name}. Bấm để đổi`}>
+            <button className="zoneBtn" onClick={() => setZoneOpen(true)} style={{ backgroundImage: `url(${C.smArt(C.zoneArt(st.zone))})` }} aria-label={`Khu vực ${zone?.name}. Bấm để đổi`}>
               <small>Khu vực</small>
               <b>{zone?.name}</b>
               <span>Lv{zone?.lv[0]}–{zone?.lv[1]} · linh khí ×{zone?.density}</span>

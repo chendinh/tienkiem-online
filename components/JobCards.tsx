@@ -129,7 +129,7 @@ function JobCard({ st, act, j, hold, party, fin, finish, onErr }: { st: GS; act:
     <div className={`ordCard jobCard t-${j.type}${gone ? ' done' : ''}${fin ? ' sealed' : ''}`}>
       {fin && <DoneSeal f={fin} />}
       <div className="ordHead">
-        <Img src={C.buyerArt(j.who.arch, j.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
+        <Img small src={C.buyerArt(j.who.arch, j.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
         <div className="ordWho"><b>{j.who.name}</b><small>{j.who.arch}{J.RANKED.includes(j.type) ? ` · Đơn bậc ${(j.rank ?? 0) + 1}` : ''}</small></div>
       </div>
       <p className="ordLine">“{J.lineOf(j)}”</p>

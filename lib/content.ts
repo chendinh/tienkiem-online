@@ -153,6 +153,10 @@ export const DAILY_ART: Record<string, string> = {};
 // Item bases added by the daily job (lib/daily.ts), kept apart from SLOT_BASE so the old list, and every random draw made from it, stays as it was.
 export const EXTRA_BASE: Record<string, string[]> = {};
 export const basesOf = (slot: string): string[] => (EXTRA_BASE[slot] && EXTRA_BASE[slot].length ? [...SLOT_BASE[slot], ...EXTRA_BASE[slot]] : SLOT_BASE[slot]);
+// The 320 px WebP copy of a shipped picture (public/art/sm/..., made by scripts/thumbs.ts) for small frames: a 1024 px picture costs about 4 MB of memory once shown,
+// the copy a tenth of that. Pictures outside the copied folders (or with a query) come back unchanged; a copy that is missing falls back to the original (components/ui.tsx Img).
+const SM_DIRS = /^\/art\/(books|buyers|pets|shop|zones|arenas)\/([^/?]+)\.jpg$/;
+export const smArt = (src: string) => src.replace(SM_DIRS, '/art/sm/$1/$2.webp');
 export const monsterArt = (sp: string, mut = false, small = false) => DAILY_ART[sp] || `/art/monsters/${small ? 'sm/' : ''}${sp}${mut ? '_mut' : ''}.jpg`;
 export const introArt = (g: 'f' | 'm') => `/art/intro_${g}.jpg`;
 export const SLOT_VI: Record<string, string> = { Weapon: 'Pháp Khí', Headwear: 'Quan', Robe: 'Đạo Bào', Footwear: 'Hài', Back: 'Bối', Accessory: 'Bội', Ring: 'Giới Chỉ', Talisman: 'Hộ Phù' };

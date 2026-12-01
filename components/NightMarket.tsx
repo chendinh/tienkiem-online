@@ -40,7 +40,7 @@ function GoodsIcon({ g, size = 52 }: { g: Goods; size?: number }) {
   return (
     <button type="button" className="nmStackIcon" style={{ width: size, height: size, '--rc': C.RCOLOR[v.tier] } as CSSProperties} title="Bấm để xem ảnh lớn"
       onClick={(e) => { e.stopPropagation(); zoom({ kind: 'prop', src: v.art!, name: v.name, text: v.sub }); }}>
-      <Img src={v.art} className="fill" fb={<Icon name="book" size={22} />} /><i>×{v.qty}</i>
+      <Img small src={v.art} className="fill" fb={<Icon name="book" size={22} />} /><i>×{v.qty}</i>
     </button>
   );
 }

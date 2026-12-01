@@ -32,5 +32,17 @@ const root = path.join(process.cwd(), 'public');
     await sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 10 }).resize(wide ? 420 : id.startsWith('expo_') || id === 'seal_done' ? 288 : 160, undefined, { fit: 'inside' }).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(to);
     made++; bytesFrom += fs.statSync(from).size; bytesTo += fs.statSync(to).size;
   }
+  // small WebP copies of the pictures shown in small frames (lib/content.ts smArt): public/art/{books,...}/x.jpg -> public/art/sm/{books,...}/x.webp (320 px)
+  for (const dir of ['books', 'buyers', 'pets', 'shop', 'zones', 'arenas']) {
+    const from0 = path.join(root, 'art', dir);
+    if (!fs.existsSync(from0)) continue;
+    for (const f of fs.readdirSync(from0).filter((x) => x.endsWith('.jpg'))) {
+      const from = path.join(from0, f), to = path.join(root, 'art/sm', dir, f.replace(/\.jpg$/, '.webp'));
+      if (!force && fs.existsSync(to) && fs.statSync(to).mtimeMs >= fs.statSync(from).mtimeMs) continue;
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      await sharp(from).resize(320, 320, { fit: 'inside' }).webp({ quality: 80, effort: 6 }).toFile(to);
+      made++; bytesFrom += fs.statSync(from).size; bytesTo += fs.statSync(to).size;
+    }
+  }
   console.log(made ? `${made} thumbnails: ${(bytesFrom / 1024).toFixed(0)} KB of originals -> ${(bytesTo / 1024).toFixed(0)} KB` : 'thumbnails are up to date');
 })();

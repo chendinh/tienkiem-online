@@ -104,7 +104,7 @@ function PostCard({ st, act, p, now, cands, fin, finish, onErr }: { st: GS; act:
     <div className={`ordCard jobCard wkCard w-${p.tier}${gone ? ' done' : ''}${fin ? ' sealed' : ''}${stage === 'ready' ? ' ready' : ''}${stage === 'run' ? ' run' : ''}`}>
       {fin && <DoneSeal f={fin} />}
       <div className="ordHead">
-        <Img src={C.buyerArt(p.who.arch, p.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
+        <Img small src={C.buyerArt(p.who.arch, p.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
         <div className="ordWho"><b>{p.who.name}</b><small>{p.who.arch} <span className={`wkTier t${p.tier}`} title={`Việc ${WK.TIER_NAME[p.tier].toLowerCase()}`}>{stars(p.tier)} {WK.TIER_NAME[p.tier]}</span></small></div>
       </div>
       <p className="ordLine"><b className="wkJob">{p.job}</b> “{WK.lineOf(p)}”</p>
@@ -115,7 +115,7 @@ function PostCard({ st, act, p, now, cands, fin, finish, onErr }: { st: GS; act:
       <div className="ordPay wkPay">
         <span><Icon name="clock" size={13} /> <b>{WK.durText(p.secs)}</b></span>
         <span><Icon name="stone" size={13} /> <b>{fmt(p.stones)}</b></span>
-        {(p.extra || []).map((x, i) => <span key={i} className="ordExtra"><Img src={O.extraArt(x)} className="ordExImg" fb="✦" /><b>{O.extraName(x)} ×{x.n}</b></span>)}
+        {(p.extra || []).map((x, i) => <span key={i} className="ordExtra"><Img small src={O.extraArt(x)} className="ordExImg" fb="✦" /><b>{O.extraName(x)} ×{x.n}</b></span>)}
       </div>
       {stage === 'free' && (
         <>

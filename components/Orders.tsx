@@ -82,7 +82,7 @@ export function OrdersPanel({ st, act }: { st: GS; act: Act }) {
             <div key={slot} className={`ordCard k-${o.kind}${gone ? ' done' : ''}${fin[slot] ? ' sealed' : ''}`}>
               {fin[slot] && <DoneSeal f={fin[slot]} />}
               <div className="ordHead">
-                <Img src={C.buyerArt(o.who.arch, o.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
+                <Img small src={C.buyerArt(o.who.arch, o.who.g)} className="ordFace" fb={<Icon name="scroll" size={26} />} />
                 <div className="ordWho"><b>{o.who.name}</b><small>{o.who.arch}{o.kind === 'vip' ? ' · khách quý' : o.kind === 'set' ? ' · gom cả bộ' : ''}</small></div>
               </div>
               <p className="ordLine">“{O.lineOf(o)}”</p>
@@ -101,7 +101,7 @@ export function OrdersPanel({ st, act }: { st: GS; act: Act }) {
               </div>
               <div className="ordPay">
                 <span>Mỗi món trả <b>gấp {times(o.mult)}</b> giá phân giải{o.bonus > 0 && <>, đủ bộ thưởng thêm <b>gấp {times(o.bonus)}</b></>}</span>
-                {o.extra && <span className="ordExtra">{o.bonus > 0 || o.parts.length > 1 ? 'Đủ bộ tặng' : 'Tặng'} <Img src={O.extraArt(o.extra)} className="ordExImg" fb="✦" /><b>{O.extraName(o.extra)} ×{o.extra.n}</b></span>}
+                {o.extra && <span className="ordExtra">{o.bonus > 0 || o.parts.length > 1 ? 'Đủ bộ tặng' : 'Tặng'} <Img small src={O.extraArt(o.extra)} className="ordExImg" fb="✦" /><b>{O.extraName(o.extra)} ×{o.extra.n}</b></span>}
               </div>
               {o.paid > 0 && <div className="ordDone"><Icon name="stone" size={13} /> Đã nhận {fmt(o.paid)} Linh Thạch từ khách này</div>}
               {gone ? <div className="ordDone"><Icon name="check" size={14} /> {o.done ? 'Khách đã đủ đồ, đang có khách mới tới' : 'Khách đã rời đi'}</div> : (

@@ -71,13 +71,22 @@ export function loadTex(id: string, color: string): Promise<Tex | null> {
       });
       tex = r.blob ? { url: URL.createObjectURL(r.blob), w: r.w, h: r.h } : await tintHere(id, color);
     } else tex = await tintHere(id, color);
-    if (tex) cache.set(key, tex);
+    if (tex) { cache.set(key, tex); trimFx(); }
     return tex;
   })().catch(() => null);
   pending.set(key, p);
   return p;
 }
-export const texOf = (id: string, color: string): Tex | null => cache.get(`${id}|${color}`) || null;
+// At most FX_KEEP tinted pictures are kept: the oldest one not used lately is let go (its blob freed), and drawn again if it comes back.
+const FX_KEEP = 48;
+function trimFx() {
+  while (cache.size > FX_KEEP) {
+    const [k, t] = cache.entries().next().value as [string, Tex];
+    cache.delete(k); pending.delete(k);
+    if (t.url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(t.url), 8000);   // a sprite on screen may still use it
+  }
+}
+export const texOf = (id: string, color: string): Tex | null => { const k = `${id}|${color}`, t = cache.get(k); if (t) { cache.delete(k); cache.set(k, t); } return t || null; };   // a use moves it to the newest end
 // Start loading everything a recipe can show.
 export const warmFx = (fx: SkillFx, color: string): Promise<unknown> => Promise.all([...new Set([...textureIds(fx), ...(defaultHit(fx) ? [defaultHit(fx)!] : [])])].map((id) => loadTex(id, color)));
 

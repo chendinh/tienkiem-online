@@ -153,11 +153,13 @@ function ZoomView({ z, close }: { z: ZoomItem; close: () => void }) {
 export const STAT_VI: Record<string, string> = { hp: 'Sinh Lực', spirit: 'Linh Lực', atk: 'Công Kích', def: 'Phòng Ngự', spd: 'Thân Pháp', crit: 'Bạo Kích %', critdmg: 'Bạo Thương %', luck: 'May Mắn', cult: 'Tu Luyện %' };
 export const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
-export function Img({ src, className = '', style, fb, onBad }: { src?: string; className?: string; style?: CSSProperties; fb?: ReactNode; onBad?: () => void }) {
-  const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [src]);
+// `small`: show the small copy of the picture (lib/content.ts smArt) and the original only when there is no copy.
+export function Img({ src, className = '', style, fb, onBad, small }: { src?: string; className?: string; style?: CSSProperties; fb?: ReactNode; onBad?: () => void; small?: boolean }) {
+  const [bad, setBad] = useState(false), [noSm, setNoSm] = useState(false);
+  useEffect(() => { setBad(false); setNoSm(false); }, [src]);
   if (!src || bad) return <div className={`imgfb ${className}`} style={style}>{fb || '✦'}</div>;
-  return <img src={src} alt="" className={className} style={style} onError={() => { setBad(true); onBad?.(); }} draggable={false} loading="lazy" decoding="async" />;
+  const sm = small && !noSm ? C.smArt(src) : src;
+  return <img src={sm} alt="" className={className} style={style} onError={() => { if (sm !== src) { setNoSm(true); return; } setBad(true); onBad?.(); }} draggable={false} loading="lazy" decoding="async" />;
 }
 
 // AI-generated picture when ready (cached on the server), otherwise the glyph tile.

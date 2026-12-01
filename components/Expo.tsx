@@ -42,7 +42,7 @@ function BoxView({ b }: { b: XP.Box }) {
     <div className="xBox">
       {b.stones > 0 && <span className="xChip" title="Linh Thạch"><Icon name="stone" size={16} />{fmt(b.stones)}</span>}
       {b.weapons.length > 0 && <span className="xChip" title="Pháp khí khách tặng"><Icon name="atk" size={16} />{b.weapons.length}<small>pháp khí</small></span>}
-      {b.pills.map((n, g) => n > 0 && <span key={g} className="xChip" title={GRADE[g]}><img src={C.shopArt(`hp${g}`)} alt="" draggable={false} />{n}<small>đan</small></span>)}
+      {b.pills.map((n, g) => n > 0 && <span key={g} className="xChip" title={GRADE[g]}><img src={C.smArt(C.shopArt(`hp${g}`))} alt="" draggable={false} />{n}<small>đan</small></span>)}
       {books > 0 && <span className="xChip" title="Bí Công"><Icon name="book" size={16} />{books}<small>Bí Công</small></span>}
       {XP.boxCount(b) === 0 && <small className="xEmpty">Hòm quà đang trống</small>}
     </div>
@@ -164,7 +164,7 @@ function BookPic({ name, size = 46 }: { name: string; size?: number }) {
   const rc = t ? C.RCOLOR[t.basic ? 0 : t.tier + 1] : undefined;
   return (
     <button type="button" className="xSidePic bookPic" style={{ width: size, height: size, '--rc': rc } as CSSProperties} title="Bấm để xem chi tiết" aria-label={`Xem chi tiết Bí Công ${name}`} onClick={open}>
-      <Img src={C.techArt(name)} className="fill" fb={<Icon name="book" size={Math.round(size * 0.55)} />} />
+      <Img small src={C.techArt(name)} className="fill" fb={<Icon name="book" size={Math.round(size * 0.55)} />} />
     </button>
   );
 }
@@ -215,7 +215,7 @@ function OfferCard({ o, v, eq, s, onGone, onYes }: { o: XP.Offer; v: StandView; 
   return (
     <div className={`xOffer${o.rich ? ' rich' : ''}`} role="alertdialog" aria-label={`${o.who.name} ${ask} ${thing} của ngươi`} style={{ '--ms': `${XP.OFFER_SHOW_MS}ms` } as CSSProperties}>
       <div className="xOfferHead">
-        <Img src={C.buyerArt(o.who.arch, o.who.g)} className="xOfferFace" fb={<Icon name="scroll" size={18} />} />
+        <Img small src={C.buyerArt(o.who.arch, o.who.g)} className="xOfferFace" fb={<Icon name="scroll" size={18} />} />
         <p className="xOfferWho">{o.rich && <em className="xRich">✦ Phú Thương</em>}<b>{o.who.name}</b> · {o.who.arch} · {ask} {thing} ngươi đang bày</p>
         <button type="button" className="xClose static" aria-label="Từ chối" title="Từ chối" onClick={() => onGone(o.n)}><XSeal size={28} /></button>
       </div>
