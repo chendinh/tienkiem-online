@@ -1,0 +1,6 @@
+/* the WebGPU trial page (components/lab/GpuTrial.tsx): on top of the Phó Bản demo's own page styles */
+.gpuTable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gpuTable th, .gpuTable td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; font-size: var(--fs-sm); }
+.gpuTable th:first-child, .gpuTable td:first-child { text-align: left; color: var(--text-2); }
+.gpuPick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gpuPick a { justify-content: center; }

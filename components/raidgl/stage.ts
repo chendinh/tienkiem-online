@@ -4,6 +4,7 @@
 // It draws when told to (`render`): the caller owns the loop, so it can slow it down or stop it. `destroy` frees every texture.
 import { Application, CanvasSource, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { FxSink, Tex } from '../fx/SkillFx';
+import { gpuTrial } from './trial';
 
 export interface CastMember { name: string; art: string; color: string; face: 1 | -1; me: boolean; mvp: boolean; home: { x: number; y: number } /* percent of the stage */; bob: { dur: number; delay: number } /* ms */ }
 export interface Pose { x: number; y: number; rot: number /* degrees */; scale: number; op: number }
@@ -126,8 +127,8 @@ interface FxSprite { s: Sprite; url: string; w: number; h: number; x: number; y:
 
 export async function createRaidStage(host: HTMLElement, o: { resolution: number }) {
   const app = new Application();
-  // WebGL only: without it this throws and the stage stays plain DOM (Pixi would otherwise fall back to a 2D canvas)
-  await app.init({ preference: ['webgl'], backgroundAlpha: 0, antialias: false, autoStart: false, autoDensity: true, resolution: o.resolution, width: 360, height: 640, powerPreference: 'low-power' });
+  // WebGL (WebGPU only on the trial page, see trial.ts): without either this throws and the stage stays plain DOM (Pixi would otherwise fall back to a 2D canvas)
+  await app.init({ preference: gpuTrial.webgpu ? ['webgpu', 'webgl'] : ['webgl'], backgroundAlpha: 0, antialias: false, autoStart: false, autoDensity: true, resolution: o.resolution, width: 360, height: 640, powerPreference: 'low-power' });
   app.canvas.className = 'rdGl'; app.canvas.setAttribute('aria-hidden', 'true');
   host.appendChild(app.canvas);
 
@@ -370,7 +371,9 @@ export async function createRaidStage(host: HTMLElement, o: { resolution: number
         if (x.hp !== x.hpTo) { const u = clamp((now - x.hpAt) / 350, 0, 1); x.hp = u >= 1 ? x.hpTo : x.hpFrom + (x.hpTo - x.hpFrom) * EASE['ease-out'](u); x.hpFill.width = Math.max(0.001, cardW() * 0.36 * x.hp); }
       }
       playFx(now);
+      const t0 = gpuTrial.frame ? performance.now() : 0;
       app.renderer.render(root);
+      gpuTrial.frame?.(performance.now() - t0, app.renderer.name);
       api.dirty = false;
     },
     /** Takes away every bullet and technique (a film ends or starts again). */
