@@ -15,7 +15,6 @@ import { playSkill, warmFx, loadTex, texOf } from './fx/SkillFx';
 import { textureIds, defaultHit } from '@/lib/skillfx';
 import { tusiArt } from '@/lib/tusi';
 import type { CastMember, RaidStage } from './raidgl/stage';
-import { isPhone, prefersStill, runLoop } from './raidgl/loop';
 
 // Phó Bản, the stage: the Dị Thú alive in its lair (a looping clip drawn by AI, scripts/gen-raid.ts), the cultivators who signed up flying on their swords around it, each with
 // their name under the sword, and the film of the fight (lib/raidplay.ts). Nothing stops: every cultivator flies loops around its spot and keeps firing qi bolts at the Dị Thú,
@@ -158,6 +157,29 @@ function useClip(src: string): boolean {
     return () => { v.removeAttribute('src'); v.load(); };
   }, [src]);
   return ok;
+}
+
+const isPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const prefersStill = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The loop of a stage, at most `fps` frames a second. While the tab is hidden, the stage is scrolled away or a window is over it, no frame is asked for; `frame` is then
+ *  called a few times a second with `quiet` (never in a hidden tab), so the film's clock still reaches its end. `pause` stops and starts what plays by itself. */
+function runLoop(el: HTMLElement, fps: number, frame: (now: number, quiet: boolean) => void, pause: (off: boolean) => void): () => void {
+  let raf = 0, last = -1e9, off = false, seen = true;
+  const gap = 1000 / fps - 4;   // a little under, so a display a hair slow does not halve the rate
+  const step = (now: number) => { raf = requestAnimationFrame(step); if (now - last >= gap) { last = now; frame(now, false); } };
+  const check = () => {
+    const win = document.querySelector('.modal, .pop-body');
+    const hide = document.hidden || !seen || (!!win && !win.contains(el));
+    if (hide !== off) { off = hide; pause(off); if (off) cancelAnimationFrame(raf); else raf = requestAnimationFrame(step); }
+    if (off && !document.hidden) frame(performance.now(), true);
+  };
+  const iv = setInterval(check, 250);
+  document.addEventListener('visibilitychange', check);
+  const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; check(); }) : null;
+  io?.observe(el);
+  raf = requestAnimationFrame(step);
+  return () => { cancelAnimationFrame(raf); clearInterval(iv); document.removeEventListener('visibilitychange', check); io?.disconnect(); };
 }
 
 export function RaidScene(p: Props) {

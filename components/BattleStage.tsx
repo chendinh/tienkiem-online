@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import * as C from '@/lib/content';
 import type { FeedEntry } from '@/lib/game';
@@ -9,18 +9,12 @@ import { ModalClose } from './ds/ModalClose';
 import { ElIcon } from './Icons';
 import { Img, useZoom } from './ui';
 import { useFx } from './fx/FxProvider';
-import { playSkill, warmFx, texOf } from './fx/SkillFx';
-import { textureIds, defaultHit } from '@/lib/skillfx';
-import { journeyGl } from './raidgl/journeyGl';
-import { prefersStill, runLoop } from './raidgl/loop';
-import type { JourneyStage, Slot } from './raidgl/journey';
+import { playSkill, warmFx } from './fx/SkillFx';
 import { parseLog, FX_LABEL } from './Battle';
 import { SP } from '@/lib/game';
 import * as PB from '@/lib/pets';
 import { PetPic } from './Pets';
 
-// The figures, the Linh Sủng and the technique pictures are drawn on the journey's one WebGL canvas (components/raidgl/journey.ts), which mirrors the boxes laid out here;
-// without WebGL they are the DOM below. It draws every frame while something moves (30 a second otherwise, and always with effects set low), and not while the tab is hidden, the stage is out of sight or a window is open.
 // A short staged replay of the fight that was just written to the journey: both fighters face each other, whoever acts gathers and lunges,
 // the technique plays its own effect (lib/skillfx.ts, drawn by components/fx/SkillFx.ts), the target flinches and the number rises from whoever was hit.
 // It only reads the log (the result was decided by the server), costs nothing at fx=off, and cannot be skipped.
@@ -75,8 +69,6 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
   // per action, read while rendering: whether the technique plays its own effect (else the plain icon flies) and the length of the slot
   const beat = useRef({ own: false, slot: 520 });
   const finish = useRef(onDone); finish.current = onDone;
-  // the canvas, once it is there for this fight; null = this fight is drawn by the DOM
-  const gl = useRef<JourneyStage | null>(null), glHost = useRef<HTMLDivElement>(null), syncGl = useRef(() => {});
   const end = () => { if (!done.current) { done.current = true; finish.current(); } };
 
   useEffect(() => {
@@ -86,39 +78,19 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     const low = fx.level === 'low';
     // slot of every action; the whole replay never runs past MAX_MS
     const base = slotOf(acts.length);
-    // ---- the canvas: shared by all fights, borrowed for this one
-    let stopLoop = () => {}, borrowed: JourneyStage | null = null, ro: ResizeObserver | null = null, started = false;
-    const resolution = () => Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2);
-    const canvasReady = journeyGl().then((g) => {
-      const st = stageRef.current, host = glHost.current;
-      if (!g || dead || started || !st || !host) return;   // too late: the whole fight stays on the DOM
-      borrowed = gl.current = g;
-      g.attach(host, () => { gl.current = null; stopLoop(); });
-      syncGl.current = () => { if (gl.current) g.sync(st, { you: youRef.current, foe: foeRef.current, pet: petRef.current }, window.matchMedia('(min-width: 721px)').matches, resolution()); };
-      syncGl.current();
-      if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => syncGl.current()); ro.observe(st); }
-      const still = prefersStill();
-      let bare = false;
-      stopLoop = runLoop(st, () => (!low && g.busy(performance.now()) ? 60 : 30), (now, quiet) => { if (!quiet) g.render(now, still, bare); }, (off) => { bare = off; if (off) g.render(performance.now(), still, true); }, '.modal, .pop-body, .main.sideOpen .scrim');   // the scrim, not .main: that one holds the stage
-    });
-    // an animation of a fighter or the Linh Sủng: on the canvas when it draws that one, else on its element
-    const move = (el: HTMLElement | null, frames: Keyframe[], o: KeyframeAnimationOptions) => {
-      const slot: Slot | null = el === youRef.current ? 'you' : el === foeRef.current ? 'foe' : el === petRef.current ? 'pet' : null;
-      if (slot && el && gl.current?.drawn(slot)) gl.current.animate(slot, frames, o); else el?.animate(frames, o);
-    };
     const raw = acts.map((a) => base * (a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
     const squeeze = Math.min(1, MAX_MS / raw.reduce((s, x) => s + x, 0));
     const slots = raw.map((x) => Math.max(300 * SLOW, x * squeeze));
 
     // the fighter that acts gathers (steps back), then strikes: a melee technique rushes at the target, anything else only leans forward
-    const act = (el: HTMLElement | null, dir: 1 | -1, windup: number, reach: number, total: number) => move(el, [
+    const act = (el: HTMLElement | null, dir: 1 | -1, windup: number, reach: number, total: number) => el?.animate([
       { transform: 'translateX(0) scale(1)' },
       { transform: `translateX(${-dir * 8}px) scale(0.96)`, offset: Math.min(0.5, windup / total), easing: 'cubic-bezier(.2,.9,.2,1)' },
       { transform: `translateX(${dir * reach}px) scale(1.07)`, offset: Math.min(0.7, (windup + 90) / total) },
       { transform: 'translateX(0) scale(1)' },
     ], { duration: total, easing: 'ease-out' });
     // the one who is hit freezes for a moment (hit-stop), then is thrown back and settles
-    const hit = (el: HTMLElement | null, crit: boolean, dir: 1 | -1) => move(el, [
+    const hit = (el: HTMLElement | null, crit: boolean, dir: 1 | -1) => el?.animate([
       { transform: 'translateX(0)', filter: 'brightness(1)' },
       { transform: 'translateX(0) scale(0.97)', filter: 'brightness(2.4)', offset: 0.16 },
       { transform: `translateX(${dir * (crit ? 20 : 11)}px) rotate(${dir * (crit ? 5 : 2)}deg)`, filter: 'brightness(1.5)', offset: 0.4 },
@@ -159,7 +131,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
       if (dead || !petAct || !pe || !layer) return;
       const s = PB.PSP(petAct.sp), k = petAct.k!, n = petAct.n!;
       setPetOn(true);
-      move(pe, [
+      pe.animate([
         { transform: 'translateY(0) scale(1)' },
         { transform: 'translateY(-10px) scale(1.28)', offset: 0.3, easing: 'cubic-bezier(.2,.9,.2,1)' },
         { transform: 'translateY(-6px) scale(1.18)', offset: 0.75 },
@@ -201,7 +173,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
         const a = acts[k], hue = pet ? PB.PSP(pet.sp).hue : '#efe5cf', slot = slots[k], pe = petRef.current;
         beat.current = { own: true, slot };
         setI(k);
-        move(pe, [{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520 * SLOW, easing: 'ease-out' });
+        pe?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520 * SLOW, easing: 'ease-out' });
         timers.push(setTimeout(() => {
           if (dead) return;
           pop(a, hue, youRef.current, false);
@@ -217,7 +189,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
       const rec = fxOf(a.k, a.f, a.e), color = colorOf(a), slot = slots[k], kk = Math.max(0.6, Math.min(1, slot / (640 * SLOW))) * SLOW;
       const lost = a.f === 'skip';   // a lost turn: nothing is cast
       const lr = layer?.getBoundingClientRect(), from = lr ? point(caster, lr) : null, to = lr ? point(target, lr) : null;
-      const played = layer && from && to && !lost ? playSkill({ layer, sink: gl.current?.sink, fx: rec, color, from, to, k: kk, level: low ? 'low' : fx.level === 'high' ? 'high' : 'mid', crit: !!a.c }) : null;
+      const played = layer && from && to && !lost ? playSkill({ layer, fx: rec, color, from, to, k: kk, level: low ? 'low' : fx.level === 'high' ? 'high' : 'mid', crit: !!a.c }) : null;
       const impacts = played ? played.impacts : [Math.round(slot * 0.42)];
       const windup = played ? played.cast : 100;
       beat.current = { own: !!played, slot };
@@ -245,20 +217,11 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
 
     // the technique pictures are tinted once, then the replay starts (a picture that is not ready in time falls back to the plain icon)
     acts.forEach((a) => { if (a.w === 'b' && a.sp) { const im = new Image(); im.src = C.monsterArt(a.sp, !!a.mu, true); } });   // the portraits are ready when the swap happens
-    const need: Promise<unknown>[] = acts.filter((a) => a.f !== 'skip' && a.w !== 'q').map((a) => {
-      const rec = fxOf(a.k, a.f, a.e), color = colorOf(a);
-      return warmFx(rec, color).then(async () => {
-        await canvasReady;
-        const hit = defaultHit(rec);
-        if (!dead) gl.current?.preload([...textureIds(rec), ...(hit ? [hit] : [])].map((id) => texOf(id, color)?.url).filter((u): u is string => !!u));
-      });
-    });
-    Promise.race([Promise.all([canvasReady, ...need]), sleep(2500)]).then(() => { if (!dead) timers.push(setTimeout(() => { started = true; play(0); }, 250)); });
-    return () => { dead = true; timers.forEach(clearTimeout); stopLoop(); ro?.disconnect(); syncGl.current = () => {}; borrowed?.detach(); gl.current = null; };
+    const need = acts.filter((a) => a.f !== 'skip' && a.w !== 'q').map((a) => warmFx(fxOf(a.k, a.f, a.e), colorOf(a)));
+    Promise.race([Promise.all(need), sleep(2500)]).then(() => { if (!dead) timers.push(setTimeout(() => play(0), 250)); });
+    return () => { dead = true; timers.forEach(clearTimeout); };
   }, [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the canvas follows what React has just drawn (a Linh Thú takes the hero's place, someone falls, the winner)
-  useLayoutEffect(() => { syncGl.current(); });
   const hpOut = useRef(onHp); hpOut.current = onHp;
   const ended = i >= acts.length;
   useEffect(() => { if (open && acts.length && fx.level !== 'off') hpOut.current?.(ended ? null : hp.you); }, [hp.you, ended, open, acts.length, fx.level]);   // once the verdict is shown the real Sinh Lực is right again
@@ -302,8 +265,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
         <small>{open.o.f}</small>
       </div>
 
-      <div className="stGl" ref={glHost} aria-hidden="true" />
-      {/* the numbers, and without the canvas the effect of the technique (components/fx/SkillFx.ts) */}
+      {/* the effect of the technique is drawn into this layer by components/fx/SkillFx.ts */}
       <div ref={layerRef} className="stFxLayer" aria-hidden="true" />
       {/* a technique whose pictures are not ready keeps the plain flying icon */}
       {cur && !cur.f && !beat.current.own && <span key={`p${i}`} className={`stProj ${foeActs ? 'l' : 'r'}`} style={{ '--el': col, animationDuration: `${beat.current.slot * 0.5}ms` } as CSSProperties}>{cur.e ? <ElIcon el={cur.e} size={22} /> : <Icon name="atk" size={22} />}</span>}

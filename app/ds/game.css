@@ -153,13 +153,6 @@
   .stSkill.pet { z-index: 6; background: rgb(18 16 12 / 0.86); }
   .stNum.pet { z-index: 6; font-size: var(--fs-md); color: color-mix(in srgb, var(--el) 55%, #fff); }
   @media (prefers-reduced-motion: reduce) { .stPet { animation: none; } }
-  /* the journey's WebGL canvas (components/raidgl/journey.ts): over the fighters, under the numbers; a box it draws (data-gl) keeps its place and its clicks but shows nothing itself */
-  .stGl { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .stGlCanvas { display: block; width: 100% !important; height: 100% !important; }
-  .stage.petTime .stGl { z-index: 5; }
-  .stage .stSide .stFig[data-gl] { background: none; border-color: transparent; box-shadow: none; animation: none; transition: none; filter: none; transform: none; opacity: 1; }
-  .stage .stFig[data-gl] > img, .stage .stPet[data-gl] > * { visibility: hidden; }
-  .stage .stPet[data-gl] { animation: none; }
   @media (min-width: 721px) { .stage.wide .stPet { left: auto; right: -16px; bottom: auto; top: 34px; width: 58px; height: 58px; } }
   @media (max-width: 640px) { .stage { aspect-ratio: 16 / 9; min-height: 184px; padding: 0 var(--sp-3) 8px; } .stFig { width: 72px; height: 72px; } .stProj { bottom: 62px; } }
   /* the button that opens the chronicle of a fight: a gold-edged bar across the whole row, with the short result on the right and an arrow */

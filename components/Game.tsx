@@ -43,7 +43,6 @@ import { PURE_INTENTS, SERVER_FIRST, decideIsPure } from '@/lib/intents';
 import { LoadingNote } from './LoadingNote';
 import { BOOT_WAIT_MS, bootPictures, laterPictures, preload, preloadWhenIdle, type PreloadView } from '@/lib/preload';
 import { BattleStage } from './BattleStage';
-import { releaseJourneyGl } from './raidgl/journeyGl';
 import { Icon } from './ds/Icon';
 import { Seg, Tabs } from './ds/Seg';
 import { ItemAlbum, MutAlbum } from './Collection';
@@ -385,7 +384,6 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [loaded, setLoaded] = useState(0);   // share of the first screen's pictures that have arrived, for the bar of the loading screen
   const [net, setNet] = useState(true);
   const [stage, setStage] = useState<FeedEntry | null>(null);   // the fight being replayed above the journey
-  useEffect(() => releaseJourneyGl, []);   // its WebGL canvas lives as long as the game
   // The server settles every tick at once, the replay of a fight is slower. So a state that brings a new fight is kept aside (`held`) while the fight is replayed:
   // the screen keeps showing the state from before it (health, Linh Thạch, Tu Vi, the journey), and the new state is applied when the last queued fight is over.
   const stageNow = useRef<FeedEntry | null>(null), fightQ = useRef<FeedEntry[]>([]), held = useRef<GS | null>(null), watchdog = useRef<ReturnType<typeof setTimeout> | null>(null);
