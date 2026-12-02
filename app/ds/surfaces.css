@@ -54,7 +54,8 @@
   .divider > span { position: relative; z-index: 1; padding: 0 var(--sp-3); background: transparent; }
 
   /* while a window is open the page behind it does not scroll (html keeps its scrollbar gutter, so nothing jumps sideways) */
-  html:has(.modal, .pop-body), html:has(.modal, .pop-body) body { overflow: hidden; }
+  /* html only: overflow on body too would make body its own scroll container, and the sticky header would scroll away with the page */
+  html:has(.modal, .pop-body) { overflow: hidden; }
   .modal { overscroll-behavior: contain; }
 
   /* modal shell (backdrop + body), animation lives in motion.css */
