@@ -84,7 +84,9 @@ function FightLog({ id, log, cut, foe }: { id: number; log?: string[]; cut: bool
 // The character rests while the page waits for the next news. A rest is a row of the journey like any other: it stays where it happened (just under the news that was
 // newest at that moment) and later news is added above it, so nothing disappears or jumps. The seconds on the live one are the real time until the next ask.
 const MAX_RESTS = 6;
-function FeedList({ feed, resting, left }: { feed: FeedEntry[]; resting: boolean; left: () => number }) {
+// The line that opens a fight (lib/restlines.ts leadLine) is a row of the journey: it appears when the fight goes on stage and stays just under the fight's own row (which comes when the fight ends).
+type Lead = { id: number; line: string };
+function FeedList({ feed, resting, left, leads }: { feed: FeedEntry[]; resting: boolean; left: () => number; leads: Lead[] }) {
   const [rests, setRests] = useState<number[]>([]);   // the id of the newest row at the time of each rest (a rest sorts just above it)
   const top = feed[0]?.id ?? 0, last = feed[feed.length - 1]?.id ?? 0;
   useEffect(() => { if (resting && !rests.includes(top)) setRests((r) => [top, ...r.filter((x) => x <= top && x >= last)].slice(0, MAX_RESTS)); }, [resting, top, last, rests]);
@@ -92,8 +94,10 @@ function FeedList({ feed, resting, left }: { feed: FeedEntry[]; resting: boolean
   const [n, setN] = useState(left);
   const live = resting && rests.includes(top);
   useEffect(() => { if (!live) return; setN(L.current()); const t = setInterval(() => setN(L.current()), 1000); return () => clearInterval(t); }, [live, top]);
-  const rows: Array<{ k: number; e?: FeedEntry; rest?: number }> = [...feed.map((e) => ({ k: e.id, e })), ...rests.filter((x) => x <= top && x >= last).map((x) => ({ k: x + 0.5, rest: x }))].sort((x, y) => y.k - x.k);
-  return <>{rows.map((r) => r.e ? <FeedRow key={r.e.id} e={r.e} /> : (
+  const rows: Array<{ k: number; e?: FeedEntry; rest?: number; lead?: Lead }> = [...feed.map((e) => ({ k: e.id, e })), ...rests.filter((x) => x <= top && x >= last).map((x) => ({ k: x + 0.5, rest: x })), ...leads.filter((l) => l.id >= last).map((l) => ({ k: l.id - 0.5, lead: l }))].sort((x, y) => y.k - x.k);
+  return <>{rows.map((r) => r.e ? <FeedRow key={r.e.id} e={r.e} /> : r.lead ? (
+    <div key={`l${r.lead.id}`} className="feedRow plain story"><div className="ficon"><Icon name="book" size={19} /></div><div className="fbody"><div>{r.lead.line}</div></div></div>
+  ) : (
     <div key={`r${r.rest}`} className={`restCard ${r.rest === top ? '' : 'past'}`} role={r.rest === top ? 'status' : undefined}>
       <Icon name="lotus" size={16} />
       <div><b>Nghỉ chân</b><span>{restLine(r.rest!)}</span></div>
@@ -413,6 +417,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(0);   // share of the first screen's pictures that have arrived, for the bar of the loading screen
   const [net, setNet] = useState(true);
+  const [leads, setLeads] = useState<Lead[]>([]);   // the opening line of each fight that went on stage, kept as rows of the journey
+  const onLead = useCallback((id: number, line: string) => setLeads((l) => [{ id, line }, ...l.filter((x) => x.id !== id)].slice(0, 12)), []);
   const [stage, setStage] = useState<FeedEntry | null>(null);   // the fight being replayed above the journey
   // The server settles every tick at once, the replay of a fight is slower. So a state that brings a new fight is kept aside (`held`) while the fight is replayed:
   // the screen keeps showing the state from before it (health, Linh Thạch, Tu Vi, the journey), and the new state is applied when the last queued fight is over.
@@ -917,8 +923,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             </div>
           </div>
           <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
-          {stage && modal === null && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
-          <div className="feed" ref={feedRef} aria-live="polite"><FeedList feed={visFeed() || st.feed} resting={wait > POLL_MS && !stage && !rep && modal === null} left={() => Math.max(0, Math.ceil((waitRef.current - (performance.now() - lastPoll.current)) / 1000))} /></div>
+          {stage && modal === null && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} onLead={onLead} />}
+          <div className="feed" ref={feedRef} aria-live="polite"><FeedList feed={visFeed() || st.feed} leads={leads} resting={wait > POLL_MS && !stage && !rep && modal === null} left={() => Math.max(0, Math.ceil((waitRef.current - (performance.now() - lastPoll.current)) / 1000))} /></div>
         </section>
 
         <section className="panel sidePanel" id="sidePanel" aria-label="Kho báu">

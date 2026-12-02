@@ -23,7 +23,7 @@ import { PetPic } from './Pets';
 // After a round it may heal its master (Hộ Chủ, log lines w: q): a short pulse of the painting and the number on the hero, quicker than a blow.
 // When its skill acted after the win, it plays once the verdict is up: its name and skill, a ripple in its colour, and what it gave
 // (Sinh Lực rising on the hero's bar, Tu Vi as rising qi, Linh Thạch as gold).
-const LEAD_MS = 2300;   // the beat before the first blow: the character slows, the foe appears, a line says what is happening (no more fight starting at once, one after another)
+const LEAD_MS = 2300;   // the beat before the first blow: the character slows, the foe appears, the line goes into the journey (no more fight starting at once, one after another)
 const SLOW = 1.32;   // the whole replay plays this much slower (32%): less to draw per second, easier to follow
 const MAX_MS = 16000 * SLOW;   // the longest a replay plays (a new fight replaces it at once)
 // Every action gets about the same time slot; a critical hit and the blow that ends the fight get longer, so the rhythm is not flat.
@@ -31,7 +31,7 @@ const slotOf = (n: number) => Math.max(360 * SLOW, Math.min(680 * SLOW, MAX_MS /
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // onHp: the hero's Sinh Lực as the replay shows it, so the game's own health bar follows the fight instead of showing the result before the end (null = replay over)
-type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void; onHp?: (hp: number | null) => void };
+type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void; onHp?: (hp: number | null) => void; onLead?: (id: number, line: string) => void };
 type Act = { w: 'p' | 'b' | 'm' | 'q'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; pc?: number; h?: number; hm?: number };
 
 // A Tu Sĩ has no portrait of its own: it borrows one of the two pre-drawn cultivators, chosen from its name so the same person always looks the same.
@@ -42,7 +42,7 @@ const SELF_FX = new Set(['heal', 'guard', 'atkUp', 'critUp', 'skip']);
 const recipientIsFoe = (a: Act) => (a.f ? (SELF_FX.has(a.f) ? a.w === 'm' : a.w !== 'm') : a.w !== 'm');
 const colorOf = (a: Act) => fxColor(a.e, a.f);
 
-export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
+export function BattleStage({ e, hero, heroEl, onDone, onHp, onLead }: Props) {
   const fx = useFx(), zoom = useZoom();
   const parsed = useMemo(() => parseLog(e.log || [], e.beast?.name), [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const open = parsed.find((l) => l.kind === 'open') as { kind: 'open'; o: { f: string; fe: string[]; fh: number; ph: number; pm: number; ar?: string } } | undefined;
@@ -79,7 +79,8 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     const timers: ReturnType<typeof setTimeout>[] = [];
     let dead = false;
     const low = fx.level === 'low';
-    setLead(leadLine(e.id, open.o.f, e.kind === 'npc'));
+    const line = leadLine(e.id, open.o.f, e.kind === 'npc');
+    setLead(line); onLead?.(e.id, line);   // the line goes into the journey as a row of its own (Game.tsx), not onto the stage
     // slot of every action; the whole replay never runs past MAX_MS
     const base = slotOf(acts.length);
     const raw = acts.map((a) => base * (a.f === 'block' ? 2.2 : a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
@@ -298,8 +299,6 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
       {arena && <button type="button" className="stArena" aria-haspopup="dialog" aria-label={`Chiến trường ${arena.name}: xem chi tiết`} onClick={() => setArenaOpen(true)}><b>{arena.name}</b><span className="up">{arena.boost.map((el) => <ElIcon key={el} el={el} size={12} />)}</span><span className="down">{arena.weaken.map((el) => <ElIcon key={el} el={el} size={12} />)}</span></button>}
       {arena && arenaOpen && createPortal(<ArenaPopup arena={arena} close={() => setArenaOpen(false)} />, document.body)}
       {cur && <div key={`k${i}`} className={`stSkill ${foeActs ? 'foe' : ''} ${cur.w === 'q' ? 'pet' : ''}`} style={{ '--el': cur.w === 'q' && pet ? PB.PSP(pet.sp).hue : col } as CSSProperties}>{cur.w === 'q' ? <Icon name="paw" size={14} /> : cur.e ? <ElIcon el={cur.e} size={14} /> : <Icon name="atk" size={14} />}<span>{cur.w === 'b' || cur.w === 'q' ? `${cur.n} · ` : ''}«{cur.k || 'Đòn đánh'}»</span></div>}
-
-      {lead && i < 0 && <div className="stLead" key="lead"><span>{lead}</span></div>}
 
       <div className="stSide you">
         <div className="stBar you"><i className="lag" style={{ width: `${youPct}%` }} /><i className="cur" style={{ width: `${youPct}%` }} /></div>
