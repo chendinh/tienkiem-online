@@ -822,6 +822,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
           {MARKET_ON && <button type="button" aria-label="Chợ Đêm" className="nav pic alt night" data-tone="violet" onClick={() => { cue.open(); setModal('night'); }}><span className="navIco"><Icon name="moon" size={18} /></span><span className="lbl">Chợ Đêm</span></button>}
           <button type="button" aria-label="Nhiệm vụ" className="nav pic alt daily quick" data-tone="gold" onClick={() => { cue.open(); setModal('daily'); }}><span className="navArt" style={{ backgroundImage: `url(${C.uiArt('ico_quest')})` }} aria-hidden="true" /><span className="navIco"><Icon name="scroll" size={18} /></span><span className="lbl">Nhiệm vụ</span></button>
           <button type="button" aria-label="Thần Thông" className="nav pic alt arts" data-tone="violet" onClick={() => openWin('arts')}><span className="navIco"><Icon name="bolt" size={18} /></span><span className="lbl">Thần Thông</span></button>
+          <button type="button" aria-label="Sưu Tập" className="nav pic alt dex" data-tone="jade" onClick={() => openWin('dex')}><span className="navIco"><Icon name="book" size={18} /></span><span className="lbl">Sưu Tập</span></button>
           <button type="button" aria-label="Linh Thú" className="nav pic alt pen" data-tone="jade" onClick={() => openWin('pen')}><span className="navIco"><Icon name="paw" size={18} /></span><span className="lbl">Linh Thú</span></button>
           <button type="button" aria-label="Thiên Thư" className="nav pic alt story" data-tone="jade" onClick={() => { cue.open(); setCodex('story'); }}><span className="navIco"><Icon name="scroll" size={18} /></span><span className="lbl">Thiên Thư</span></button>
           <button type="button" aria-label="Xác suất" className="nav pic alt odds" data-tone="azure" onClick={() => { cue.open(); setModal('odds'); }}><span className="navIco"><Icon name="luck" size={18} /></span><span className="lbl">Xác suất</span></button>
@@ -936,12 +937,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             <span title="Độ Kiếp Phù"><Icon name="bolt" size={17} /> Độ Kiếp {st.inv.trib}</span>
           </div>
           <div className="shortcuts" role="group" aria-label="Các phần khác của game">
-            <button type="button" className="sc" onClick={() => openWin('arts')}><Icon name="bolt" size={17} /><span>Thần Thông</span>{Object.keys(st.inv.books).length > 0 && <em>{Object.values(st.inv.books).reduce((n, q) => n + q, 0)} bí kíp</em>}</button>
             <button type="button" className="sc" onClick={() => openWin('pen')}><Icon name="paw" size={17} /><span>Linh Thú</span><em>{st.beasts.length}</em></button>
-            <button type="button" className="sc" onClick={() => openWin('dex')}><Icon name="book" size={17} /><span>Sưu Tập</span><em>{seenSpecies}/{speciesAll.length}</em></button>
             <button type="button" className="sc" onClick={() => openWin('market')}><Icon name="stone" size={17} /><span>Phường Thị</span></button>
-            <button type="button" className="sc" onClick={() => openWin('jobs')}><Icon name="job" size={17} /><span>Công việc</span>{jobs > 0 && <i className="navDot inl" aria-label="Có việc làm được ngay" />}</button>
-            <button type="button" className="sc" onClick={() => openWin('alchemy')}><Icon name="lotus" size={17} /><span>Luyện Đan</span></button>
           </div>
           <EquipPanel st={st} eqx={eqx} />
         </section>
