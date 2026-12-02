@@ -78,9 +78,9 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     const low = fx.level === 'low';
     // slot of every action; the whole replay never runs past MAX_MS
     const base = slotOf(acts.length);
-    const raw = acts.map((a) => base * (a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
+    const raw = acts.map((a) => base * (a.f === 'block' ? 2.2 : a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
     const squeeze = Math.min(1, MAX_MS / raw.reduce((s, x) => s + x, 0));
-    const slots = raw.map((x) => Math.max(300 * SLOW, x * squeeze));
+    const slots = raw.map((x, n) => Math.max((acts[n].f === 'block' ? 1500 : 300) * SLOW, x * squeeze));   // the blocked blow keeps its time: it must be seen
 
     // the fighter that acts gathers (steps back), then strikes: a melee technique rushes at the target, anything else only leans forward
     const act = (el: HTMLElement | null, dir: 1 | -1, windup: number, reach: number, total: number) => el?.animate([
@@ -170,6 +170,40 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
         return;
       }
       // the Linh Sủng heals its master after a round: its painting pulses, a soft bloom on the hero, the number, the bar refills
+      if (acts[k].w === 'q' && acts[k].f === 'block') {
+        // Huyền Quy takes the blow: the foe rushes in, the pet leaps in front of the hero, a shield ring flashes and a big "ĐỠ ĐÒN" rises
+        const a = acts[k], hue = pet ? PB.PSP(pet.sp).hue : '#8fe08a', slot = slots[k], pe = petRef.current, layer = layerRef.current;
+        beat.current = { own: true, slot };
+        setI(k);
+        act(foeRef.current, -1, 150, 60, 520 * SLOW);
+        pe?.animate([
+          { transform: 'translate(0,0) scale(1)' },
+          { transform: 'translate(-34px,-6px) scale(1.55)', offset: 0.3, easing: 'cubic-bezier(.2,.9,.2,1)' },
+          { transform: 'translate(-34px,-6px) scale(1.55)', offset: 0.75 },
+          { transform: 'translate(0,0) scale(1)' },
+        ], { duration: slot, easing: 'ease-out' });
+        timers.push(setTimeout(() => {
+          if (dead) return;
+          const yr = youRef.current?.getBoundingClientRect();
+          if (yr) { fx.ring({ x: yr.left + yr.width / 2, y: yr.top + yr.height / 2, color: hue, size: low ? 120 : 190 }); if (!low) fx.burst({ x: yr.left + yr.width / 2, y: yr.top + yr.height * 0.45, kind: 'spark', color: hue, count: 14 }); }
+          youRef.current?.animate([{ filter: 'brightness(1)' }, { filter: `brightness(1.8) drop-shadow(0 0 14px ${hue})`, offset: 0.25 }, { filter: 'brightness(1)' }], { duration: 700 * SLOW });
+          if (!low) shake(4);
+          if (!layer) return;
+          const lr = layer.getBoundingClientRect(), p = point(youRef.current, lr), el = document.createElement('span');
+          el.className = 'stNum pet block';
+          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 90, Math.max(90, p.x))}px`; el.style.top = `${p.y - 30}px`;
+          el.textContent = 'ĐỠ ĐÒN!';
+          layer.appendChild(el);
+          el.animate([
+            { opacity: 0, transform: 'translate(-50%, 14px) scale(0.5)' },
+            { opacity: 1, transform: 'translate(-50%, -8px) scale(1.35)', offset: 0.18 },
+            { opacity: 1, transform: 'translate(-50%, -26px) scale(1.1)', offset: 0.75 },
+            { opacity: 0, transform: 'translate(-50%, -40px) scale(1)' },
+          ], { duration: 1500 * SLOW, easing: 'ease-out' }).onfinish = () => el.remove();
+        }, 260 * SLOW));
+        timers.push(setTimeout(() => play(k + 1), slot));
+        return;
+      }
       if (acts[k].w === 'q') {
         const a = acts[k], hue = pet ? PB.PSP(pet.sp).hue : '#efe5cf', slot = slots[k], pe = petRef.current;
         beat.current = { own: true, slot };
