@@ -33,7 +33,7 @@ async function order(k: string, beast: number) {
       const j = await r.json().catch(() => ({}));
       if (j.status === 'ready') { if (j.url && (await verify(j.url))) { e.url = j.url; note(e); } break; }
       if (j.status !== 'making') break;   // failed, limited, disabled: the game's own picture stays
-      await new Promise((res) => setTimeout(res, 6000));
+      await new Promise((res) => setTimeout(res, typeof document !== 'undefined' && document.hidden ? 30000 : 6000));   // a hidden page asks far less often
     }
   } catch { /* the game's own picture stays */ }
   e.ordering = false;
