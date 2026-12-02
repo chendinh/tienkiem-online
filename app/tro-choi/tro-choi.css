@@ -15,9 +15,11 @@
 .mg-link { display: block; margin-top: 10px; text-align: center; font-size: 0.84rem; color: #e4bf55; }
 
 .mm-play { display: grid; gap: 12px; width: min(100%, 460px); margin: 0 auto; }
+.mm.mg { padding-bottom: 12px; }
 .mm-bar { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; opacity: 0.9; }
 .mm-bar b { font-variant-numeric: tabular-nums; color: #f1d173; }
-.mm-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px; }
+/* the whole board fits the screen with no scrolling: a card is 3:4, so the width that makes `rows` cards fit under the header and the bar is (height left / rows) * 3/4 per column */
+.mm-grid { --gap: 8px; --left: calc(100dvh - 52px - 34px - 12px - 28px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: var(--gap); width: min(100%, calc(var(--cols) * (var(--left) - (var(--rows) - 1) * var(--gap)) / var(--rows) * 0.75 + (var(--cols) - 1) * var(--gap))); margin: 0 auto; }
 .mm-card { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; color: inherit; font: inherit; perspective: 700px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mm-card:disabled { cursor: default; }
 .mm-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 320ms ease; }

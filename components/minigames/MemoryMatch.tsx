@@ -107,7 +107,7 @@ export function MemoryMatch() {
             <span>{phase === 'peek' ? 'Nhìn kỹ…' : phase === 'play' ? 'Tìm cặp giống nhau' : 'Xong rồi!'}</span>
             <span>Lượt <b>{moves}</b></span><span>Thời gian <b>{fmt(sec)}</b></span>
           </div>
-          <div className="mm-grid" style={{ '--cols': level.cols } as CSSProperties}>
+          <div className="mm-grid" style={{ '--cols': level.cols, '--rows': Math.ceil(cards.length / level.cols) } as CSSProperties}>
             {cards.map((c) => {
               const open = phase === 'peek' || phase === 'done' || up.includes(c.uid) || done.has(c.uid);
               const sp = C.SPECIES.find((s) => s.id === c.sp)!;
@@ -116,7 +116,7 @@ export function MemoryMatch() {
                   aria-label={open ? sp.name : 'Thẻ úp'} style={{ '--el': C.EL[sp.el[0]]?.color || '#c9a24a' } as CSSProperties}>
                   <span className="mm-in">
                     <span className="mm-back"><i /></span>
-                    <span className="mm-face"><img src={C.monsterArt(c.sp, false, true)} alt="" draggable={false} /><small>{sp.name}</small></span>
+                    <span className="mm-face"><img src={C.monsterArt(c.sp, false, true)} alt="" draggable={false} onError={(e) => { const im = e.currentTarget; if (!im.dataset.retry) { im.dataset.retry = '1'; im.src = `${C.monsterArt(c.sp, false, true)}?nt=1`; } }} /><small>{sp.name}</small></span>
                   </span>
                 </button>
               );

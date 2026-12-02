@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/webp-twins.mjs",
     "build": "next build",
     "start": "next start",
     "sim": "tsx scripts/sim.ts",
@@ -18,7 +17,7 @@
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "ci": "npm run check && npm run typecheck && npm test && next build",
-    "prebuild": "npm run check",
+    "prebuild": "npm run check && node scripts/webp-twins.mjs",
     "econ": "tsx scripts/econ.ts",
     "thumbs": "tsx scripts/thumbs.ts",
     "db:dev": "tsx scripts/dev-db.ts",
