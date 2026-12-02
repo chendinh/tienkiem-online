@@ -10,3 +10,4 @@ data/
 
 # lighter twins of the jpgs, made by scripts/webp-twins.mjs before every build
 public/**/*.jpg.webp
+.vercel
