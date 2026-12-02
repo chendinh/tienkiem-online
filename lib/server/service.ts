@@ -12,7 +12,7 @@ import { STARTER_IDS } from '../starter';
 import { TOUR_IDS } from '../tour';
 import { publish } from './ranking';
 import * as M from './market';
-import { MARKET_ON } from '../features';
+import { MARKET_ON, TOWER_ON } from '../features';
 import * as RD from './raid';
 import { harvest as zooHarvest } from './zoovisit';
 import { PURE_INTENTS } from '../intents';
@@ -144,7 +144,7 @@ const INTENTS: Record<string, Handler> = {
   ...PURE_INTENTS,
   decide: (st, b) => G.decide(st, b),
   break: (st, b) => G.attemptBreakthrough(st, { pill: b.pill === true, trib: b.trib === true, src: 'player' }),
-  tower: (st) => G.towerFight(st),
+  ...(TOWER_ON ? { tower: (st: any) => G.towerFight(st) } : {}),
   fate: (st, b) => G.fateChoose(st, b.id, b.risk),
   week_chest: (st) => G.weekChest(st),
   ack: (st, b) => { const r = st.reports.find((x) => x.id === b.id); if (!r) return G.fail('E_NOT_FOUND'); r.seen = true; return G.ok(''); },

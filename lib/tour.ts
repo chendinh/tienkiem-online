@@ -9,7 +9,7 @@ export const TOPICS: Topic[] = [
   { id: 'modes', ch: 'basic', title: 'Lịch Luyện và Bế Quan',
     guide: 'Lịch Luyện: nhân vật ra ngoài săn linh thú và nhặt pháp khí. Bế Quan: ngồi tu một chỗ, tu vi tăng gấp đôi nhưng không gặp yêu thú, không nhặt đồ. Máu xuống thấp thì nhân vật tự vào trạng thái Điều Tức để hồi phục rồi mới đi tiếp.' },
   { id: 'today', ch: 'basic', title: 'Hôm Nay: việc cần ngươi quyết',
-    guide: 'Dãy ô trên màn chính cho biết hôm nay còn gì đang đợi. Kỳ ngộ: chọn đường chắc ăn hoặc đường liều. Tháp Thử Luyện: địch mỗi tầng cố định, mỗi ngày một luật, thua thì đổi đồ và chiêu rồi đánh lại. Phó Bản: đọc điềm báo rồi chọn thế trận trước giờ đánh. Rương tuần: đủ 5 ngày trong tuần thì mở.' },
+    guide: 'Dãy ô trên màn chính cho biết hôm nay còn gì đang đợi. Kỳ ngộ: chọn đường chắc ăn hoặc đường liều.  Phó Bản: đọc điềm báo rồi chọn thế trận trước giờ đánh. Rương tuần: đủ 5 ngày trong tuần thì mở.' },
   { id: 'tame', ch: 'beast', title: 'Thu phục linh thú',
     hint: 'Có linh thú đang chờ ngươi. Bấm ô “Chờ thu phục” ở mục Hôm Nay rồi chọn hạng Khế Ước Phù, hoặc “Bỏ qua”. Muốn game tự quyết, bật “Tự thu phục” trong Cài đặt.',
     guide: 'Sau mỗi trận thắng, nếu có linh thú đáng giữ, nó vào hàng chờ (ô “Chờ thu phục” ở mục Hôm Nay), hành trình vẫn đi tiếp. Mỗi nút là một hạng Khế Ước Phù kèm xác suất thành công và số phù còn lại. Phù hạng cao có xác suất cao hơn. Năm con đầu tiên ngươi thu phục luôn thành công 100%. Hàng chờ giữ tối đa {tameMax} con, không giới hạn thời gian; thêm con mới thì con cũ nhất bỏ đi. Bật “Tự thu phục” trong Cài đặt để game tự bắt theo kiểu ngươi chọn.' },

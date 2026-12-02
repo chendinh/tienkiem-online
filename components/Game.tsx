@@ -18,7 +18,7 @@ import { BALANCE } from '@/lib/balance';
 import { AuthScreen, LinkEmailModal } from './Auth';
 import { RankingModal } from './Ranking';
 import { NightMarketModal } from './NightMarket';
-import { MARKET_ON } from '@/lib/features';
+import { MARKET_ON, TOWER_ON } from '@/lib/features';
 import { JobsScreen, jobsInUrl, jobsReady } from './Jobs';
 import { RaidScreen, raidInUrl } from './Raid';
 import { raidArt, bossOfDay, raidDay, raidLive } from '@/lib/raid';
@@ -1039,7 +1039,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
       {breakOpen && bott && <BreakModal st={st} onBreak={doBreak} onClose={() => setBreakOpen(false)} onLater={st.decision?.kind === 'break' ? () => { setBreakOpen(false); act('decide', { id: st.decision!.id, choice: 'later' }); } : undefined} />}
       {st.decision && !rep && !stage && p.prologueSeen && <DecisionBar st={st} act={act} onOpenBreak={() => setBreakOpen(true)} />}
       {taming && !st.decision && !rep && !modal && !!st.tames?.length && <DecisionBar st={st} act={act} ask={st.tames[0]} onOpenBreak={() => setBreakOpen(true)} onClose={() => setTaming(false)} />}
-      {modal === 'tower' && <TowerModal st={st} act={act} onClose={() => setModal(null)} onGear={(w) => openWin(w)} />}
+      {TOWER_ON && modal === 'tower' && <TowerModal st={st} act={act} onClose={() => setModal(null)} onGear={(w) => openWin(w)} />}
       {modal === 'fates' && <FatesModal st={st} act={act} onClose={() => setModal(null)} />}
       {modal === 'week' && <WeekModal st={st} act={act} onClose={() => setModal(null)} />}
       {modal === 'arts' && <Window title="Thần Thông" icon="bolt" info={HELP.arts()} wide onClose={() => setModal(null)}><ArtsPanel st={st} act={act} /></Window>}

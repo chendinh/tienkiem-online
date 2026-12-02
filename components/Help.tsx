@@ -1,5 +1,6 @@
 'use client';
 import type { CSSProperties } from 'react';
+import { TOWER_ON } from '@/lib/features';
 import { BALANCE as B } from '@/lib/balance';
 import * as C from '@/lib/content';
 import * as D from '@/lib/daily';
@@ -138,7 +139,7 @@ export const HELP = {
     `Linh Căn trùng hệ của kỳ ngộ: đường liều thêm ${Math.round(TD.FATE_EL_BONUS * 100)}% cơ hội.`,
   ] }),
   week: (): Guide => ({ title: 'Rương Tuần', lines: [
-    `Trong tuần, ${TD.WEEK_NEED} ngày có làm ít nhất một việc: leo tháp, giải kỳ ngộ hoặc chọn thế trận Phó Bản.`,
+    `Trong tuần, ${TD.WEEK_NEED} ngày có làm ít nhất một việc: ${TOWER_ON ? 'leo tháp, ' : ''}giải kỳ ngộ hoặc chọn thế trận Phó Bản.`,
     'Nghỉ 2 ngày vẫn đủ. Tuần bắt đầu thứ Hai, lúc 7 giờ sáng (giờ Việt Nam).',
     'Rương đã đạt mà chưa mở thì được giữ sang tuần sau.',
     'Chuồng Linh Noãn đang có trứng thì phần trứng đổi thành Linh Thạch.',

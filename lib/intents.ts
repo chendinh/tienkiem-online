@@ -2,6 +2,7 @@
 // before the server has answered). Both sides call exactly these handlers, so they cannot disagree. Actions with chance (taming, fighting,
 // breakthrough) or tables outside the save (Chợ Đêm) are not here: they wait for the server.
 import * as G from './game';
+import { TOWER_ON } from './features';
 
 export type PureHandler = (st: G.GameState, b: any) => G.Res;
 const int = (x: any) => Number.isInteger(x);
@@ -42,7 +43,7 @@ export const PURE_INTENTS: Record<string, PureHandler> = {
   loadout: (st, b) => G.setLoadout(st, b.cls, b.names),
   method: (st, b) => G.setMethod(st, b.name),
   showcase: (st, b) => G.setShowcase(st, b && b.kind, b && b.id),
-  towerTeam: (st, b) => G.setTowerTeam(st, b && b.ids),
+  ...(TOWER_ON ? { towerTeam: (st: any, b: any) => G.setTowerTeam(st, b && b.ids) } : {}),
   petOn: (st, b) => (b && int(b.id) ? G.petOn(st, b.id) : bad()),   // Linh Sủng: which one follows (lib/pets.ts)
   petOff: (st) => G.petOff(st),
   petMet: (st, b) => (b && int(b.id) ? G.petMet(st, b.id) : bad()),

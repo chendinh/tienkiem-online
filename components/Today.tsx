@@ -1,5 +1,6 @@
 'use client';
 import { useState, type CSSProperties } from 'react';
+import { TOWER_ON } from '@/lib/features';
 import * as C from '@/lib/content';
 import * as TD from '@/lib/today';
 import * as D from '@/lib/daily';
@@ -38,7 +39,7 @@ export function TodayStrip({ st, jobs: ready, onOpen }: { st: GS; jobs: number; 
   return (
     <section className="todayStrip" aria-label="Hôm nay">
       {tile('fates', 'sparkle', 'Kỳ ngộ', fates.length ? `${fates.length} đang chờ` : 'Hết rồi', fates.length > 0, !fates.length)}
-      {tile('tower', 'rise', `Tháp tầng ${Math.min(t.best + 1, TD.TOWER.floors)}`, TD.towerOpen(t) ? `${TD.ruleOfDay(day).name} · ${t.lives} lượt` : 'Mai leo tiếp', TD.towerOpen(t) && t.climbed === 0 && t.tries === 0, !TD.towerOpen(t))}
+      {TOWER_ON && tile('tower', 'rise', `Tháp tầng ${Math.min(t.best + 1, TD.TOWER.floors)}`, TD.towerOpen(t) ? `${TD.ruleOfDay(day).name} · ${t.lives} lượt` : 'Mai leo tiếp', TD.towerOpen(t) && t.climbed === 0 && t.tries === 0, !TD.towerOpen(t))}
       {tile('raid', 'atk', 'Phó Bản', fought ? 'Xem trận' : stance ? TD.stanceName(stance) : 'Chọn thế trận', !fought && !stance, !fought && !!stance)}
       {tile('daily', 'scroll', 'Nhiệm vụ', qAll ? `${qDone}/${qAll}` : 'Chưa có', false, qAll > 0 && qDone === qAll)}
       {tile('week', 'chest', 'Rương tuần', chests ? 'Mở được!' : g.got ? 'Đã mở' : `${g.days.length}/${TD.WEEK_NEED} ngày`, chests > 0, g.got && !chests)}
