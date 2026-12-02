@@ -12,6 +12,7 @@ import { useFx } from './fx/FxProvider';
 import { playSkill, warmFx } from './fx/SkillFx';
 import { parseLog, FX_LABEL } from './Battle';
 import { SP } from '@/lib/game';
+import { leadLine } from '@/lib/restlines';
 import * as PB from '@/lib/pets';
 import { PetPic } from './Pets';
 
@@ -22,6 +23,7 @@ import { PetPic } from './Pets';
 // After a round it may heal its master (Hộ Chủ, log lines w: q): a short pulse of the painting and the number on the hero, quicker than a blow.
 // When its skill acted after the win, it plays once the verdict is up: its name and skill, a ripple in its colour, and what it gave
 // (Sinh Lực rising on the hero's bar, Tu Vi as rising qi, Linh Thạch as gold).
+const LEAD_MS = 2300;   // the beat before the first blow: the character slows, the foe appears, a line says what is happening (no more fight starting at once, one after another)
 const SLOW = 1.32;   // the whole replay plays this much slower (32%): less to draw per second, easier to follow
 const MAX_MS = 16000 * SLOW;   // the longest a replay plays (a new fight replaces it at once)
 // Every action gets about the same time slot; a critical hit and the blow that ends the fight get longer, so the rhythm is not flat.
@@ -47,6 +49,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
   const acts = useMemo(() => parsed.flatMap((l) => (l.kind === 'act' && l.a.w !== 'u' ? [l.a as Act] : [])), [parsed]);
   const verdict = (parsed.find((l) => l.kind === 'text') as { kind: 'text'; text: string } | undefined)?.text;
   const [i, setI] = useState(-1);
+  const [lead, setLead] = useState<string | null>(null);
   const pet = e.pet && PB.PET_SPECIES.some((x) => x.id === e.pet!.sp) ? e.pet : null;
   const petAct = pet && pet.k && pet.n && verdict === 'Thắng' ? pet : null;   // its skill acted after this win
   const [petOn, setPetOn] = useState(false), [petFin, setPetFin] = useState(false);
@@ -76,6 +79,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     const timers: ReturnType<typeof setTimeout>[] = [];
     let dead = false;
     const low = fx.level === 'low';
+    setLead(leadLine(e.id, open.o.f, e.kind === 'npc'));
     // slot of every action; the whole replay never runs past MAX_MS
     const base = slotOf(acts.length);
     const raw = acts.map((a) => base * (a.f === 'block' ? 2.2 : a.w === 'q' ? 0.55 : a.c ? 1.25 : a.h !== undefined && a.h <= 0 ? 1.4 : a.f ? 0.9 : 1));
@@ -270,7 +274,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
     // the technique pictures are tinted once, then the replay starts (a picture that is not ready in time falls back to the plain icon)
     acts.forEach((a) => { if (a.w === 'b' && a.sp) { const im = new Image(); im.src = C.monsterArt(a.sp, !!a.mu, true); } });   // the portraits are ready when the swap happens
     const need = acts.filter((a) => a.f !== 'skip' && a.w !== 'q').map((a) => warmFx(fxOf(a.k, a.f, a.e), colorOf(a)));
-    Promise.race([Promise.all(need), sleep(2500)]).then(() => { if (!dead) timers.push(setTimeout(() => play(0), 250)); });
+    Promise.all([Promise.race([Promise.all(need), sleep(2500)]), sleep(LEAD_MS)]).then(() => { if (dead) return; setLead(null); timers.push(setTimeout(() => play(0), 250)); });
     return () => { dead = true; timers.forEach(clearTimeout); };
   }, [e.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -295,9 +299,11 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
       {arena && arenaOpen && createPortal(<ArenaPopup arena={arena} close={() => setArenaOpen(false)} />, document.body)}
       {cur && <div key={`k${i}`} className={`stSkill ${foeActs ? 'foe' : ''} ${cur.w === 'q' ? 'pet' : ''}`} style={{ '--el': cur.w === 'q' && pet ? PB.PSP(pet.sp).hue : col } as CSSProperties}>{cur.w === 'q' ? <Icon name="paw" size={14} /> : cur.e ? <ElIcon el={cur.e} size={14} /> : <Icon name="atk" size={14} />}<span>{cur.w === 'b' || cur.w === 'q' ? `${cur.n} · ` : ''}«{cur.k || 'Đòn đánh'}»</span></div>}
 
+      {lead && i < 0 && <div className="stLead" key="lead"><span>{lead}</span></div>}
+
       <div className="stSide you">
         <div className="stBar you"><i className="lag" style={{ width: `${youPct}%` }} /><i className="cur" style={{ width: `${youPct}%` }} /></div>
-        <div ref={youRef} onClick={hero && !pal ? () => zoom({ kind: 'avatar', src: hero, name: 'Ngươi' }) : undefined} className={`stFig ${pal ? 'pal' : ''} ${hp.you <= 0 ? 'down' : ''} ${over && won ? 'win' : ''}`} style={{ '--el': C.EL[palEl || heroEl]?.color } as CSSProperties}>
+        <div ref={youRef} onClick={hero && !pal ? () => zoom({ kind: 'avatar', src: hero, name: 'Ngươi' }) : undefined} className={`stFig ${lead && i < 0 ? 'walk' : ''} ${pal ? 'pal' : ''} ${hp.you <= 0 ? 'down' : ''} ${over && won ? 'win' : ''}`} style={{ '--el': C.EL[palEl || heroEl]?.color } as CSSProperties}>
           {pal ? <Img src={C.monsterArt(pal.sp!, !!pal.mu, !wide)} fb={<ElIcon el={palEl!} size={40} />} /> : hero ? <Img src={wide ? hero : `${hero}?s=face`} fb={<ElIcon el={heroEl} size={40} />} /> : <span className="stSeal"><ElIcon el={heroEl} size={40} /></span>}
         </div>
         <small>{pal ? pal.n : 'Ngươi'}</small>
@@ -310,7 +316,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
 
       <div className="stSide foe">
         <div className="stBar foe"><i className="lag" style={{ width: `${foePct}%` }} /><i className="cur" style={{ width: `${foePct}%` }} /></div>
-        <div ref={foeRef} onClick={e.beast ? () => zoom({ kind: 'beast', b: e.beast! }) : undefined} className={`stFig foe ${hp.foe <= 0 ? 'down' : ''} ${over && lost ? 'win' : ''} ${e.beast?.mut ? 'mut' : ''}`} style={{ '--el': C.EL[foeEl]?.color } as CSSProperties}>
+        <div ref={foeRef} onClick={e.beast ? () => zoom({ kind: 'beast', b: e.beast! }) : undefined} className={`stFig foe ${lead && i < 0 ? 'enter' : ''} ${hp.foe <= 0 ? 'down' : ''} ${over && lost ? 'win' : ''} ${e.beast?.mut ? 'mut' : ''}`} style={{ '--el': C.EL[foeEl]?.color } as CSSProperties}>
           {e.beast ? <Img src={C.monsterArt(e.beast.sp, e.beast.mut, !wide)} fb={<ElIcon el={foeEl} size={40} />} />
             : e.kind === 'npc' ? <Img src={npcArt(open.o.f)} className="stFace" fb={<ElIcon el={foeEl} size={40} />} /> : <span className="stSeal"><ElIcon el={foeEl} size={40} /></span>}
         </div>

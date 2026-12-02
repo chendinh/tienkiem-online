@@ -104,7 +104,7 @@ export const BALANCE = {
   gearScale: 0.85,            // scales item stats
   tribulationWaveStrength: 0.6,
   // difficulty beyond the requirements (the player asked for a harder, less steady journey)
-  encounterChance: 0.4,        // chance that a tick in Adventure_Mode meets something (the rest is travelling)
+  encounterChance: 0.25,       // chance that a tick in Adventure_Mode meets something (the rest is travelling): about one fight in 20 s, so each one has room to be seen and drops stay scarce (was 0.4)
   eliteChance: 0.08, eliteStatMult: 1.35, eliteRewardMult: 2,
   npcLevelBonus: [0, 2] as [number, number],   // a Tu Sĩ is this many Levels above the Zone roll
   npcRewardMult: 1.5,

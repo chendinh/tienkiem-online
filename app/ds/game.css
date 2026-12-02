@@ -141,6 +141,15 @@
   .stNum.you { color: var(--cinnabar-300); }
   .stNum.fx { font-size: var(--fs-md); color: var(--jade-300); }
   .stNum.crit { white-space: pre; text-align: center; line-height: 1.15; font-size: 1.5rem; color: var(--gold-200, #f4dba0); -webkit-text-stroke: 0.5px color-mix(in srgb, var(--el) 70%, #000); text-shadow: 0 0 16px var(--el), 0 0 4px var(--el), 0 2px 3px #000; }
+  /* the beat before a fight: the hero slows to a walk, the foe steps in from the side, a line says what is happening */
+  .stLead { position: absolute; z-index: 4; left: 0; right: 0; bottom: 14px; display: grid; place-items: center; padding: 0 16px; pointer-events: none; animation: st-lead 2300ms ease both; }
+  .stLead > span { max-width: 34em; padding: 8px 16px; border-radius: var(--r-md, 12px); text-align: center; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-1, #efe5cf); background: rgb(4 10 16 / 0.72); border: 1px solid rgb(255 255 255 / 0.1); }
+  .stFig.foe.enter { animation: st-enter 1500ms var(--ease-out) both; }
+  .stFig.walk { animation: st-walk 1100ms ease-in-out 2; }
+  @keyframes st-lead { 0% { opacity: 0; transform: translateY(8px); } 14%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  @keyframes st-enter { 0% { opacity: 0; transform: translateX(46px) scale(0.94); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  @keyframes st-walk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .stFig.foe.enter, .stFig.walk { animation: none; } }
   .stVerdict { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.8rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--text-2); background: rgb(3 8 13 / 0.45); animation: st-verdict 1100ms var(--ease-out) 250ms both; }
   @keyframes st-verdict { from { opacity: 0; filter: blur(14px); letter-spacing: 0.95em; transform: scale(1.14); } to { opacity: 1; filter: blur(0); letter-spacing: 0.4em; transform: none; } }
   .stVerdict.win { color: var(--gold-200, #f4dba0); text-shadow: 0 0 22px var(--gold-400); }

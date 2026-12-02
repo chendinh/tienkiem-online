@@ -34,12 +34,16 @@ export async function authPost(body: any): Promise<AuthOut & { options?: any; ci
   try { const { j } = await send('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return j; }
   catch { return { ok: false, code: 'E_SERVER' }; }
 }
-// logsSince: the newest journey row whose fight log the browser already has; the server leaves those logs out (lib/feedlogs.ts).
-export async function gameGet(logsSince = 0): Promise<ServerOut> {
-  const url = logsSince > 0 ? `/api/game?logs=${logsSince}` : '/api/game';
+// logsSince: the newest journey row the browser has seen; only newer rows come with their fight log, none at all when it is left out (lib/feedlogs.ts).
+export async function gameGet(logsSince?: number): Promise<ServerOut> {
+  const url = logsSince !== undefined ? `/api/game?logs=${logsSince}` : '/api/game';
   const { status, j } = await retrying(() => send(url));
   if (status === 401) return { ok: false, code: 'E_AUTH', state: null };
   return j;
+}
+// The fight log of one journey row (null: the server has none any more).
+export async function fightLogGet(rowId: number): Promise<string[] | null> {
+  try { const { j } = await retrying(() => send(`/api/game?log=${rowId}`), 2); return Array.isArray(j?.log) ? j.log : null; } catch { return null; }
 }
 export async function gameAct(body: any): Promise<ServerOut> {
   const withId = { rid: rid(), ...body };

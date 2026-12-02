@@ -1,5 +1,5 @@
 import { after } from 'next/server';
-import { getGame, actGame } from '@/lib/server/service';
+import { getGame, actGame, getFightLog } from '@/lib/server/service';
 import { touchPresence } from '@/lib/server/presence';
 import { paintWanted, wantLooks } from '@/lib/server/zoo';
 import { json, checkWrite, readBody, guard, requireUser } from '@/lib/server/http';
@@ -11,8 +11,11 @@ export const maxDuration = 300;   // the pictures of newly tamed Dị Biến bea
 export async function GET(req: Request) {
   return guard(async () => {
     const u = await requireUser(req);
-    const logs = Number(new URL(req.url).searchParams.get('logs'));   // the newest journey row whose fight log the browser already has (lib/feedlogs.ts)
-    const out = await getGame(u.id, Number.isSafeInteger(logs) && logs > 0 ? logs : 0);
+    const q = new URL(req.url).searchParams;
+    const one = Number(q.get('log'));   // the fight log of one journey row, asked for when the player opens it (lib/feedlogs.ts)
+    if (q.has('log')) return json({ ok: true, log: Number.isSafeInteger(one) ? await getFightLog(u.id, one) : null });
+    const logs = q.has('logs') ? Number(q.get('logs')) : NaN;   // the newest journey row the browser has seen: only newer rows carry their log
+    const out = await getGame(u.id, Number.isSafeInteger(logs) && logs >= 0 ? logs : undefined);
     after(() => touchPresence(u.id));   // the minute counts as online time on the report page
     if (!u.guest && wantLooks(u.id, (out.state as any)?.beasts)) after(() => paintWanted());
     return json(out);

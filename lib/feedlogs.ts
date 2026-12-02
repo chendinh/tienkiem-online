@@ -1,44 +1,37 @@
 // Fight logs in the journey list. A log is written once, when its entry is made, and never changes afterwards (the server only drops it from entries
-// older than the newest B.feedLogKeep). Every poll used to carry all of them again, about half of the answer, although the browser had them already.
-// So a poll says how far the browser has the logs (`?logs=<id>`), the server leaves out the logs of entries up to that id and marks the entry `logCut`,
-// and the browser puts them back from what it kept. Nothing is ever lost silently: an entry that is marked but has no kept log makes the browser ask again for everything.
+// older than the newest B.feedLogKeep). They are up to 56 lines each and were most of every answer, although only the newest fight is ever replayed.
+// So an answer carries a log ONLY for rows newer than `since` (`?logs=<id>`, the newest row the browser has already seen); with no `since` (the first load)
+// it carries none. A row whose log was left out is marked `logCut`: its "Xem diễn biến" asks the server for that one log when the player opens it (GET ?log=<id>).
 import type { FeedEntry } from './game';
 
-// Server side: the feed as it goes into an answer to a poll that already has the logs of every entry up to `since` (0 or less: all of them).
-export function cutFeedLogs(feed: FeedEntry[], since: number): FeedEntry[] {
-  if (!(since > 0)) return feed;
+// Server side: the feed as it goes into an answer. since undefined: no log at all; otherwise only the rows with an id above `since` keep theirs.
+export function cutFeedLogs(feed: FeedEntry[], since?: number): FeedEntry[] {
   return feed.map((e) => {
-    if (!e.log || e.id > since) return e;
+    if (!e.log || (since !== undefined && e.id > since)) return e;
     const { log: _log, ...rest } = e;
     return { ...rest, logCut: true as const };
   });
 }
 
-// Browser side: remembers the logs of every state it receives (a poll and the answer to a click alike) and puts back the ones a poll left out.
-// It also keeps a log that the SERVER no longer has (only its newest B.feedLogKeep rows keep one, so a fight lost its "Xem diễn biến" about a minute after it
-// ended): a row still on the list keeps showing the log the browser saw, until the row leaves the list or the page is loaded again. No cost on the server or the save.
-export function makeLogCache(keep = 60) {
+// Browser side: remembers the logs it has received (a poll and the answer to a click alike), puts them back on a row a later poll left out, and keeps
+// a log that the SERVER no longer has (only its newest B.feedLogKeep rows keep one) until the row leaves the list or the page is loaded again.
+export function makeLogCache(keep = 30) {
   const logs = new Map<number, string[]>();
-  let top = 0;   // the newest feed id whose log the cache holds, when it has one: what the next poll sends as `logs`
+  let top: number | undefined;   // the newest feed id this browser has been told about: what the next poll sends as `logs`
   return {
     since: () => top,
-    reset() { logs.clear(); top = 0; },
-    // Returns false when a left-out log is not in the cache: the caller then asks again with since 0 (that answer has every log).
-    fill(feed: FeedEntry[]): boolean {
-      let whole = true, newest = 0;
+    reset() { logs.clear(); top = undefined; },
+    get: (id: number) => logs.get(id),
+    put(id: number, log: string[]) { logs.set(id, log); },
+    fill(feed: FeedEntry[]) {
+      let newest = top ?? 0;
       for (const e of feed) {
         if (e.id > newest) newest = e.id;
         if (e.log) logs.set(e.id, e.log);
-        else {
-          const kept = logs.get(e.id);
-          if (kept) { e.log = kept; delete e.logCut; }   // left out by a poll, or dropped by the server because the row is no longer among its newest
-          else if (e.logCut) whole = false;
-        }
+        else { const kept = logs.get(e.id); if (kept) { e.log = kept; delete e.logCut; } }
       }
-      if (!whole) { top = 0; return false; }
-      if (newest > top) top = newest;
+      top = newest;
       if (logs.size > keep) for (const id of [...logs.keys()].sort((a, b) => a - b).slice(0, logs.size - keep)) logs.delete(id);   // the oldest go first
-      return true;
     },
   };
 }

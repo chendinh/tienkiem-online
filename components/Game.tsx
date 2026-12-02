@@ -11,7 +11,7 @@ import * as A from '@/lib/arts';
 import { type FeedEntry, pstats, levelOf, threshold, outfitTier, auraElement, atBottleneck, SP } from '@/lib/game';
 import * as PB from '@/lib/pets';
 import type { GS } from '@/lib/client/types';
-import { authMe, authPost, gameGet, gameAct, watchNet, type AuthUser } from '@/lib/client/api';
+import { authMe, authPost, gameGet, gameAct, fightLogGet, watchNet, type AuthUser } from '@/lib/client/api';
 import { errText } from '@/lib/strings';
 import { makeLogCache } from '@/lib/feedlogs';
 import { BALANCE } from '@/lib/balance';
@@ -73,10 +73,13 @@ const waitFor = (idleMs: number) => (idleMs >= IDLE_DEEP_MS ? SLOWER_MS : idleMs
 const DRIP_MAX = 6;   // journey rows waiting to be shown; past this (a long wait, a hidden page) the older ones are shown at once
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// A fight log is up to 56 cards. It is built only when the player opens it, and a row is drawn again only when its entry changes (the whole feed is replaced by a new copy at every poll).
-function FightLog({ log, foe, summary }: { log: string[]; foe: string; summary: string }) {
-  const [open, setOpen] = useState(false);
-  return <details className="flog" onToggle={(ev) => setOpen((ev.currentTarget as HTMLDetailsElement).open)}><summary><span className="flogGo"><Icon name="atk" size={15} /> Xem diễn biến</span><small>{summary}</small></summary>{open && <BattleLog log={log} foe={foe} />}</details>;
+// A fight log is up to 56 cards. The journey does not carry it (only the newest fight's, to replay): it is asked for, one row at a time, when the player opens it,
+// and built only then. A row is drawn again only when its entry changes (the whole feed is replaced by a new copy at every poll).
+function FightLog({ id, log, cut, foe }: { id: number; log?: string[]; cut: boolean; foe: string }) {
+  const [open, setOpen] = useState(false), [got, setGot] = useState<string[] | null | undefined>(undefined);   // undefined: not asked yet, null: the server has none any more
+  const lines = log || got || undefined;
+  useEffect(() => { if (open && !log && cut && got === undefined) { let on = true; fightLogGet(id).then((l) => { if (on) setGot(l); }); return () => { on = false; }; } }, [open, log, cut, got, id]);
+  return <details className="flog" onToggle={(ev) => setOpen((ev.currentTarget as HTMLDetailsElement).open)}><summary><span className="flogGo"><Icon name="atk" size={15} /> Xem diễn biến</span>{lines && <small>{battleSummary(lines, foe)}</small>}</summary>{open && (lines ? <BattleLog log={lines} foe={foe} /> : <p className="muted">{got === null ? 'Diễn biến trận này không còn lưu.' : 'Đang tải diễn biến…'}</p>)}</details>;
 }
 // The character rests while the page waits for the next news. A rest is a row of the journey like any other: it stays where it happened (just under the news that was
 // newest at that moment) and later news is added above it, so nothing disappears or jumps. The seconds on the live one are the real time until the next ask.
@@ -98,7 +101,7 @@ function FeedList({ feed, resting, left }: { feed: FeedEntry[]; resting: boolean
     </div>
   ))}</>;
 }
-const FeedRow = memo(FeedRowInner, (a, b) => a.e.id === b.e.id && a.e.text === b.e.text && !!a.e.log === !!b.e.log);
+const FeedRow = memo(FeedRowInner, (a, b) => a.e.id === b.e.id && a.e.text === b.e.text && !!a.e.log === !!b.e.log && !!a.e.logCut === !!b.e.logCut);
 function FeedRowInner({ e }: { e: FeedEntry }) {
   if (e.beast) {
     const b = e.beast, sp = SP(b.sp);
@@ -119,7 +122,7 @@ function FeedRowInner({ e }: { e: FeedEntry }) {
           <SizeMeter b={b} />
         </div>
         {/* outside the text column: the button and the chronicle use the whole width of the row, under the picture and the text */}
-        {e.log && e.log.length > 0 && <FightLog log={e.log} foe={b.name} summary={battleSummary(e.log, b.name)} />}
+        {(e.logCut || (e.log && e.log.length > 0)) && <FightLog id={e.id} log={e.log} cut={!!e.logCut} foe={b.name} />}
       </div>
     );
   }
@@ -499,7 +502,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     setBusy((n) => n + 1); inflight.current++;
     let out: Awaited<ReturnType<typeof gameAct>>;
     // A request that never gets through answers with a refusal instead of throwing, so every caller can show it (before, the click just did nothing).
-    try { out = await gameAct({ type, ...payload }); }
+    try { out = await gameAct({ type, ...payload, logs: logCache.since() }); }
     catch { return { ok: false, msg: errText('E_SERVER'), code: 'E_SERVER' }; }
     finally { setBusy((n) => n - 1); inflight.current--; }
     if (out.code === 'E_AUTH') { onSignOut(); return { ok: false, msg: errText('E_AUTH'), code: 'E_AUTH' }; }
@@ -599,9 +602,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     const run = (async () => {
       try {
         const t0 = performance.now(); lastPoll.current = t0;
-        let out = await gameGet(logCache.since());
-        // a fight log that the answer left out and the cache does not hold: ask again for all of them (never shows a row without its log)
-        if (out.state && !logCache.fill(out.state.feed)) { out = await gameGet(0); if (out.state) logCache.fill(out.state.feed); }
+        const out = await gameGet(logCache.since());
+        if (out.state) logCache.fill(out.state.feed);
         if (out.code === 'E_AUTH') onSignOut();
         else if (out.state) { if (t0 >= actAt.current && inflight.current === 0) apply(out.state); }
         else if (out.ok) setIntro(true);

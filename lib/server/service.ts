@@ -42,8 +42,8 @@ function decisionView(st: G.GameState) {
   const pv = G.previewBreakthrough(st);
   return { ...d, preview: pv.ok ? pv.data : null };
 }
-// logsSince: the poll already has the fight logs of the journey rows up to this id (lib/feedlogs.ts), so they are left out.
-export function toView(st: G.GameState, now: number, logsSince = 0) {
+// logsSince: only the journey rows newer than this carry their fight log (lib/feedlogs.ts); undefined: none does.
+export function toView(st: G.GameState, now: number, logsSince?: number) {
   const { seed: _s, streams: _r, reqs: _q, pend: _p, auditQ: _a, relicQ: _rq, ledger, ledgerDaily, reports, ...rest } = st;
   return {
     ...rest,
@@ -197,12 +197,17 @@ function settleCopy(st: G.GameState, now: number): { work: G.GameState; out: G.S
   return { work, out };
 }
 
+// One fight log, for "Xem diễn biến" on a row whose log the answers left out. The saved state is enough: a row old enough to have been left out is saved.
+export async function getFightLog(id: string, rowId: number): Promise<string[] | null> {
+  const acct = await readAcct(id);
+  return acct?.state?.feed.find((e) => e.id === rowId)?.log ?? null;
+}
 // GET: Settlement, then the state.
 // Settlement is a pure function of the saved state and the clock (splitting it changes nothing, Requirement 5.2), so an ordinary poll does not have to save:
 // it settles a copy and returns it without taking the lock or writing, and the next request replays the same few ticks. It saves only after a minute of
 // game time (so the ranking and the stored clock keep up) or after an offline absence (the report is stored with it). Before, every 5 s poll took the account lock
 // and wrote the whole save (200 KB or more), which also made every click wait behind a poll.
-export async function getGame(id: string, logsSince = 0): Promise<Out> {
+export async function getGame(id: string, logsSince?: number): Promise<Out> {
   await ensureDaily();
   await RD.resolveSoon(serverNow());   // Phó Bản fights at its time even if nobody opens it (once per 20 s per server instance)
   const acct0 = await readAcct(id);
@@ -255,7 +260,8 @@ export async function actGame(id: string, body: any): Promise<Out> {
       if (unsaved) { unsaved = false; await logSettlement(); await drainAudit(id, st0, now); await commit(id, acct, st0); }
       return o;
     };
-    const view = (s: G.GameState) => toView(s, now);
+    const logs = Number(body.logs), since = Number.isSafeInteger(logs) && logs >= 0 ? logs : undefined;   // the newest journey row the browser has seen: a fight newer than it brings its log
+    const view = (s: G.GameState) => toView(s, now, since);
     if (body.type === 'preview') { const r = G.previewBreakthrough(st0); return leave({ ok: r.ok, code: r.code, msg: r.msg, data: r.data, state: view(st0) }); }
     const ah = ASYNC_INTENTS[body.type], h = ah ? undefined : INTENTS[body.type];
     if ((!h && !ah) || READ_ONLY.has(body.type)) return leave({ ok: false, code: 'E_BAD_REQUEST', state: view(st0) });
