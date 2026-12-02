@@ -159,7 +159,7 @@
   .stSkill.pet { z-index: 6; background: rgb(18 16 12 / 0.86); }
   .stNum.pet { z-index: 6; font-size: var(--fs-md); color: color-mix(in srgb, var(--el) 55%, #fff); }
   .stNum.shieldCut { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 12px var(--el), 0 0 4px var(--el), 0 2px 3px #000; }
-  .stNum.block { font-size: 2.1rem; letter-spacing: 0.08em; color: #fff; -webkit-text-stroke: 1px color-mix(in srgb, var(--el) 80%, #000); text-shadow: 0 0 22px var(--el), 0 0 6px var(--el), 0 3px 4px #000; }
+  .stNum.block { font-size: 1.89rem; letter-spacing: 0.06em; color: #fff; -webkit-text-stroke: 1px color-mix(in srgb, var(--el) 80%, #000); text-shadow: 0 0 22px var(--el), 0 0 6px var(--el), 0 3px 4px #000; }
   @media (prefers-reduced-motion: reduce) { .stPet { animation: none; } }
   @media (min-width: 721px) { .stage.wide .stPet { left: auto; right: -16px; bottom: auto; top: 34px; width: 58px; height: 58px; } }
   @media (max-width: 640px) { .stage { aspect-ratio: 16 / 9; min-height: 184px; padding: 0 var(--sp-3) 8px; } .stFig { width: 72px; height: 72px; } .stProj { bottom: 62px; } }

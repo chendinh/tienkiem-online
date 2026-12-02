@@ -191,7 +191,7 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
           if (!layer) return;
           const lr = layer.getBoundingClientRect(), p = point(youRef.current, lr), el = document.createElement('span');
           el.className = 'stNum pet block';
-          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 90, Math.max(90, p.x))}px`; el.style.top = `${p.y - 30}px`;
+          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 100, Math.max(100, p.x))}px`; el.style.top = `${p.y - 30}px`;
           el.textContent = 'ĐỠ ĐÒN!';
           layer.appendChild(el);
           el.animate([
@@ -245,8 +245,8 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
           pet && petRef.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 700 * SLOW, easing: 'ease-out' });
           const lr = layer.getBoundingClientRect(), p = point(youRef.current, lr), el = document.createElement('span');
           el.className = 'stNum pet shieldCut';
-          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 70, Math.max(70, p.x))}px`; el.style.top = `${p.y + 18}px`;
-          el.textContent = `Giáp −${a.pc}%`;
+          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 90, Math.max(90, p.x))}px`; el.style.top = `${p.y + 18}px`;
+          el.textContent = `Chống chịu +${a.pc}%`;
           layer.appendChild(el);
           el.animate([
             { opacity: 0, transform: 'translate(-50%, 6px) scale(0.7)' },
