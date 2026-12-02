@@ -443,6 +443,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   const goZoo = () => { if (guest) { setAiLock('Linh Thú Viên'); return; } cue.open(); window.location.assign('/linh-thu-vien'); };
   // Vạn Giới Tinh Đồ (the star chart of galaxies) is a page of its own too
   const goGalaxy = () => { cue.open(); window.location.assign('/tinh-ha'); };
+  const goGames = () => { cue.open(); window.location.assign('/tro-choi'); };
   const openWin = (w: 'market' | 'jobs' | 'raid' | 'pen' | 'dex' | 'arts' | 'alchemy' | 'daily' | 'tower' | 'fates' | 'week') => { cue.open(); setSideOpen(false); setModal(w); };
   const [view, setView] = useState<'journey' | 'hero'>('journey');   // phone only: one panel at a time instead of one very long page
   // Công việc is a screen of its own over the game (components/Jobs.tsx JobsScreen): the game under it is hidden (.app.jobsOn), and an address with ?cong-viec= opens it
@@ -815,6 +816,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
           <button type="button" aria-label="Phó Bản: Trảm Dị Thú" title="Phó Bản · Trảm Dị Thú: mỗi ngày một Dị Thú" className="nav pic raid quick" data-tone="gold" onClick={() => openWin('raid')}><span className="navArt raidArt" style={{ backgroundImage: `url(${raidArt(bossOfDay(raidDay(Date.now())).id, 'boss')})` }} aria-hidden="true" /><span className="navIco"><Icon name="atk" size={18} /></span><span className="lbl">Phó Bản</span>{raidLive(Date.now()) && <i className="raidLiveDot" aria-label="Đang khai chiến" />}</button>
           <button type="button" aria-label="Linh Thú Viên" title="Linh Thú Viên" className={`nav pic zoo quick${guest ? ' aiLocked' : ''}`} data-tone="jade" onClick={goZoo}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/zoo.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="zoo" size={18} /></span><span className="lbl">{narrow ? 'Thú Viên' : 'Linh Thú Viên'}</span></button>
           <button type="button" aria-label="Tinh Đồ" title="Vạn Giới Tinh Đồ" className="nav pic galaxy quick" data-tone="azure" onClick={goGalaxy}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/galaxy.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="galaxy" size={18} /></span><span className="lbl">Tinh Đồ</span></button>
+          <button type="button" aria-label="Trò chơi nhỏ" title="Trò chơi nhỏ" className="nav pic games quick" data-tone="jade" onClick={goGames}><span className="navArt" style={{ backgroundImage: 'url(/art/ui/nav/games.webp)' }} aria-hidden="true" /><span className="navIco"><Icon name="luck" size={18} /></span><span className="lbl">Trò chơi</span></button>
           <button type="button" aria-label="Phong Thần" className="nav pic rank quick" data-tone="gold" onClick={() => { cue.open(); setModal('rank'); }}><span className="navArt" style={{ backgroundImage: `url(${C.uiArt('ico_rank')})` }} aria-hidden="true" /><span className="navIco"><Icon name="crown" size={18} /></span><span className="lbl">Phong Thần</span></button>
           <button type="button" aria-label="Phường Thị" className="nav pic alt market" data-tone="gold" onClick={() => openWin('market')}><span className="navIco"><Icon name="stone" size={18} /></span><span className="lbl">Phường Thị</span></button>
           <button type="button" aria-label="Công việc" className="nav pic alt jobs" data-tone="jade" onClick={() => openWin('jobs')}><span className="navIco"><Icon name="job" size={18} /></span><span className="lbl">Công việc</span>{jobs > 0 && <i className="navDot" aria-label="Có việc làm được ngay" />}</button>
@@ -849,8 +851,6 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
                 <div className="menuGrid">{tile('bolt', 'Thần Thông', () => setModal('arts'))}{tile('paw', 'Linh Thú', () => setModal('pen'))}{tile('book', 'Sưu Tập', () => setModal('dex'))}{tile('lotus', 'Luyện Đan', () => setModal('alchemy'))}</div></div>
               <div className="menuGroup"><div className="menuTitle">Mua bán và nhiệm vụ</div>
                 <div className="menuGrid">{tile('stone', 'Phường Thị', () => setModal('market'))}{MARKET_ON && tile('moon', 'Chợ Đêm', () => setModal('night'))}{tile('scroll', 'Nhiệm vụ', () => setModal('daily'))}{tile('job', 'Công việc', () => setModal('jobs'), false, jobs > 0)}</div></div>
-              <div className="menuGroup"><div className="menuTitle">Giải trí</div>
-                <div className="menuGrid">{tile('luck', 'Trò chơi nhỏ', () => { cue.open(); window.location.assign('/tro-choi'); })}</div></div>
               <div className="menuGroup"><div className="menuTitle">Phó Bản</div>
                 <div className="menuGrid">{tile('atk', 'Trảm Dị Thú', () => setModal('raid'))}</div></div>
               <div className="menuGroup"><div className="menuTitle">Tìm hiểu</div>
