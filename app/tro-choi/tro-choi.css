@@ -1,0 +1,43 @@
+/* /tro-choi: mini games, pages of their own (the game is not loaded). A phone held upright is the main screen. */
+.mg { box-sizing: border-box; min-height: 100dvh; padding: 0 14px calc(24px + env(safe-area-inset-bottom)); background: #060d14; color: #e9e4d2; display: flex; flex-direction: column; gap: 12px; }
+.mg-top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; margin: 0 -14px; padding: 0 12px; background: rgba(6, 13, 20, 0.94); border-bottom: 1px solid rgba(212, 175, 55, 0.25); }
+.mg-top h1 { margin: 0; font-size: 1.02rem; letter-spacing: 0.04em; white-space: nowrap; }
+.mg-back { justify-self: start; min-height: 40px; display: inline-flex; align-items: center; padding: 0 6px; background: none; border: 0; color: #e4bf55; font: inherit; font-size: 0.9rem; text-decoration: none; cursor: pointer; }
+.mg-lead { margin: 4px 0 0; text-align: center; font-size: 0.88rem; line-height: 1.5; opacity: 0.8; }
+.mg-list, .mm-pick { display: grid; gap: 10px; width: min(100%, 440px); margin: 0 auto; }
+.mg-card { display: grid; gap: 3px; padding: 14px 16px; text-align: left; border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.4); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.mg-card:active { transform: scale(0.98); }
+.mg-card b { font-size: 1.05rem; color: #f1d173; }
+.mg-card span { font-size: 0.86rem; opacity: 0.85; line-height: 1.4; }
+.mg-card small { font-size: 0.74rem; opacity: 0.6; }
+.mg-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.55); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; cursor: pointer; }
+.mg-btn.hot { background: #e4bf55; color: #1b1405; border-color: #fff2b8; font-weight: 700; }
+.mg-link { display: block; margin-top: 10px; text-align: center; font-size: 0.84rem; color: #e4bf55; }
+
+.mm-play { display: grid; gap: 12px; width: min(100%, 460px); margin: 0 auto; }
+.mm-bar { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; opacity: 0.9; }
+.mm-bar b { font-variant-numeric: tabular-nums; color: #f1d173; }
+.mm-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px; }
+.mm-card { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; color: inherit; font: inherit; perspective: 700px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mm-card:disabled { cursor: default; }
+.mm-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 320ms ease; }
+.mm-card.open .mm-in { transform: rotateY(180deg); }
+.mm-back, .mm-face { position: absolute; inset: 0; display: grid; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.mm-back { place-items: center; border: 1px solid rgba(212, 175, 55, 0.5); background: radial-gradient(circle at 50% 40%, #1c3040, #0b1822 70%); }
+.mm-back i { width: 38%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(228, 191, 85, 0.6); box-shadow: inset 0 0 0 5px rgba(6, 13, 20, 0.9), inset 0 0 0 7px rgba(228, 191, 85, 0.35); }
+.mm-face { transform: rotateY(180deg); grid-template-rows: 1fr auto; border: 2px solid var(--el); background: #0c1822; }
+.mm-face img { width: 100%; height: 100%; min-height: 0; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.mm-face small { padding: 3px 2px; text-align: center; font-size: 0.66rem; line-height: 1.15; background: rgba(4, 10, 16, 0.85); }
+.mm-card.match .mm-face { box-shadow: 0 0 14px var(--el); }
+.mm-card.match { animation: mm-pop 420ms ease; }
+@keyframes mm-pop { 40% { transform: scale(1.06); } }
+.mm-end { position: fixed; inset: 0; z-index: 50; display: flex; padding: 16px; background: rgba(2, 6, 10, 0.78); }
+.mm-endbox { width: min(100%, 340px); margin: auto; padding: 22px 18px 16px; border-radius: 16px; border: 1px solid rgba(212, 175, 55, 0.5); background: #0c1822; text-align: center; }
+.mm-endbox h2 { margin: 0 0 8px; color: #e4bf55; }
+.mm-endbox p { margin: 6px 0; }
+.mm-stars { font-size: 2rem; letter-spacing: 6px; }
+.mm-stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); }
+.mm-stars i.on { color: #f1d173; text-shadow: 0 0 12px rgba(228, 191, 85, 0.6); }
+.mm-new { color: #8fe0a8; font-size: 0.9rem; }
+.mm-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .mm-in { transition: none; } .mm-card.match { animation: none; } }

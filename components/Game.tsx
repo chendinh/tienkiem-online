@@ -849,6 +849,8 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
                 <div className="menuGrid">{tile('bolt', 'Thần Thông', () => setModal('arts'))}{tile('paw', 'Linh Thú', () => setModal('pen'))}{tile('book', 'Sưu Tập', () => setModal('dex'))}{tile('lotus', 'Luyện Đan', () => setModal('alchemy'))}</div></div>
               <div className="menuGroup"><div className="menuTitle">Mua bán và nhiệm vụ</div>
                 <div className="menuGrid">{tile('stone', 'Phường Thị', () => setModal('market'))}{MARKET_ON && tile('moon', 'Chợ Đêm', () => setModal('night'))}{tile('scroll', 'Nhiệm vụ', () => setModal('daily'))}{tile('job', 'Công việc', () => setModal('jobs'), false, jobs > 0)}</div></div>
+              <div className="menuGroup"><div className="menuTitle">Giải trí</div>
+                <div className="menuGrid">{tile('luck', 'Trò chơi nhỏ', () => { cue.open(); window.location.assign('/tro-choi'); })}</div></div>
               <div className="menuGroup"><div className="menuTitle">Phó Bản</div>
                 <div className="menuGrid">{tile('atk', 'Trảm Dị Thú', () => setModal('raid'))}</div></div>
               <div className="menuGroup"><div className="menuTitle">Tìm hiểu</div>
