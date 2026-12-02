@@ -15,7 +15,7 @@ import { Window, type Act } from './Panels';
 
 // "Hôm Nay" (lib/today.ts, docs/hom-nay.md): the strip on the main screen that says what is waiting today, and its windows
 // (Kỳ Ngộ, Rương Tuần; Tháp Thử Luyện is components/Tower.tsx). Every number here is read from the same pure rules the server uses.
-export type TodayOpen = 'daily' | 'tower' | 'fates' | 'week' | 'raid' | 'tames' | 'jobs';
+export type TodayOpen = 'daily' | 'tower' | 'fates' | 'week' | 'raid' | 'tames' | 'jobs' | 'games';
 
 const today = (st: GS) => D.dayKey(st.now);
 const towerNow = (st: GS) => TD.towerOn(st.tower, today(st), levelOf(st.player));
@@ -47,6 +47,10 @@ export function TodayStrip({ st, jobs: ready, onOpen }: { st: GS; jobs: number; 
         <Icon name="job" size={18} />
         <span><small>Công việc</small><b>{ready > 0 ? `${ready} việc chờ` : 'Xem việc'}</b></span>
         {ready > 0 && <i className="tdDot jade" aria-label="Có việc làm được ngay" />}
+      </button>
+      <button type="button" className="tdTile" onClick={() => onOpen('games')}>
+        <Icon name="luck" size={18} />
+        <span><small>Giải trí</small><b>Trò chơi nhỏ</b></span>
       </button>
       {tames.length > 0 && (
         <button type="button" className="tdTile hot tdWide" onClick={() => onOpen('tames')}>
