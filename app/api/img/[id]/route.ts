@@ -48,9 +48,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   if (!/^[a-f0-9]{20}$/.test(id)) return new Response('not found', { status: 404 });
   try {
+    const size = new URL(req.url).searchParams.get('s') || '';
+    // A list asks for the small copy: when it already exists it is served WITHOUT reading the original (a few hundred KB each) out of the database first.
+    if (Object.hasOwn(SIZES, size)) {
+      const have = await getSmall(id);
+      if (have) return new Response(new Uint8Array(have), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable' } });
+    }
     const pic = await getImage(id);
     if (!pic) return new Response('not found', { status: 404 });
-    const size = new URL(req.url).searchParams.get('s') || '';
     let body: Buffer = pic.data, ext = pic.ext;
     if (size === 'face') { const v = await face(id, pic.data); if (v) { body = v; ext = 'jpg'; } }
     else if (size in SIZES) { const v = await variant(id, pic.data, size); if (v) { body = v; ext = 'jpg'; } }

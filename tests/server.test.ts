@@ -70,6 +70,23 @@ test('the browser view carries no seeds or RNG positions (Requirement 13.16)', a
   assert.equal((text.match(/"seed"/g) || []).length, 1);
   assert.equal(await code(S.getGame('0123456789ab0123456789ab')), 'E_AUTH');
 });
+test('session look-up is kept for a few seconds; logout clears it at once', async () => {
+  const { createHash } = await import('node:crypto');
+  await signUp('cache@example.com');
+  const s = await A.login('cache@example.com', 'matkhau-dai-123', 'ua', 'ip1', now());
+  const u1 = await A.sessionUser(s.token, now());
+  assert.ok(u1);
+  // the row is removed behind the instance's back (as another instance would do): within the keep time this instance still knows the session...
+  await D.query('DELETE FROM sessions WHERE token_hash = $1', [createHash('sha256').update(s.token).digest('hex')]);
+  assert.deepEqual(await A.sessionUser(s.token, now()), u1);
+  // ...and once the keep time is over it asks the database again and the session is gone
+  assert.equal(await A.sessionUser(s.token, now() + 25_000), null);
+  // a logout clears the cache of the instance at once, no waiting
+  const t = await A.login('cache@example.com', 'matkhau-dai-123', 'ua', 'ip1', now());
+  assert.ok(await A.sessionUser(t.token, now()));
+  await A.logout(t.token);
+  assert.equal(await A.sessionUser(t.token, now()), null);
+});
 test('login: same error for unknown email and wrong password, sessions, logout (Requirement 1.10 to 1.16)', async () => {
   await signUp('login@example.com');
   assert.equal(await code(A.login('login@example.com', 'sai-mat-khau', 'ua', 'ip1', now())), 'E_CREDENTIALS');

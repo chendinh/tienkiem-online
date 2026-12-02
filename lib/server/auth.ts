@@ -56,12 +56,19 @@ async function noteFail(key: string, now: number) {
   if (Math.random() < 0.02) await query('DELETE FROM login_fails WHERE at < $1', [now - 86400000]);   // forget old rows now and then
 }
 
+// Who a session belongs to is asked on EVERY request (the game alone asks every 10 s per open tab). The answer is kept for a few seconds in this instance, so a run of requests
+// costs one look-up instead of one each. Anything that ends a session or changes who the account is (logout, password reset, deleting, linking an e-mail, a session pushed out
+// by a newer one) clears the whole cache of this instance at once; another instance learns of it within SESSION_KEEP_MS. The "last seen" mark is still written once a minute.
+const SESSION_KEEP_MS = 20000, SESSION_MAX = 2000;
+const SESS = new Map<string, { u: { id: string; email: string; guest: boolean }; at: number; wrote: number }>();
+const forgetSessions = () => SESS.clear();
+
 // Open a session: forget this account's expired sessions, make room under Max_Active_Sessions (the oldest goes first), add the new one.
 export async function openSession(acc: string, ua: string, now: number): Promise<string> {
   await query('DELETE FROM sessions WHERE acc = $1 AND $2 - last_at > $3', [acc, now, B.sessionLifetimeSec * 1000]);
   const alive = (await query<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE acc = $1 ORDER BY last_at ASC', [acc])).rows;
   const drop = alive.length - (B.maxActiveSessions - 1);
-  if (drop > 0) await query('DELETE FROM sessions WHERE token_hash = ANY($1::text[])', [alive.slice(0, drop).map((s) => s.token_hash)]);
+  if (drop > 0) { await query('DELETE FROM sessions WHERE token_hash = ANY($1::text[])', [alive.slice(0, drop).map((s) => s.token_hash)]); forgetSessions(); }
   const token = randomBytes(32).toString('base64url');
   await query('INSERT INTO sessions (token_hash, acc, created, last_at, ua) VALUES ($1, $2, $3, $3, $4)', [sha(token), acc, now, ua.slice(0, 120)]);
   return token;
@@ -100,15 +107,26 @@ export async function login(rawEmail: unknown, rawPassword: unknown, ua: string,
 export async function sessionUser(token: string | undefined | null, now: number): Promise<{ id: string; email: string; guest: boolean } | null> {
   if (!token) return null;
   const k = sha(token);
+  const hit = SESS.get(k);
+  if (hit && now - hit.at < SESSION_KEEP_MS && now >= hit.at) {
+    if (now - hit.wrote > 60000) { hit.wrote = now; await query('UPDATE sessions SET last_at = $2 WHERE token_hash = $1', [k, now]); }   // sliding expiry, written at most once a minute
+    return hit.u;
+  }
+  SESS.delete(k);
   const r = await query<{ acc: string; last_at: number; email: string; guest: boolean }>('SELECT s.acc, s.last_at, a.email, a.guest FROM sessions s JOIN acct_auth a ON a.id = s.acc WHERE s.token_hash = $1', [k]);
   const s = r.rows[0];
   if (!s || now - s.last_at > B.sessionLifetimeSec * 1000) return null;
-  if (now - s.last_at > 60000) await query('UPDATE sessions SET last_at = $2 WHERE token_hash = $1', [k, now]);   // sliding expiry, written at most once a minute
-  return { id: s.acc, email: s.email, guest: s.guest };
+  let wrote = s.last_at;
+  if (now - s.last_at > 60000) { await query('UPDATE sessions SET last_at = $2 WHERE token_hash = $1', [k, now]); wrote = now; }   // sliding expiry, written at most once a minute
+  const u = { id: s.acc, email: s.email, guest: s.guest };
+  if (SESS.size >= SESSION_MAX) SESS.clear();
+  SESS.set(k, { u, at: now, wrote });
+  return u;
 }
 
 export async function logout(token: string | undefined | null) {
   if (!token) return;
+  forgetSessions();
   await query('DELETE FROM sessions WHERE token_hash = $1', [sha(token)]);
 }
 
@@ -138,6 +156,7 @@ export async function confirmReset(token: unknown, rawPassword: unknown, now: nu
     const upd = await query('UPDATE acct_auth SET salt = $2, hash = $3 WHERE id = $1', [acc, pw.salt, pw.hash]);
     if (!upd.rowCount) throw new ApiError('E_RESET_INVALID');   // the account is gone (rolled back: the token stays unused)
     await query('DELETE FROM sessions WHERE acc = $1', [acc]);
+    forgetSessions();
   });
 }
 
@@ -148,6 +167,7 @@ export async function deleteAccount(id: string, rawPassword: unknown) {
   if (!meta.guest && (typeof rawPassword !== 'string' || !(await checkPassword(rawPassword, meta)))) throw new ApiError('E_CREDENTIALS', 401);
   await withLock(`acct:${id}`, () => withLock(lockOf(id), async () => {
     await query('DELETE FROM sessions WHERE acc = $1', [id]);
+    forgetSessions();
     await query('DELETE FROM resets WHERE acc = $1', [id]);
     await query('DELETE FROM email_links WHERE acc = $1', [id]);
     await query('DELETE FROM passkeys WHERE acc = $1', [id]);
@@ -231,6 +251,7 @@ async function finishLink(k: string, now: number): Promise<{ email: string }> {
       if (!meta.guest && emailKey(meta.email) === l.email_key) return { email: meta.email };   // clicked twice
       if (await metaByEmail(l.email_key)) throw new ApiError('E_EMAIL_TAKEN', 409);
       await query('UPDATE acct_auth SET email = $2, email_key = $3, salt = $4, hash = $5, guest = false WHERE id = $1', [l.acc, l.email, l.email_key, l.salt, l.hash]);
+      forgetSessions();
       await query('UPDATE accounts SET email = $2 WHERE id = $1', [l.acc, l.email]);
       await settleFate(l.acc, l.email);
       return { email: l.email };
@@ -251,6 +272,7 @@ export async function oauthSignIn(rawEmail: string, guestAcc: string | null, ua:
     return withLock(lockOf(guest.id), async () => {
       if (await metaByEmail(key)) throw new ApiError('E_EMAIL_TAKEN', 409);
       await query('UPDATE acct_auth SET email = $2, email_key = $3, salt = $4, hash = $5, guest = false WHERE id = $1', [guest.id, email, key, pw.salt, pw.hash]);
+      forgetSessions();
       await query('UPDATE accounts SET email = $2 WHERE id = $1', [guest.id, email]);
       await settleFate(guest.id, email);
       return { token: await openSession(guest.id, ua, now), email };

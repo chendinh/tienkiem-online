@@ -444,6 +444,11 @@ export async function canDraw(): Promise<boolean> {
   if (P.name === 'fal') { const b = await falBalance().catch(() => null); if (b && b.balance !== null && b.balance < need) return false; }
   return true;
 }
+// The two facts the page needs (is drawing on, is the provider locked), with no database read: asked by every open tab every minute.
+export function publicInfo(): { enabled: boolean; locked?: boolean } {
+  const P = provider();
+  return { enabled: P.enabled, ...(S.locked && S.locked.until > Date.now() ? { locked: true } : {}) };
+}
 export async function info() {
   const P = provider();
   return { enabled: P.enabled, provider: P.name, ...(P.name === 'fal' ? falModels() : {}), ...(S.locked && S.locked.until > Date.now() ? { locked: S.locked.reason } : {}), ...(P.paid ? { budget: await imageBudget() } : {}), queued: S.queue.length, running: S.running, minIntervalSec: P.minIntervalMs / 1000,
