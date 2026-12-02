@@ -447,18 +447,18 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     }
     held.current = null; if (h) commit(h);
   }, [commit]);
-  // While the Công việc screen is open the journey is hidden: no fight is replayed (its result is in the journey at once), and the state is never held back for a replay,
-  // so the boards of Công việc always show the latest numbers. A fight on stage when it opens ends at once.
-  const jobsOn = useRef(false), introOn = useRef(false);
+  // While any window is open the journey is out of sight, behind it: no fight is replayed (its result is in the journey at once), and the state is never held back
+  // for a replay, so the window always shows the latest numbers. A fight on stage when a window opens ends at once. A replay nobody sees only heats the phone.
+  const winOn = useRef(false), introOn = useRef(false);
   useEffect(() => {
-    jobsOn.current = modal === 'jobs' || modal === 'raid';   // Phó Bản is a full screen too
-    if (modal === 'jobs' || modal === 'raid') { fightQ.current.length = 0; if (stageNow.current || held.current) nextFight(); }
+    winOn.current = modal !== null;
+    if (modal !== null) { fightQ.current.length = 0; if (stageNow.current || held.current) nextFight(); }
   }, [modal, nextFight]);
   const apply = useCallback((v: GS) => {
     const top = v.feed[0]?.id ?? 0, seen = seenFeed.current;
     if (seen === null) { seenFeed.current = top; commit(v); return; }
     // fights that are new (older saves have plain-text logs and are skipped), replayed one after the other and only to someone who is looking
-    const fights = top > seen && !document.hidden && !jobsOn.current ? v.feed.filter((e) => e.id > seen && (e.kind === 'monster' || e.kind === 'npc') && e.log?.[0]?.startsWith('~')).reverse() : [];
+    const fights = top > seen && !document.hidden && !winOn.current ? v.feed.filter((e) => e.id > seen && (e.kind === 'monster' || e.kind === 'npc') && e.log?.[0]?.startsWith('~')).reverse() : [];
     if (top > seen) seenFeed.current = top;
     if (fights.length) {
       fightQ.current.push(...fights); if (fightQ.current.length > 3) fightQ.current.splice(0, fightQ.current.length - 3);   // never a long backlog
@@ -882,7 +882,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
             </div>
           </div>
           <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
-          {stage && modal !== 'jobs' && modal !== 'raid' && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
+          {stage && modal === null && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
           <div className="feed" ref={feedRef} aria-live="polite">{(visFeed() || st.feed).map((e) => <FeedRow key={e.id} e={e} />)}</div>
         </section>
 
