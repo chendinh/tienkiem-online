@@ -54,7 +54,7 @@ export function Fishing() {
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }, []);
 
-  const again = () => { setGot(null); setMsg(''); eng.current?.reset(); };
+  const again = () => { (document.activeElement as HTMLElement | null)?.blur?.(); setGot(null); setMsg(''); eng.current?.reset(); };   // blur: a focused button would answer the Space key too
   const caught = FISH.reduce((n, s) => n + (rec[s.id] ? 1 : 0) + (rec[s.id + '_m'] ? 1 : 0), 0);
   const sp = got ? BY.get(got.sp) : null;
   const hint = ready ? HINT[phase] : '';
@@ -64,6 +64,7 @@ export function Fishing() {
       <header className="mg-top"><Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link><h1>Câu Cá Linh Thú</h1><button type="button" className="mg-back fs-bookbtn" onClick={() => setBook(true)}>Ngư Phổ {caught}/{FISH.length * 2}</button></header>
 
       <div className={`fs-stage ph-${phase}`} ref={host}
+        onMouseDown={(e) => e.preventDefault()} onDoubleClick={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}
         onPointerDown={(e) => { if (!ready) return; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); eng.current?.pointerDown(); }}
         onPointerUp={() => eng.current?.pointerUp()} onPointerCancel={() => eng.current?.pointerUp()}>
         {!ready && <div className="fs-load">{failed ? 'Máy này chưa chạy được đồ họa WebGL. Hãy thử trình duyệt khác.' : 'Đang chuẩn bị mặt hồ…'}</div>}

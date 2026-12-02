@@ -1,3 +1,8 @@
+/* no blue selection box or outline when a game is tapped many times (a double or triple click used to select the page) */
+.mg, .mg * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.fs-stage, .fs-stage * { outline: none; }
+.fs-stage canvas { outline: none; -webkit-tap-highlight-color: transparent; }
+.mg button:focus:not(:focus-visible) { outline: none; }
 /* /tro-choi: mini games, pages of their own (the game is not loaded). A phone held upright is the main screen. */
 .mg { box-sizing: border-box; min-height: 100dvh; padding: 0 14px calc(24px + env(safe-area-inset-bottom)); background: #060d14; color: #e9e4d2; display: flex; flex-direction: column; gap: 12px; }
 .mg-top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; margin: 0 -14px; padding: 0 12px; background: rgba(6, 13, 20, 0.94); border-bottom: 1px solid rgba(212, 175, 55, 0.25); }

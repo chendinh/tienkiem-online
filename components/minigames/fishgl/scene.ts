@@ -29,7 +29,7 @@ const roundCrop = (im: HTMLImageElement, ring: string) => {
 const loadImg = (src: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 
 interface Tw { t: number; dur: number; step: (k: number) => void; done?: () => void; ease: (t: number) => number }
-interface Drop { s: Sprite; vx: number; vy: number; life: number; max: number }
+interface Drop { s: Sprite; vx: number; vy: number; life: number; max: number; g: number }
 interface Ring { s: Sprite; t: number; dur: number; big: boolean; active: boolean }
 
 export class FishScene {
@@ -50,6 +50,11 @@ export class FishScene {
   private holding = false; private reelS = { m: 0.5, p: 0.38, t: 0, z: 0.5, zoneW: 0.3, d: 0, a1: 0, a2: 0, f1: 1, f2: 2, amp: 0.3 };
   private fl = { x: 0, y: 0, s: 1, dip: 0, vis: 0 };   // the float: position, size, how far it sank, its alpha
   private shake = 0; private dead = false;
+  // extra life of the scene: fireflies, mist, a falling star, fish jumping far away, a flash, a red edge when the line is about to break
+  private flies: { s: Sprite; x: number; y: number; sp: number; ph: number; sw: number }[] = []; private mists: { s: Sprite; sp: number }[] = [];
+  private star!: Sprite; private flash!: Sprite; private vignette!: Sprite; private rays!: Sprite; private farFish!: Sprite;
+  private nextStar = 8; private nextFar = 5; private punchK = 0; private far = { t: -1, x: 0, y: 0, dir: 1 }; private starT = -1; private starFrom = { x: 0, y: 0 };
+  private glowTex!: Texture; private sparkAt = 0; private bubbleAt = 0; private lineHot = false;
 
   static async create(host: HTMLElement, ev: Events, o: Opts) { const s = new FishScene(ev, o); await s.init(host); return s; }
   private constructor(ev: Events, o: Opts) { this.ev = ev; this.o = o; }
@@ -81,15 +86,26 @@ export class FishScene {
     [{ y: 0.52, k: 0.5, speed: 7, alpha: 0.35 }, { y: 0.64, k: 0.8, speed: 12, alpha: 0.5 }, { y: 0.8, k: 1.2, speed: 19, alpha: 0.65 }].forEach((p) => {
       const s = new TilingSprite({ texture: waveTex, width: this.w, height: 32 }); s.alpha = p.alpha; this.waves.push({ s, speed: p.speed, y: p.y, k: p.k });
     });
-    // glints on the water under the moon: soft dots that twinkle (additive)
+    // soft dot and soft glow (additive pieces of light)
     const dc = canvas(32, 32), d = dc.getContext('2d')!, dg = d.createRadialGradient(16, 16, 0, 16, 16, 16); dg.addColorStop(0, 'rgba(255,255,255,1)'); dg.addColorStop(0.35, 'rgba(190,240,255,0.5)'); dg.addColorStop(1, 'rgba(190,240,255,0)'); d.fillStyle = dg; d.fillRect(0, 0, 32, 32);
     const dotTex = T(dc);
-    for (let i = 0; i < 12; i++) { const s = new Sprite(dotTex); s.anchor.set(0.5); s.blendMode = 'add'; this.glints.push({ s, ph: Math.random() * TAU, sp: 0.6 + Math.random() * 1.4 }); }
+    const lc = canvas(128, 128), l = lc.getContext('2d')!, lg = l.createRadialGradient(64, 64, 0, 64, 64, 64); lg.addColorStop(0, 'rgba(255,255,255,0.9)'); lg.addColorStop(0.4, 'rgba(255,255,255,0.25)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); l.fillStyle = lg; l.fillRect(0, 0, 128, 128);
+    const glowTex = this.glowTex = T(lc);
+    // the moon's path on the water: thin streaks of light that shimmer (they are only reflections, nothing to touch)
+    for (let i = 0; i < 26; i++) { const s2 = new Sprite(dotTex); s2.anchor.set(0.5); s2.blendMode = 'add'; s2.tint = 0xd8f4ff; this.glints.push({ s: s2, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 1.8 }); }
+    // fireflies (linh quang) drifting up, mist banks, a falling star, a flash, a red edge, rays behind the fish that was caught
+    for (let i = 0; i < 16; i++) { const s2 = new Sprite(glowTex); s2.anchor.set(0.5); s2.blendMode = 'add'; s2.tint = i % 3 ? 0x9fffe0 : 0xffe7a0; this.flies.push({ s: s2, x: Math.random(), y: 0.4 + Math.random() * 0.65, sp: 0.012 + Math.random() * 0.02, ph: Math.random() * TAU, sw: 0.015 + Math.random() * 0.03 }); }
+    for (let i = 0; i < 3; i++) { const s2 = new Sprite(glowTex); s2.anchor.set(0.5); s2.tint = 0xb8dcea; s2.alpha = 0.1; this.mists.push({ s: s2, sp: (i % 2 ? -1 : 1) * (6 + i * 3) }); }
+    this.star = new Sprite(dotTex); this.star.anchor.set(0.5); this.star.blendMode = 'add'; this.star.alpha = 0; this.star.tint = 0xf2fbff;
+    this.flash = new Sprite(Texture.WHITE); this.flash.blendMode = 'add'; this.flash.tint = 0xcfeeff; this.flash.alpha = 0;
+    const vc = canvas(64, 64), v = vc.getContext('2d')!, vg = v.createRadialGradient(32, 32, 14, 32, 32, 46); vg.addColorStop(0, 'rgba(220,40,30,0)'); vg.addColorStop(1, 'rgba(220,40,30,0.85)'); v.fillStyle = vg; v.fillRect(0, 0, 64, 64);
+    this.vignette = new Sprite(T(vc)); this.vignette.alpha = 0;
+    this.rays = new Sprite(glowTex); this.rays.anchor.set(0.5); this.rays.blendMode = 'add'; this.rays.alpha = 0; this.rays.tint = 0xffe9a0;
     // ring (ripple), drops
     const rc = canvas(128, 64), r = rc.getContext('2d')!; r.strokeStyle = 'rgba(235,250,255,0.95)'; r.lineWidth = 3; r.beginPath(); r.ellipse(64, 32, 58, 26, 0, 0, TAU); r.stroke();
     const ringTex = T(rc);
     for (let i = 0; i < 9; i++) { const s = new Sprite(ringTex); s.anchor.set(0.5); s.alpha = 0; this.rings.push({ s, t: 0, dur: 1, big: false, active: false }); }
-    for (let i = 0; i < 36; i++) { const s = new Sprite(dotTex); s.anchor.set(0.5); s.alpha = 0; s.blendMode = 'add'; this.drops.push({ s, vx: 0, vy: 0, life: 0, max: 1 }); }
+    for (let i = 0; i < 90; i++) { const s = new Sprite(dotTex); s.anchor.set(0.5); s.alpha = 0; s.blendMode = 'add'; this.drops.push({ s, vx: 0, vy: 0, life: 0, max: 1, g: 1 }); }
     // the float: drawn once into a texture
     const fg = new Graphics();
     fg.moveTo(0, -26).bezierCurveTo(12, -26, 14, -12, 14, -4).lineTo(-14, -4).bezierCurveTo(-14, -12, -12, -26, 0, -26).fill(0xe8483f);
@@ -105,6 +121,7 @@ export class FishScene {
     sg.ellipse(0, 0, 48, 20).fill(0x021018); sg.poly([-36, 0, -62, -20, -56, 0, -62, 20]).fill(0x021018); sg.poly([-6, -14, 14, -30, 22, -12]).fill(0x021018); sg.poly([-4, 14, 10, 26, 18, 12]).fill(0x021018);
     const shadowTex = app.renderer.generateTexture({ target: sg, resolution: 1.5 }); this.owned.push(shadowTex); sg.destroy();
     this.shadow = new Sprite(shadowTex); this.shadow.anchor.set(0.5); this.shadow.alpha = 0; this.shadow.scale.set(0.8);
+    this.farFish = new Sprite(shadowTex); this.farFish.anchor.set(0.5); this.farFish.alpha = 0; this.farFish.scale.set(0.16);
     this.jump = new Sprite(Texture.WHITE); this.jump.anchor.set(0.5); this.jump.alpha = 0;
     // rod: a tapered pole, its base at the right end of the sprite (the corner the hand holds)
     this.rodG.poly([-300, -1, 0, -4.5, 0, 4.5, -300, 1]).fill(0x6b4a2a); this.rodG.poly([-300, -1, -150, -3, -150, 3, -300, 1]).fill(0x8a6238);
@@ -121,7 +138,7 @@ export class FishScene {
     this.reelC.addChild(this.progBack, this.prog, rb, this.zone1, this.zone2, this.mark); this.reelC.visible = false;
     this.barC.addChild(this.powerC, this.reelC);
 
-    app.stage.addChild(this.bg, this.water, ...this.waves.map((x) => x.s), ...this.glints.map((x) => x.s), this.shadow, ...this.rings.map((x) => x.s), this.lineG, this.floatC, this.rod, this.jump, ...this.drops.map((x) => x.s), this.barC);
+    app.stage.addChild(this.bg, ...this.mists.map((x) => x.s), this.water, ...this.waves.map((x) => x.s), ...this.glints.map((x) => x.s), this.star, this.farFish, this.shadow, ...this.rings.map((x) => x.s), this.lineG, this.floatC, this.rod, this.rays, this.jump, ...this.flies.map((x) => x.s), ...this.drops.map((x) => x.s), this.vignette, this.flash, this.barC);
     this.layout();
     // upload every texture now (a frame with all of them visible), so the first catch does not stall
     this.shadow.alpha = this.jump.alpha = 0.01; this.floatC.alpha = 0.01; this.bang.visible = true; this.powerC.visible = this.reelC.visible = true;
@@ -141,7 +158,11 @@ export class FishScene {
     const sc = Math.max(w / tw, h / th); this.bg.scale.set(sc); this.bg.position.set(w * 0.5 - tw * sc * 0.36, h * 0.5 - th * sc * 0.5);
     this.water.position.set(0, g.horizon - h * 0.04); this.water.width = w; this.water.height = h - (g.horizon - h * 0.04);
     this.waves.forEach((x) => { x.s.width = w; x.s.y = h * x.y; x.s.scale.y = x.k; x.s.tileScale.set(x.k, 1); });
-    this.glints.forEach((x, i) => x.s.position.set(w * (0.18 + (i % 4) * 0.07 + Math.random() * 0.03), g.horizon + 8 + (i / 12) * h * 0.2));
+    // the moon is at the upper left of the picture: its path of light falls under it, wider the nearer to us
+    this.glints.forEach((x, i) => { const k = i / this.glints.length, wd = 0.03 + k * 0.1; x.s.position.set(w * (0.2 + (Math.random() - 0.5) * wd * 2), g.horizon + 6 + k * h * 0.26); x.s.scale.set(2 + k * 5 + Math.random() * 2, 0.16 + k * 0.1); });
+    this.mists.forEach((m, i) => { m.s.position.set(w * (0.2 + i * 0.35), g.horizon + h * (0.02 + i * 0.07)); m.s.scale.set(w / 40, h / 260); });
+    this.flash.width = w; this.flash.height = h; this.vignette.width = w; this.vignette.height = h;
+    this.app.stage.pivot.set(w / 2, h / 2); this.app.stage.position.set(w / 2, h / 2);
     this.rod.scale.set(g.R / 300); this.rod.position.set(g.B.x, g.B.y);
     const bw = Math.min(w * 0.82, 380), bx = (w - bw) / 2;
     this.powerC.position.set(bx, h - 62); this.powerBack.width = bw; this.powerFill.width = bw - 6;
@@ -158,8 +179,11 @@ export class FishScene {
   private setPhase(p: Phase) { this.phase = p; this.ev.phase(p); }
 
   private ring(x: number, y: number, big = false) { const r = this.rings.find((q) => !q.active); if (!r) return; r.active = true; r.t = 0; r.big = big; r.dur = big ? 1.4 : 0.95; r.s.position.set(x, y + 6); }
+  private fx(x: number, y: number, vx: number, vy: number, life: number, scale: number, tint: number, g = 1) {
+    const d = this.drops.find((q) => q.life <= 0); if (!d) return; d.vx = vx; d.vy = vy; d.max = d.life = life; d.g = g; d.s.position.set(x, y); d.s.tint = tint; d.s.alpha = 1; d.s.scale.set(scale);
+  }
   private splash(x: number, y: number, n: number, speed: number, tint = 0xd8f6ff) {
-    for (let i = 0; i < n; i++) { const d = this.drops.find((q) => q.life <= 0); if (!d) return; const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = speed * (0.5 + Math.random() * 0.7); d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.max = d.life = 0.5 + Math.random() * 0.4; d.s.position.set(x, y); d.s.tint = tint; d.s.alpha = 1; d.s.scale.set(0.3 + Math.random() * 0.35); }
+    for (let i = 0; i < n; i++) { const d = this.drops.find((q) => q.life <= 0); if (!d) return; const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = speed * (0.5 + Math.random() * 0.7); d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.max = d.life = 0.5 + Math.random() * 0.4; d.g = 1; d.s.position.set(x, y); d.s.tint = tint; d.s.alpha = 1; d.s.scale.set(0.3 + Math.random() * 0.35); }
   }
 
   // ── main loop ─────────────────────────────────────────────
@@ -170,36 +194,63 @@ export class FishScene {
     for (let i = this.tws.length - 1; i >= 0; i--) { const t = this.tws[i]; t.t += dt; const k = clamp(t.t / t.dur); t.step(t.ease(k)); if (k >= 1) { this.tws.splice(i, 1); t.done?.(); } }
     if (!this.o.reduced) {
       this.waves.forEach((x) => { x.s.tilePosition.x -= x.speed * dt; });
-      this.glints.forEach((x) => { x.s.alpha = 0.15 + 0.7 * Math.max(0, Math.sin(this.clock * x.sp + x.ph)); x.s.scale.set(0.5 + 0.4 * Math.abs(Math.sin(this.clock * x.sp * 0.7 + x.ph))); });
+      this.glints.forEach((x) => { x.s.alpha = 0.1 + 0.55 * Math.max(0, Math.sin(this.clock * x.sp + x.ph)); });
     }
     // rings and drops
     for (const r of this.rings) if (r.active) { r.t += dt; const k = clamp(r.t / r.dur); r.s.alpha = (1 - k) * 0.85; const s = (r.big ? 1.7 : 0.9) * easeOut(k) + 0.1; r.s.scale.set(s * (this.fl.s * 0.8 + 0.2)); if (k >= 1) { r.active = false; r.s.alpha = 0; } }
-    for (const d of this.drops) if (d.life > 0) { d.life -= dt; d.vy += 520 * dt; d.s.x += d.vx * dt; d.s.y += d.vy * dt; d.s.alpha = clamp(d.life / d.max); if (d.life <= 0) d.s.alpha = 0; }
+    for (const d of this.drops) if (d.life > 0) { d.life -= dt; d.vy += 520 * d.g * dt; d.s.x += d.vx * dt; d.s.y += d.vy * dt; d.s.alpha = clamp(d.life / d.max); if (d.life <= 0) d.s.alpha = 0; }
     const p = this.phase;
     // the float rides the water: a slow bob, a dip when a fish touches the bait
     const bobY = Math.sin(this.clock * 2.1) * 2.2 * this.fl.s;
     this.floatC.position.set(this.fl.x, this.fl.y + bobY + this.fl.dip * this.fl.s); this.floatC.scale.set(this.fl.s); this.floatC.alpha = this.fl.vis;
+    if (p === 'wait' && this.shadow.alpha > 0.25 && this.clock > this.bubbleAt) { this.bubbleAt = this.clock + 0.3 + Math.random() * 0.3; this.fx(this.shadow.x + (Math.random() - 0.5) * 24, this.shadow.y - 6, (Math.random() - 0.5) * 8, -22, 1.0, 0.2, 0xd8f6ff, -0.2); }
     if (p === 'charge') {
       this.power = tri(performance.now() - this.chargeAt); this.powerFill.scale.x = 1; this.powerFill.width = Math.max(1, (this.bw - 6) * this.power);
       this.powerFill.tint = this.power > 0.8 ? 0xff9a4a : 0xe4bf55;
     }
     if (p === 'reel') this.reelTick(dt);
-    if (this.shake > 0) { this.shake -= dt; const a = Math.max(0, this.shake) * 38; this.app.stage.position.set((Math.random() - 0.5) * a, (Math.random() - 0.5) * a); if (this.shake <= 0) this.app.stage.position.set(0, 0); }
+    // a shake and a small zoom "punch" (bite, catch)
+    const sa = this.shake > 0 ? (this.shake -= dt, Math.max(0, this.shake) * 38) : 0;
+    this.app.stage.position.set(this.w / 2 + (sa ? (Math.random() - 0.5) * sa : 0), this.h / 2 + (sa ? (Math.random() - 0.5) * sa : 0));
+    if (this.punchK > 0) { this.punchK = Math.max(0, this.punchK - dt * 2.6); this.app.stage.scale.set(1 + 0.045 * easeOut(this.punchK)); } else if (this.app.stage.scale.x !== 1) this.app.stage.scale.set(1);
+    this.life(dt);
     // the line follows the float, with a little sag while it is slack
     if (this.lineG.visible) this.drawLine(p === 'reel' ? 0.02 : p === 'cast' ? 0.12 : 0.07);
     if (this.shadow.alpha > 0.01 && p !== 'reel') { this.shadow.rotation = Math.sin(this.clock * 3.2) * 0.1; }
   }
+  // the life of the scene: always cheap, only positions and alphas
+  private life(dt: number) {
+    if (this.o.reduced) return;
+    const { w, h } = this, hor = this.geo().horizon;
+    for (const f of this.flies) {
+      f.y -= f.sp * dt; if (f.y < 0.4) { f.y = 1.05; f.x = Math.random(); }
+      f.s.position.set(w * (f.x + Math.sin(this.clock * 0.6 + f.ph) * f.sw), h * f.y); const tw = 0.5 + 0.5 * Math.sin(this.clock * 1.7 + f.ph * 3); f.s.alpha = 0.2 + 0.5 * tw; f.s.scale.set(0.09 + 0.1 * tw);
+    }
+    for (const m of this.mists) { m.s.x += m.sp * dt; if (m.s.x > w * 1.3) m.s.x = -w * 0.3; else if (m.s.x < -w * 0.3) m.s.x = w * 1.3; }
+    // a falling star across the sky now and then
+    if (this.starT < 0 && this.clock > this.nextStar) { this.starT = 0; this.starFrom = { x: w * (0.4 + Math.random() * 0.6), y: h * (0.04 + Math.random() * 0.14) }; this.nextStar = this.clock + 14 + Math.random() * 14; }
+    if (this.starT >= 0) { this.starT += dt / 0.7; const k = this.starT; if (k >= 1) { this.starT = -1; this.star.alpha = 0; } else { this.star.position.set(this.starFrom.x - k * w * 0.42, this.starFrom.y + k * h * 0.16); this.star.rotation = Math.atan2(h * 0.16, -w * 0.42); this.star.scale.set(16, 0.2); this.star.alpha = Math.sin(k * Math.PI) * 0.9; } }
+    // a creature leaps far away
+    if (this.far.t < 0 && this.clock > this.nextFar && this.phase !== 'reel') { this.far = { t: 0, x: w * (0.1 + Math.random() * 0.8), y: hor + h * (0.03 + Math.random() * 0.09), dir: Math.random() < 0.5 ? -1 : 1 }; this.nextFar = this.clock + 6 + Math.random() * 8; }
+    if (this.far.t >= 0) {
+      this.far.t += dt / 0.8; const k = this.far.t;
+      if (k >= 1) { this.far.t = -1; this.farFish.alpha = 0; this.ring(this.far.x + this.far.dir * 50, this.far.y, false); this.splash(this.far.x + this.far.dir * 50, this.far.y, 5, 70); }
+      else { this.farFish.alpha = 0.7; this.farFish.position.set(this.far.x + this.far.dir * 50 * k, this.far.y - Math.sin(k * Math.PI) * h * 0.05); this.farFish.rotation = this.far.dir * (k - 0.5) * 2.0 + (this.far.dir < 0 ? Math.PI : 0); this.farFish.scale.set(this.far.dir < 0 ? -0.16 : 0.16, this.far.dir < 0 ? -0.16 : 0.16); if (k < 0.04) { this.ring(this.far.x, this.far.y, false); this.splash(this.far.x, this.far.y, 5, 70); } }
+    }
+    // the flash and the red edge fade by themselves
+    if (this.flash.alpha > 0) this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.4);
+  }
   private lineEnd() { return { x: this.fl.x, y: this.fl.y + this.fl.dip * this.fl.s - 22 * this.fl.s }; }
   private drawLine(sag: number) {
     const g = this.lineG, e = this.lineEnd(), { R, B } = this.geo(), tip = { x: B.x - R * Math.cos(this.rod.rotation), y: B.y - R * Math.sin(this.rod.rotation) }, d = Math.hypot(e.x - tip.x, e.y - tip.y);   // from the tip of the rod as it is bent now
-    g.clear(); g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + e.x) / 2, (tip.y + e.y) / 2 + d * sag, e.x, e.y).stroke({ width: 1.4, color: 0xf2f6f8, alpha: 0.85 });
+    g.clear(); g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + e.x) / 2, (tip.y + e.y) / 2 + d * sag, e.x, e.y).stroke({ width: this.lineHot ? 2.2 : 1.4, color: this.lineHot ? 0xff8a7a : 0xf2f6f8, alpha: 0.9 });
   }
 
   // ── game ──────────────────────────────────────────────────
   reset() {
-    this.cancel(); this.tws.length = 0; this.holding = false; this.shake = 0; this.app.stage.position.set(0, 0);
+    this.cancel(); this.tws.length = 0; this.holding = false; this.shake = 0; this.punchK = 0; this.app.stage.position.set(this.w / 2, this.h / 2); this.app.stage.scale.set(1);
     const g = this.geo(); this.fl.x = g.near.x; this.fl.y = g.near.y; this.fl.s = 1; this.fl.dip = 0; this.fl.vis = 0;
-    this.lineG.visible = false; this.shadow.alpha = 0; this.jump.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
+    this.lineG.visible = false; this.lineHot = false; this.vignette.alpha = 0; this.rays.alpha = 0; this.shadow.alpha = 0; this.jump.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
     this.rodTo(60, 0.35); this.setPhase('idle');
   }
   private rodAng = 60;
@@ -236,8 +287,8 @@ export class FishScene {
     this.rodTo(40, 0.16, easeIn); this.after(170, () => this.rodTo(52, 0.5));
     this.fl.x = tip.x; this.fl.y = tip.y; this.fl.s = 0.8; this.fl.dip = 0; this.fl.vis = 1; this.lineG.visible = true;
     const x0 = tip.x, y0 = tip.y, s0 = 0.8, dur = 0.78, lift = this.h * 0.22;
-    this.tw(dur, (t) => t, (k) => { const e = easeOut(k); this.fl.x = lerp(x0, x, e); this.fl.y = lerp(y0, y, e) - Math.sin(k * Math.PI) * lift; this.fl.s = lerp(s0, s, e); }, () => {
-      if (this.dead) return; this.fl.y = y; this.ring(x, y, true); this.splash(x, y, 9, 150 * s); this.shake = 0; this.startWait(f);
+    this.tw(dur, (t) => t, (k) => { const e = easeOut(k); this.fl.x = lerp(x0, x, e); this.fl.y = lerp(y0, y, e) - Math.sin(k * Math.PI) * lift; this.fl.s = lerp(s0, s, e); if (Math.random() < 0.5) this.fx(this.fl.x, this.fl.y, (Math.random() - 0.5) * 30, 20 + Math.random() * 30, 0.45, 0.22, 0xe8fbff); }, () => {
+      if (this.dead) return; this.fl.y = y; this.ring(x, y, true); this.after(130, () => this.ring(x, y, false)); this.splash(x, y, 16, 190 * s); this.punchK = 0.5; this.startWait(f);
     });
   }
 
@@ -253,7 +304,7 @@ export class FishScene {
     for (let i = 0; i < n; i++) this.after(waitMs * (0.3 + 0.28 * i + Math.random() * 0.12), () => { if (this.phase === 'wait') { this.dip(7, 0.35); this.ring(x, y); } });
     this.after(waitMs, () => {
       if (this.phase !== 'wait') return;
-      this.setPhase('bite'); this.dip(16, 0.5); this.ring(x, y, true); this.splash(x, y, 7, 130 * s); this.shake = 0.18; this.bang.visible = true; this.bang.scale.set(0.2);
+      this.setPhase('bite'); this.dip(16, 0.5); this.ring(x, y, true); this.after(120, () => this.ring(x, y, true)); this.splash(x, y, 14, 170 * s); this.shake = 0.2; this.flash.alpha = 0.3; this.punchK = 1; this.bang.visible = true; this.bang.scale.set(0.2);
       this.tw(0.22, (t) => 1 - (1 - t) ** 4 * Math.cos(t * 10), (e) => this.bang.scale.set(0.2 + 0.8 * e)); try { navigator.vibrate?.(35); } catch { /* not every device vibrates */ }
       this.after(820 - 300 * f.d, () => { if (this.phase === 'bite') this.lose('Cá nhả mồi mất rồi: chậm quá!'); });
     });
@@ -282,23 +333,29 @@ export class FishScene {
     this.fl.x = lerp(tg.x, near.x, r.p) + Math.sin(r.t * 40) * sh; this.fl.y = lerp(tg.y, near.y, r.p) + Math.cos(r.t * 33) * sh * 0.5; this.fl.s = lerp(tg.s, 1, r.p);
     const k = (0.55 + 1.1 * r.d) * this.fl.s; this.dir = 1; this.sizeShadow(k); this.shadow.position.set(this.fl.x + Math.sin(r.t * 2.3) * 14, this.fl.y + 18); this.shadow.alpha = 0.55; this.shadow.rotation = Math.sin(r.t * 9) * 0.3;
     if (!inside && Math.random() < dt * 5) { this.ring(this.fl.x, this.fl.y, false); this.splash(this.fl.x, this.fl.y, 2, 100); }
+    // feedback: golden sparks climb from the marker while it is in the zone (and the zone glows), the line turns red and the edges redden when it is about to break
+    this.zone1.alpha = inside ? 0.36 + 0.14 * Math.sin(r.t * 12) : 0.22;
+    if (inside && this.clock > this.sparkAt) { this.sparkAt = this.clock + 0.05; const o = this.reelC.position; this.fx(o.x + r.m * this.bw + (Math.random() - 0.5) * 10, o.y + 6, (Math.random() - 0.5) * 40, -70 - Math.random() * 60, 0.55, 0.2, 0xffe9a0, -0.1); }
+    if (inside && Math.random() < dt * 9) this.fx(this.fl.x + (Math.random() - 0.5) * 20, this.fl.y - 4, (Math.random() - 0.5) * 70, -90 - Math.random() * 60, 0.5, 0.22, 0xd8f6ff);
+    this.lineHot = !inside && r.p < 0.45; this.vignette.alpha = clamp((0.45 - r.p) * 1.6) * (inside ? 0.4 : 1) * (0.7 + 0.3 * Math.sin(r.t * 14));
     this.rod.rotation = ((66 + Math.sin(r.t * 14) * (inside ? 0.8 : 2.4)) * Math.PI) / 180;
     if (r.p >= 1) this.win(); else if (r.p <= 0 || r.t > 26) this.lose(r.p <= 0 ? 'Dây đứt rồi! Cá thoát mất.' : 'Cá quá khỏe, thoát mất rồi.');
   }
 
   private win() {
     const f = this.fish!, { w, h } = this, near = this.geo().near;
+    this.lineHot = false; this.vignette.alpha = 0; this.flash.alpha = 0.35; this.punchK = 1; this.shake = 0.12;
     this.cancel(); this.reelC.visible = false; this.setPhase('won'); this.lineG.visible = false; this.fl.vis = 0; this.shadow.alpha = 0;
-    this.ring(near.x, near.y, true); this.splash(near.x, near.y, 16, 260);
+    this.ring(near.x, near.y, true); this.after(140, () => this.ring(near.x, near.y, true)); this.splash(near.x, near.y, 26, 300);
     const t = this.tex.get(f.sp + (f.mut ? '_m' : '')) || this.tex.get(f.sp) || Texture.WHITE;
     this.jump.texture = t; this.jump.width = this.jump.height = 96; this.jump.alpha = 1;
     const x0 = near.x, y0 = near.y, x1 = w * 0.5, y1 = h * 0.3;
-    this.tw(0.85, (t2) => t2, (k) => { const e = easeOut(k); this.jump.x = lerp(x0, x1, e); this.jump.y = lerp(y0, y1, e) - Math.sin(k * Math.PI) * h * 0.16; this.jump.rotation = k * TAU * 1.0; const s = lerp(0.55, 1.5, e); this.jump.width = this.jump.height = 96 * s; this.jump.alpha = 1 - easeIn(Math.max(0, (k - 0.7) / 0.3)); }, () => {
-      this.jump.alpha = 0; this.splash(x1, y1, 14, 220, f.mut ? 0xffd86a : 0xd8f6ff); this.rodTo(60, 0.4); this.ev.won(f);
+    this.tw(0.85, (t2) => t2, (k) => { const e = easeOut(k); this.jump.x = lerp(x0, x1, e); this.jump.y = lerp(y0, y1, e) - Math.sin(k * Math.PI) * h * 0.16; this.jump.rotation = k * TAU * 1.0; const s = lerp(0.55, 1.5, e); this.jump.width = this.jump.height = 96 * s; this.jump.alpha = 1 - easeIn(Math.max(0, (k - 0.7) / 0.3)); this.rays.position.copyFrom(this.jump.position); this.rays.alpha = 0.7 * Math.sin(k * Math.PI); this.rays.scale.set(3 + 2 * k); if (Math.random() < 0.6) this.fx(this.jump.x + (Math.random() - 0.5) * 60, this.jump.y + (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 60, -40, 0.7, 0.3, f.mut ? 0xffd86a : 0xfff2b8, -0.1); }, () => {
+      this.jump.alpha = 0; this.rays.alpha = 0; this.flash.alpha = 0.3; this.punchK = 0.8; for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU, v = 150 + Math.random() * 190; this.fx(x1, y1, Math.cos(a) * v, Math.sin(a) * v, 0.9, 0.34, i % 2 ? 0xffe9a0 : f.mut ? 0xffd86a : 0xd8f6ff, 0.35); } this.rodTo(60, 0.4); this.ev.won(f);
     });
   }
   private lose(text: string) {
-    this.cancel(); this.reelC.visible = false; this.bang.visible = false; this.holding = false; this.setPhase('lost'); this.ev.msg(text);
+    this.cancel(); this.reelC.visible = false; this.bang.visible = false; this.holding = false; this.lineHot = false; this.vignette.alpha = 0; this.setPhase('lost'); this.ev.msg(text);
     const { x, y } = this.tg;
     this.splash(x, y, 6, 120); this.tw(0.4, (t) => t, (k) => { this.fl.vis = 1 - k; this.shadow.alpha = 0.55 * (1 - k); this.shadow.x += 2.2; }, () => { this.lineG.visible = false; });
     this.rodTo(60, 0.4);
