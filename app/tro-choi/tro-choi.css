@@ -55,6 +55,7 @@
 .fs-stage { position: relative; width: min(100%, 480px); height: calc(100dvh - 52px - 12px); margin: 0 auto; border-radius: 14px; overflow: hidden; background: #04121c; border: 1px solid rgba(212, 175, 55, 0.3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .fs-load { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font-size: 0.9rem; opacity: 0.85; }
 .fs-hint { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: 90%; padding: 7px 16px; border-radius: 999px; background: rgba(4, 12, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.86rem; text-align: center; pointer-events: none; animation: fs-in 220ms ease both; white-space: nowrap; }
+.ph-reel .fs-hint { bottom: auto; top: 14px; }   /* while reeling the bottom belongs to the bars and the fish coming in */
 .fs-hint.hot { background: #e4bf55; color: #1b1405; border-color: #fff2b8; font-weight: 800; letter-spacing: 0.04em; animation: fs-pulse 420ms ease-in-out infinite alternate; }
 @keyframes fs-in { from { opacity: 0; transform: translate(-50%, 6px); } }
 @keyframes fs-pulse { to { transform: translateX(-50%) scale(1.07); } }

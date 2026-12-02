@@ -4,7 +4,7 @@
 //  - nothing is redrawn per frame except the one fishing line; everything else only changes position, scale, rotation or alpha;
 //  - no filters (shadows are tinted sprites), resolution at most 2, a delta cap so a slow frame never jumps the game ahead.
 // The DOM keeps the words: hints, the result card, the book.
-import { Application, Container, Graphics, MeshRope, Point, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
+import { Application, Container, Graphics, MeshRope, NineSliceSprite, Point, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 
 export interface Species { id: string; cm: number; el: string }
 export interface Fish { sp: string; mut: boolean; cm: number; d: number }
@@ -16,6 +16,8 @@ const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const CHARGE_MS = 1400;
+const SQ = 0.55;     // how flat the water plane looks from where we stand (a circle on it is this much shorter than wide)
+const H_MIN = 10;    // the shortest a rounded fill can be drawn (its two round ends)
 const tri = (ms: number) => { const t = (ms % CHARGE_MS) / CHARGE_MS; return t < 0.5 ? t * 2 : 2 - t * 2; };
 const easeOut = (t: number) => 1 - (1 - t) ** 3, easeIn = (t: number) => t * t * t, easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -41,8 +43,9 @@ export class FishScene {
   private bg!: Sprite; private water!: Sprite; private waves: { s: TilingSprite; speed: number; y: number; k: number }[] = []; private glints: { s: Sprite; ph: number; sp: number }[] = [];
   private rod = new Container(); private rodG = new Graphics();
   private lineG = new Graphics(); private floatC = new Container(); private bob!: Sprite; private bang!: Text;
-  private shadow!: MeshRope; private spine: Point[] = []; private swimPh = 0; private swimAmp = 1; private swimSp = 0.4; private tassel = new Container(); private halo!: Sprite; private jump!: Sprite; private rings: Ring[] = []; private drops: Drop[] = [];
-  private barC = new Container(); private powerC = new Container(); private powerFill!: Sprite; private reelC = new Container(); private zone1!: Sprite; private zone2!: Sprite; private mark!: Sprite; private prog!: Sprite; private progBack!: Sprite;
+  private fishC = new Container(); private shadow!: MeshRope; private spine: Point[] = []; private lastP = { x: 0, y: 0 }; private vel = { x: 0, y: 0 }; private head: number | null = null; private swimPh = 0; private swimAmp = 1; private swimSp = 0.4; private tassel = new Container(); private halo!: Sprite; private jump!: Sprite; private rings: Ring[] = []; private drops: Drop[] = [];
+  private barC = new Container(); private powerC = new Container(); private powerFill!: NineSliceSprite; private reelC = new Container(); private zone1!: NineSliceSprite; private zone2!: NineSliceSprite; private mark!: Sprite; private prog!: NineSliceSprite; private progBack!: NineSliceSprite;
+  private caps: Sprite[] = [];
   // state
   phase: Phase = 'idle';
   private clock = 0; private tws: Tw[] = []; private jobs: { at: number; fn: () => void }[] = [];
@@ -127,12 +130,16 @@ export class FishScene {
     sg.ellipse(0, 0, 48, 20).fill(0x021018); sg.poly([-36, 0, -62, -20, -56, 0, -62, 20]).fill(0x021018); sg.poly([-6, -14, 14, -30, 22, -12]).fill(0x021018); sg.poly([-4, 14, 10, 26, 18, 12]).fill(0x021018);
     const shadowTex = app.renderer.generateTexture({ target: sg, resolution: 1.5 }); this.owned.push(shadowTex); sg.destroy();
     // the dark fish under the water bends along a spine, so it swims with a body wave (head to the right in the picture)
-    const fc = canvas(160, 56), fq = fc.getContext('2d')!;
-    fq.fillStyle = '#021018'; fq.beginPath(); fq.moveTo(158, 28); fq.bezierCurveTo(146, 12, 118, 8, 86, 10); fq.bezierCurveTo(62, 12, 44, 18, 32, 26); fq.lineTo(4, 5); fq.quadraticCurveTo(14, 28, 4, 51); fq.lineTo(32, 30);
+    // drawn through a canvas shadow (works on every browser, unlike ctx.filter): soft edges, so it reads as a body under the water and not as a sticker on it
+    const fc = canvas(200, 84), fq = fc.getContext('2d')!;
+    fq.translate(20 - 1000, 14); fq.shadowOffsetX = 1000; fq.shadowBlur = 5; fq.shadowColor = 'rgba(3,22,32,1)';
+    fq.fillStyle = '#000'; fq.beginPath(); fq.moveTo(158, 28); fq.bezierCurveTo(146, 12, 118, 8, 86, 10); fq.bezierCurveTo(62, 12, 44, 18, 32, 26); fq.lineTo(4, 5); fq.quadraticCurveTo(14, 28, 4, 51); fq.lineTo(32, 30);
     fq.bezierCurveTo(44, 38, 62, 44, 86, 46); fq.bezierCurveTo(118, 48, 146, 44, 158, 28); fq.fill();
     fq.beginPath(); fq.moveTo(100, 12); fq.quadraticCurveTo(112, 0, 126, 5); fq.lineTo(110, 14); fq.fill(); fq.beginPath(); fq.moveTo(104, 44); fq.quadraticCurveTo(114, 54, 124, 50); fq.lineTo(112, 42); fq.fill();
-    for (let i = 0; i < 12; i++) this.spine.push(new Point(-80 + i * (160 / 11), 0));
-    this.shadow = new MeshRope({ texture: T(fc), points: this.spine }); this.shadow.alpha = 0; this.shadow.scale.set(0.5);
+    for (let i = 0; i < 14; i++) this.spine.push(new Point(-100 + i * (200 / 13), 0));
+    this.shadow = new MeshRope({ texture: T(fc), points: this.spine });
+    // the fish lies on the water plane, which we see at a slant: the container squashes it in depth, the body turns inside it
+    this.fishC.addChild(this.shadow); this.fishC.alpha = 0; this.fishC.scale.set(0.5, 0.5 * SQ);
     this.farFish = new Sprite(shadowTex); this.farFish.anchor.set(0.5); this.farFish.alpha = 0; this.farFish.scale.set(0.16);
     this.jump = new Sprite(Texture.WHITE); this.jump.anchor.set(0.5); this.jump.alpha = 0;
     // rod: a tapered pole, its base at the right end of the sprite (the corner the hand holds)
@@ -149,22 +156,49 @@ export class FishScene {
     this.tassel.addChild(TG); this.tassel.position.set(-66, 4); this.rod.addChild(this.tassel);
     this.rod.addChild(this.rodG);
     // power bar and reel bar
-    const bar = (wd: number) => { const t = new Sprite(Texture.WHITE); t.tint = 0x04121c; t.alpha = 0.7; t.width = wd; t.height = 16; return t; };
-    this.powerFill = new Sprite(Texture.WHITE); this.powerFill.tint = 0xe4bf55; this.powerFill.height = 10; this.powerFill.position.set(3, 3);
-    const pb = this.powerBack = bar(1); this.powerC.addChild(pb, this.powerFill); this.powerC.visible = false;
-    this.progBack = bar(1); this.prog = new Sprite(Texture.WHITE); this.prog.tint = 0x6fd08c; this.prog.height = 6; this.prog.position.set(2, 2);
-    const rb = this.reelBack = bar(1); rb.height = 26; this.zone1 = new Sprite(Texture.WHITE); this.zone1.tint = 0x7fe8ff; this.zone1.alpha = 0.28; this.zone1.height = 26;
-    this.zone2 = new Sprite(Texture.WHITE); this.zone2.tint = 0xcaf7ff; this.zone2.alpha = 0.85; this.zone2.height = 12; this.zone2.y = 7;
-    this.mark = new Sprite(floatTex); this.mark.anchor.set(0.5); this.mark.scale.set(0.8); this.mark.y = 13;
+    // the bars: rounded pills baked once (2x pixels) and stretched in the middle only (nine-slice), a jade bead at each end
+    const PX = 2, pillTex = (wd: number, ht: number, paint: (g: CanvasRenderingContext2D, wd: number, ht: number) => void) => {
+      const c2 = canvas(wd * PX, ht * PX), g2 = c2.getContext('2d')!; g2.scale(PX, PX); paint(g2, wd, ht);
+      const t = Texture.from({ resource: c2, resolution: PX }); this.owned.push(t); return t;
+    };
+    const pill = (g2: CanvasRenderingContext2D, x: number, y: number, wd: number, ht: number) => { const r = ht / 2; g2.beginPath(); g2.moveTo(x + r, y); g2.lineTo(x + wd - r, y); g2.arc(x + wd - r, y + r, r, -Math.PI / 2, Math.PI / 2); g2.lineTo(x + r, y + ht); g2.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); g2.closePath(); };
+    const frame = (ht: number) => pillTex(ht * 2 + 4, ht, (g2, wd, h2) => {
+      pill(g2, 1, 1, wd - 2, h2 - 2); const gr2 = g2.createLinearGradient(0, 0, 0, h2); gr2.addColorStop(0, 'rgba(2,10,16,0.92)'); gr2.addColorStop(1, 'rgba(10,30,40,0.88)'); g2.fillStyle = gr2; g2.fill();
+      g2.lineWidth = 1.4; g2.strokeStyle = 'rgba(228,191,85,0.85)'; g2.stroke();
+      pill(g2, 3.2, 3.2, wd - 6.4, h2 - 6.4); g2.lineWidth = 0.8; g2.strokeStyle = 'rgba(228,191,85,0.22)'; g2.stroke();
+    });
+    // white fills, coloured by tint: lighter on top with a gloss line, so a flat colour looks like lacquer
+    const fill = (ht: number) => pillTex(ht * 2 + 2, ht, (g2, wd, h2) => {
+      pill(g2, 0, 0, wd, h2); const gr2 = g2.createLinearGradient(0, 0, 0, h2); gr2.addColorStop(0, '#ffffff'); gr2.addColorStop(0.55, '#d8d8d8'); gr2.addColorStop(1, '#9a9a9a'); g2.fillStyle = gr2; g2.fill();
+      pill(g2, h2 * 0.3, h2 * 0.14, wd - h2 * 0.6, h2 * 0.26); g2.fillStyle = 'rgba(255,255,255,0.75)'; g2.fill();
+    });
+    const glow = (ht: number) => pillTex(ht * 2 + 2, ht, (g2, wd, h2) => {
+      const gr2 = g2.createLinearGradient(0, 0, 0, h2); gr2.addColorStop(0, 'rgba(255,255,255,0.15)'); gr2.addColorStop(0.5, 'rgba(255,255,255,0.7)'); gr2.addColorStop(1, 'rgba(255,255,255,0.15)');
+      pill(g2, 0, 0, wd, h2); g2.fillStyle = gr2; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = 'rgba(255,255,255,0.9)'; g2.stroke();
+    });
+    const nine = (t: Texture, ht: number) => { const r = Math.ceil(ht / 2); return new NineSliceSprite({ texture: t, leftWidth: r, rightWidth: r, topHeight: 0, bottomHeight: 0 }); };
+    const beadTex = pillTex(16, 16, (g2) => {
+      g2.beginPath(); g2.arc(8, 8, 6.4, 0, TAU); const gr2 = g2.createRadialGradient(6, 5.5, 0.5, 8, 8, 7); gr2.addColorStop(0, '#d9fff0'); gr2.addColorStop(0.45, '#57d6a0'); gr2.addColorStop(1, '#1d7a5a'); g2.fillStyle = gr2; g2.fill();
+      g2.lineWidth = 1.4; g2.strokeStyle = '#e4bf55'; g2.stroke();
+    });
+    const H_POW = 18, H_PROG = 12, H_REEL = 28;
+    this.powerBack = nine(frame(H_POW), H_POW); this.powerFill = nine(fill(H_POW - 8), H_POW - 8); this.powerFill.tint = 0xe4bf55; this.powerFill.position.set(4, 4);
+    this.powerC.addChild(this.powerBack, this.powerFill); this.powerC.visible = false;
+    this.progBack = nine(frame(H_PROG), H_PROG); this.prog = nine(fill(H_PROG - 6), H_PROG - 6); this.prog.tint = 0x6fd08c;
+    const rb = this.reelBack = nine(frame(H_REEL), H_REEL);
+    this.zone1 = nine(glow(H_REEL - 6), H_REEL - 6); this.zone1.tint = 0x7fe8ff; this.zone1.alpha = 0.28; this.zone1.y = 3;
+    this.zone2 = nine(fill(12), 12); this.zone2.tint = 0x8fefff; this.zone2.alpha = 0.85; this.zone2.y = 8;
+    this.mark = new Sprite(floatTex); this.mark.anchor.set(0.5); this.mark.scale.set(0.8); this.mark.y = 15;
     this.reelC.addChild(this.progBack, this.prog, rb, this.zone1, this.zone2, this.mark); this.reelC.visible = false;
+    for (let i = 0; i < 6; i++) { const b2 = new Sprite(beadTex); b2.anchor.set(0.5); this.caps.push(b2); (i < 2 ? this.powerC : this.reelC).addChild(b2); }
     this.barC.addChild(this.powerC, this.reelC);
 
-    app.stage.addChild(this.bg, ...this.mists.map((x) => x.s), this.water, ...this.waves.map((x) => x.s), ...this.glints.map((x) => x.s), this.star, this.farFish, this.shadow, ...this.rings.map((x) => x.s), this.lineG, this.floatC, this.rod, this.rays, this.jump, ...this.flies.map((x) => x.s), ...this.drops.map((x) => x.s), this.vignette, this.flash, this.barC);
+    app.stage.addChild(this.bg, ...this.mists.map((x) => x.s), this.water, ...this.waves.map((x) => x.s), ...this.glints.map((x) => x.s), this.star, this.farFish, this.fishC, ...this.rings.map((x) => x.s), this.lineG, this.floatC, this.rod, this.rays, this.jump, ...this.flies.map((x) => x.s), ...this.drops.map((x) => x.s), this.vignette, this.flash, this.barC);
     this.layout();
     // upload every texture now (a frame with all of them visible), so the first catch does not stall
-    this.shadow.alpha = this.jump.alpha = 0.01; this.floatC.alpha = 0.01; this.bang.visible = true; this.powerC.visible = this.reelC.visible = true;
+    this.fishC.alpha = this.jump.alpha = 0.01; this.floatC.alpha = 0.01; this.bang.visible = true; this.powerC.visible = this.reelC.visible = true;
     for (const t of this.tex.values()) { this.jump.texture = t; app.render(); }
-    this.shadow.alpha = this.jump.alpha = 0; this.floatC.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
+    this.fishC.alpha = this.jump.alpha = 0; this.floatC.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
     app.ticker.add((tk) => this.tick(Math.min(0.05, tk.deltaMS / 1000)));
     this.reset();
   }
@@ -186,11 +220,13 @@ export class FishScene {
     this.app.stage.pivot.set(w / 2, h / 2); this.app.stage.position.set(w / 2, h / 2);
     this.rod.scale.set(g.R / 300); this.rod.position.set(g.B.x, g.B.y);
     const bw = Math.min(w * 0.82, 380), bx = (w - bw) / 2;
-    this.powerC.position.set(bx, h - 62); this.powerBack.width = bw; this.powerFill.width = bw - 6;
-    this.reelC.position.set(bx, h - 74); this.reelBack.width = bw; this.progBack.width = bw; this.progBack.height = 10; this.progBack.y = -18; this.prog.y = -16; this.prog.height = 6;
+    this.powerC.position.set(bx, h - 62); this.powerBack.width = bw; this.powerFill.width = bw - 8;
+    this.reelC.position.set(bx, h - 74); this.reelBack.width = bw; this.progBack.width = bw; this.progBack.y = -20; this.prog.position.set(3, -17);
+    [[0, 9], [bw, 9]].forEach(([x, y], i) => this.caps[i].position.set(x, y));   // power bar ends
+    [[0, -14], [bw, -14], [0, 14], [bw, 14]].forEach(([x, y], i) => this.caps[i + 2].position.set(x, y));   // progress and reel bar ends
     this.bw = bw;
   }
-  private bw = 300; private powerBack!: Sprite; private reelBack!: Sprite;
+  private bw = 300; private powerBack!: NineSliceSprite; private reelBack!: NineSliceSprite;
   resize(w: number, h: number) { if (this.dead || (w === this.w && h === this.h)) return; this.w = w; this.h = h; this.app.renderer.resize(w, h); this.layout(); if (this.phase !== 'reel') this.reset(); }
 
   // ── tiny scheduler: tweens and timed jobs that follow the game clock ──────────
@@ -224,9 +260,9 @@ export class FishScene {
     // the float rides the water: a slow bob, a dip when a fish touches the bait
     const bobY = Math.sin(this.clock * 2.1) * 2.2 * this.fl.s;
     this.floatC.position.set(this.fl.x, this.fl.y + bobY + this.fl.dip * this.fl.s); this.floatC.scale.set(this.fl.s); this.floatC.alpha = this.fl.vis;
-    if (p === 'wait' && this.shadow.alpha > 0.25 && this.clock > this.bubbleAt) { this.bubbleAt = this.clock + 0.3 + Math.random() * 0.3; this.fx(this.shadow.x + (Math.random() - 0.5) * 24, this.shadow.y - 6, (Math.random() - 0.5) * 8, -22, 1.0, 0.2, 0xd8f6ff, -0.2); }
+    if (p === 'wait' && this.fishC.alpha > 0.2 && this.clock > this.bubbleAt) { this.bubbleAt = this.clock + 0.3 + Math.random() * 0.3; this.fx(this.fishC.x + (Math.random() - 0.5) * 24, this.fishC.y - 6, (Math.random() - 0.5) * 8, -22, 1.0, 0.2, 0xd8f6ff, -0.2); }
     if (p === 'charge') {
-      this.power = tri(performance.now() - this.chargeAt); this.powerFill.scale.x = 1; this.powerFill.width = Math.max(1, (this.bw - 6) * this.power);
+      this.power = tri(performance.now() - this.chargeAt); this.powerFill.width = Math.max(H_MIN, (this.bw - 8) * this.power); this.powerFill.alpha = this.power > 0.04 ? 1 : 0;
       this.powerFill.tint = this.power > 0.8 ? 0xff9a4a : 0xe4bf55;
     }
     if (p === 'reel') this.reelTick(dt);
@@ -239,7 +275,7 @@ export class FishScene {
     if (this.lineG.visible) this.drawLine(p === 'reel' ? 0.02 : p === 'cast' ? 0.12 : 0.07);
     this.tassel.rotation = -this.rod.rotation + Math.sin(this.clock * 2.2) * 0.16;
     this.halo.alpha = 0.38 + 0.18 * Math.sin(this.clock * 2.6); this.halo.visible = this.floatC.alpha > 0.02;
-    if (this.shadow.alpha > 0.01) this.swim(dt);
+    if (this.fishC.alpha > 0.01) this.swim(dt);
   }
   // the life of the scene: always cheap, only positions and alphas
   private life(dt: number) {
@@ -264,10 +300,17 @@ export class FishScene {
     if (this.flash.alpha > 0) this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.4);
   }
   // the body wave: every point of the spine moves up and down a little later than the one in front of it, more towards the tail
+  // The heading follows where the fish really goes (its velocity on the water plane), turning at a steady rate whatever the frame rate,
+  // and the tail beats faster when it swims faster. While it is hooked, `head` holds it facing away from us (it pulls against the line).
   private swim(dt: number) {
-    this.swimPh += dt * (6 + 11 * this.swimSp);
-    const A = (5 + 7 * this.swimSp) * this.swimAmp, n = this.spine.length;
-    for (let i = 0; i < n; i++) { const u = i / (n - 1); this.spine[i].y = A * (0.18 + 0.82 * (1 - u) ** 1.4) * Math.sin(this.swimPh - u * 3.6); }
+    const P = this.fishC.position, sdt = Math.max(dt, 1e-3), k = 1 - Math.exp(-dt * 7);
+    this.vel.x = lerp(this.vel.x, (P.x - this.lastP.x) / sdt, k); this.vel.y = lerp(this.vel.y, (P.y - this.lastP.y) / sdt / SQ, k); this.lastP = { x: P.x, y: P.y };
+    const speed = Math.hypot(this.vel.x, this.vel.y), want = this.head ?? (speed > 6 ? Math.atan2(this.vel.y, this.vel.x) : this.shadow.rotation);
+    const df = Math.atan2(Math.sin(want - this.shadow.rotation), Math.cos(want - this.shadow.rotation)); this.shadow.rotation += df * (1 - Math.exp(-dt * 4.5));
+    if (this.head === null) this.swimSp = lerp(this.swimSp, clamp(speed / 110 + Math.abs(df) * 0.6), 1 - Math.exp(-dt * 3));
+    this.swimPh += dt * (5 + 9 * this.swimSp);
+    const A = (4 + 6 * this.swimSp) * this.swimAmp, n = this.spine.length;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1); this.spine[i].y = A * (0.12 + 0.88 * (1 - u) ** 1.6) * Math.sin(this.swimPh - u * 3.4); }
   }
   private lineEnd() { return { x: this.fl.x, y: this.fl.y + this.fl.dip * this.fl.s - 16 * this.fl.s }; }
   private drawLine(sag: number) {
@@ -279,7 +322,7 @@ export class FishScene {
   reset() {
     this.cancel(); this.tws.length = 0; this.holding = false; this.shake = 0; this.punchK = 0; this.app.stage.position.set(this.w / 2, this.h / 2); this.app.stage.scale.set(1);
     const g = this.geo(); this.fl.x = g.near.x; this.fl.y = g.near.y; this.fl.s = 1; this.fl.dip = 0; this.fl.vis = 0;
-    this.lineG.visible = false; this.lineHot = false; this.vignette.alpha = 0; this.rays.alpha = 0; this.shadow.alpha = 0; this.jump.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
+    this.lineG.visible = false; this.lineHot = false; this.vignette.alpha = 0; this.rays.alpha = 0; this.fishC.alpha = 0; this.head = null; this.jump.alpha = 0; this.bang.visible = false; this.powerC.visible = this.reelC.visible = false;
     this.rodTo(60, 0.35); this.setPhase('idle');
   }
   private rodAng = 60;
@@ -326,7 +369,7 @@ export class FishScene {
     const { x, y, s } = this.tg, waitMs = 2400 + Math.random() * 3200, k = (0.55 + 1.1 * f.d) * s;
     // the shadow swims in from a side while the float bobs
     const side = Math.random() < 0.5 ? -1 : 1, sx = x + side * this.w * 0.34, sy = y + 22 + Math.random() * 18;
-    this.dir = 1; this.sizeShadow(k); this.swimAmp = 1; this.swimSp = 0.5;
+    this.sizeShadow(k); this.swimAmp = 1; this.swimSp = 0.5; this.head = null;
     // it swims in on an S-shaped path, darting and gliding, then circles the bait before it bites
     const T0 = waitMs / 1000, ax = x, ay = y + 14, orb = 30 * s, wob = this.w * 0.05 * (1 + f.d * 0.4), fx = (e: number) => {
       const sm = clamp((e - 0.68) / 0.2), b2 = sm * sm * (3 - 2 * sm), lx = lerp(sx, ax, e + 0.035 * Math.sin(e * TAU * 3)), ly = lerp(sy, ay, e);
@@ -334,14 +377,10 @@ export class FishScene {
       const th = (e - 0.68) * TAU * 3.2, ox = ax + Math.cos(th) * orb, oy = ay + Math.sin(th) * orb * 0.42;
       return { x: lerp(lxx, ox, b2), y: lerp(lyy, oy, b2) };
     };
-    this.shadow.position.set(sx, sy); this.shadow.alpha = 0;
-    let prev = { x: sx, y: sy }; this.shadow.rotation = Math.atan2(ay - sy, ax - sx);
-    this.tw(T0, (t) => t, (e) => {
-      const P = fx(e), nx = fx(Math.min(1, e + 0.012)), vx = nx.x - P.x, vy = nx.y - P.y, d = Math.hypot(P.x - prev.x, P.y - prev.y); prev = P;
-      this.shadow.position.set(P.x, P.y); this.swimSp = lerp(this.swimSp, clamp(d * 9 / 6), 0.1);
-      const want = Math.atan2(vy, vx); let df = want - this.shadow.rotation; df = Math.atan2(Math.sin(df), Math.cos(df)); this.shadow.rotation += df * 0.2;
-      this.shadow.alpha = Math.min(0.62, e * 2.4 * 0.62);
-    });
+    this.fishC.position.set(sx, sy); this.fishC.alpha = 0; this.lastP = { x: sx, y: sy }; this.vel = { x: 0, y: 0 };
+    this.shadow.rotation = Math.atan2((ay - sy) / SQ, ax - sx);
+    // it rises from the deep as it comes: fainter far away, clearer near the bait (never a solid black: the sea shows through)
+    this.tw(T0, (t) => t, (e) => { const P = fx(e); this.fishC.position.set(P.x, P.y); this.fishC.alpha = 0.72 * clamp(e * 3) * (0.75 + 0.25 * clamp((e - 0.5) * 3)); });
     const n = Math.random() < 0.7 ? (Math.random() < 0.35 ? 2 : 1) : 0;
     for (let i = 0; i < n; i++) this.after(waitMs * (0.3 + 0.28 * i + Math.random() * 0.12), () => { if (this.phase === 'wait') { this.dip(7, 0.35); this.ring(x, y); } });
     this.after(waitMs, () => {
@@ -351,15 +390,14 @@ export class FishScene {
       this.after(820 - 300 * f.d, () => { if (this.phase === 'bite') this.lose('Cá nhả mồi mất rồi: chậm quá!'); });
     });
   }
-  private dir = 1;
-  private sizeShadow(k: number) { const f = 0.5 * k; this.shadow.scale.set(f, f); }
+  private sizeShadow(k: number) { const f = 0.6 * k; this.fishC.scale.set(f, f * SQ); }
   private dip(amount: number, sec: number) { this.tw(sec, (t) => t, (k) => { this.fl.dip = Math.sin(k * Math.PI) * amount; }); }
 
   private startReel() {
     this.cancel(); this.setPhase('reel'); this.holding = false; this.bang.visible = false;
     const d = this.fish!.d, r = this.reelS; r.d = d; r.m = 0.5; r.p = 0.38; r.t = 0; r.zoneW = clamp(0.36 - 0.17 * d, 0.16, 0.4);
     r.a1 = Math.random() * TAU; r.a2 = Math.random() * TAU; r.f1 = 0.9 + 1.1 * d; r.f2 = 1.9 + 1.6 * d; r.amp = 0.27 + 0.1 * d;
-    this.zone1.width = r.zoneW * this.bw + 8; this.zone2.width = r.zoneW * this.bw; this.reelC.visible = true;
+    this.zone1.width = r.zoneW * this.bw + 8; this.zone2.width = r.zoneW * this.bw; this.reelC.visible = true; this.fishC.alpha = 0.7;
     this.rodTo(66, 0.3);
   }
   private reelTick(dt: number) {
@@ -369,11 +407,16 @@ export class FishScene {
     r.m = clamp(r.m + (this.holding ? 0.85 : -0.8) * dt);
     const inside = Math.abs(r.m - z) < r.zoneW / 2;
     r.p = clamp(r.p + (inside ? 0.2 : -(0.15 + 0.1 * r.d)) * dt);
-    this.zone1.x = (z - r.zoneW / 2) * this.bw - 4; this.zone2.x = (z - r.zoneW / 2) * this.bw; this.zone2.alpha = inside ? 0.95 : 0.6;
-    this.mark.x = r.m * this.bw; this.prog.width = Math.max(1, (this.bw - 4) * r.p); this.prog.tint = r.p < 0.25 ? 0xff7a5a : 0x6fd08c;
+    this.zone1.x = clamp((z - r.zoneW / 2) * this.bw - 4, 3, this.bw - 3 - this.zone1.width); this.zone2.x = clamp((z - r.zoneW / 2) * this.bw, 4, this.bw - 4 - this.zone2.width); this.zone2.alpha = inside ? 0.95 : 0.6;
+    this.mark.x = r.m * this.bw; this.prog.width = Math.max(H_MIN, (this.bw - 6) * r.p); this.prog.tint = r.p < 0.25 ? 0xff7a5a : 0x6fd08c;
     const sh = inside ? 1.4 : 5;
     this.fl.x = lerp(tg.x, near.x, r.p) + Math.sin(r.t * 40) * sh; this.fl.y = lerp(tg.y, near.y, r.p) + Math.cos(r.t * 33) * sh * 0.5; this.fl.s = lerp(tg.s, 1, r.p);
-    const k = (0.55 + 1.1 * r.d) * this.fl.s; this.dir = 1; this.sizeShadow(k); this.shadow.position.set(this.fl.x + Math.sin(r.t * 2.3) * 14, this.fl.y + 18); this.shadow.alpha = 0.55; this.swimAmp = inside ? 1.2 : 2.1; this.swimSp = inside ? 0.9 : 1.5; this.shadow.rotation = Math.atan2(tg.y - near.y, tg.x - near.x) + Math.sin(r.t * 7) * (inside ? 0.35 : 0.7);
+    // the hooked fish: it glides after the float (no jitter: the float shakes, the body does not), faces away and swings from side to side, harder when it is winning
+    const k = (0.55 + 1.1 * r.d) * this.fl.s, fw = inside ? 1.6 : 2.6, sway = Math.sin(r.t * fw);
+    this.sizeShadow(k); this.swimAmp = inside ? 1 : 1.7; this.swimSp = inside ? 0.7 : 1.3;
+    const bx0 = lerp(tg.x, near.x, r.p) + sway * 16 * this.fl.s, by0 = lerp(tg.y, near.y, r.p) + 16 * this.fl.s, kk = 1 - Math.exp(-dt * 5);
+    this.fishC.position.set(lerp(this.fishC.x, bx0, kk), lerp(this.fishC.y, by0, kk));
+    this.head = Math.atan2((tg.y - near.y) / SQ, tg.x - near.x) + sway * (inside ? 0.35 : 0.6);
     if (!inside && Math.random() < dt * 5) { this.ring(this.fl.x, this.fl.y, false); this.splash(this.fl.x, this.fl.y, 2, 100); }
     // feedback: golden sparks climb from the marker while it is in the zone (and the zone glows), the line turns red and the edges redden when it is about to break
     this.zone1.alpha = inside ? 0.36 + 0.14 * Math.sin(r.t * 12) : 0.22;
@@ -387,7 +430,7 @@ export class FishScene {
   private win() {
     const f = this.fish!, { w, h } = this, near = this.geo().near;
     this.lineHot = false; this.vignette.alpha = 0; this.flash.alpha = 0.35; this.punchK = 1; this.shake = 0.12;
-    this.cancel(); this.reelC.visible = false; this.setPhase('won'); this.lineG.visible = false; this.fl.vis = 0; this.shadow.alpha = 0;
+    this.cancel(); this.reelC.visible = false; this.setPhase('won'); this.lineG.visible = false; this.fl.vis = 0; this.fishC.alpha = 0; this.head = null;
     this.ring(near.x, near.y, true); this.after(140, () => this.ring(near.x, near.y, true)); this.splash(near.x, near.y, 26, 300);
     const t = this.tex.get(f.sp + (f.mut ? '_m' : '')) || this.tex.get(f.sp) || Texture.WHITE;
     this.jump.texture = t; this.jump.width = this.jump.height = 96; this.jump.alpha = 1;
@@ -399,7 +442,10 @@ export class FishScene {
   private lose(text: string) {
     this.cancel(); this.reelC.visible = false; this.bang.visible = false; this.holding = false; this.lineHot = false; this.vignette.alpha = 0; this.setPhase('lost'); this.ev.msg(text);
     const { x, y } = this.tg;
-    this.splash(x, y, 6, 120); this.tw(0.4, (t) => t, (k) => { this.fl.vis = 1 - k; this.shadow.alpha = 0.55 * (1 - k); this.shadow.x += 2.2; }, () => { this.lineG.visible = false; });
+    // the fish turns and dives away
+    const a0 = this.fishC.alpha, fx0 = this.fishC.x, fy0 = this.fishC.y, side = this.fishC.x < this.w / 2 ? -1 : 1; this.head = null;
+    this.splash(x, y, 6, 120); this.tw(0.4, (t) => t, (k) => { this.fl.vis = 1 - k; }, () => { this.lineG.visible = false; });
+    this.tw(1.1, (t) => t, (k) => { const e = easeIn(k); this.fishC.x = fx0 + side * this.w * 0.4 * e; this.fishC.y = fy0 - this.h * 0.04 * e; this.fishC.alpha = a0 * (1 - k); });
     this.rodTo(60, 0.4);
   }
 
