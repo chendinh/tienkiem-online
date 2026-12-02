@@ -61,6 +61,7 @@ export function FxProvider({ children }: { children: ReactNode }) {
     const W = world.current;
     const fit = () => { W.dpr = 1; W.dirty = null; /* soft glows do not need retina pixels */ W.w = window.innerWidth; W.h = window.innerHeight; c.width = Math.round(W.w * W.dpr); c.height = Math.round(W.h * W.dpr); };
     fit(); window.addEventListener('resize', fit);
+    c.style.display = 'none';   // shown only while something flies: an idle full-screen canvas over the page is a layer iPhone Safari can leave painted dark
     return () => { window.removeEventListener('resize', fit); cancelAnimationFrame(W.raf); W.raf = 0; };
   }, []);
 
@@ -120,10 +121,14 @@ export function FxProvider({ children }: { children: ReactNode }) {
     g.globalAlpha = 1;
     W.dirty = x1 > x0 ? [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(W.w, Math.ceil(x1)), Math.min(W.h, Math.ceil(y1))] : null;
     if (W.parts.length || W.rings.length || W.bolts.length) W.raf = requestAnimationFrame(loop);
-    else { W.raf = 0; g.clearRect(0, 0, W.w, W.h); W.dirty = null; }
+    else { W.raf = 0; g.clearRect(0, 0, W.w, W.h); W.dirty = null; c.style.display = 'none'; }
   }, []);
-  const wake = useCallback(() => { const W = world.current; if (!W.raf) { W.last = performance.now(); W.raf = requestAnimationFrame(loop); } }, [loop]);
-  useEffect(() => { document.addEventListener('visibilitychange', () => { if (document.hidden) { const W = world.current; cancelAnimationFrame(W.raf); W.raf = 0; W.parts.length = 0; W.rings.length = 0; W.bolts.length = 0; W.dirty = null; } }); }, []);
+  const wake = useCallback(() => { const W = world.current; if (cv.current) cv.current.style.display = ''; if (!W.raf) { W.last = performance.now(); W.raf = requestAnimationFrame(loop); } }, [loop]);
+  useEffect(() => {
+    // leaving the tab mid-effect: stop, wipe what was drawn and hide the canvas (it used to keep the last frame painted over the page)
+    const vis = () => { if (!document.hidden) return; const W = world.current, c = cv.current; cancelAnimationFrame(W.raf); W.raf = 0; W.parts.length = 0; W.rings.length = 0; W.bolts.length = 0; W.dirty = null; if (c) { c.getContext('2d')?.clearRect(0, 0, c.width, c.height); c.style.display = 'none'; } };
+    document.addEventListener('visibilitychange', vis); return () => document.removeEventListener('visibilitychange', vis);
+  }, []);
 
   const fx = useMemo<Fx>(() => {
     const W = world.current;

@@ -21,9 +21,10 @@ export function Fishing() {
   const [rec, setRec] = useState<Rec>({}), [book, setBook] = useState(false);
   const [got, setGot] = useState<(Fish & { first: boolean; best: boolean }) | null>(null);
   const bookRef = useRef(false); bookRef.current = book;
+  const [gen, setGen] = useState(0);   // bumped to build the sea again after the GPU dropped it
 
   useEffect(() => {
-    let dead = false, ro: ResizeObserver | null = null;
+    let dead = false, ro: ResizeObserver | null = null, off: (() => void) | null = null;
     const r0 = load(); recRef.current = r0; setRec(r0);
     (async () => {
       try {
@@ -42,10 +43,18 @@ export function Fishing() {
         eng.current = s; setReady(true);
         if (process.env.NODE_ENV !== 'production') (window as unknown as { __fish?: FishScene }).__fish = s;   // for trials only
         ro = new ResizeObserver(() => s.resize(el.clientWidth, el.clientHeight)); ro.observe(el);
+        // back from another app or tab: iPhone may have taken the GPU canvas away, which left a black sea for good. Build it again then.
+        let gone = false;
+        const rebuild = () => { if (dead) return; dead = true; setReady(false); setGot(null); setMsg(''); setPhase('idle'); setGen((g) => g + 1); };
+        const lostEv = (e: Event) => { e.preventDefault(); gone = true; if (!document.hidden) rebuild(); };
+        const back = () => { if (!document.hidden && (gone || s.lost())) rebuild(); };
+        const cvs = el.querySelector('canvas');
+        cvs?.addEventListener('webglcontextlost', lostEv); document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back);
+        off = () => { cvs?.removeEventListener('webglcontextlost', lostEv); document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); };
       } catch { if (!dead) setFailed(true); }
     })();
-    return () => { dead = true; ro?.disconnect(); eng.current?.destroy(); eng.current = null; };
-  }, []);
+    return () => { dead = true; ro?.disconnect(); off?.(); eng.current?.destroy(); eng.current = null; };
+  }, [gen]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent, down: boolean) => { if (e.code !== 'Space' || e.repeat || bookRef.current) return; e.preventDefault(); down ? eng.current?.pointerDown() : eng.current?.pointerUp(); };

@@ -4,7 +4,7 @@
 //  - nothing is redrawn per frame except the one fishing line; everything else only changes position, scale, rotation or alpha;
 //  - no filters (shadows are tinted sprites), resolution at most 2, a delta cap so a slow frame never jumps the game ahead.
 // The DOM keeps the words: hints, the result card, the book.
-import { Application, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
+import { Application, Container, Graphics, MeshRope, Point, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 
 export interface Species { id: string; cm: number; el: string }
 export interface Fish { sp: string; mut: boolean; cm: number; d: number }
@@ -41,7 +41,7 @@ export class FishScene {
   private bg!: Sprite; private water!: Sprite; private waves: { s: TilingSprite; speed: number; y: number; k: number }[] = []; private glints: { s: Sprite; ph: number; sp: number }[] = [];
   private rod = new Container(); private rodG = new Graphics();
   private lineG = new Graphics(); private floatC = new Container(); private bob!: Sprite; private bang!: Text;
-  private shadow!: Sprite; private jump!: Sprite; private rings: Ring[] = []; private drops: Drop[] = [];
+  private shadow!: MeshRope; private spine: Point[] = []; private swimPh = 0; private swimAmp = 1; private swimSp = 0.4; private tassel = new Container(); private halo!: Sprite; private jump!: Sprite; private rings: Ring[] = []; private drops: Drop[] = [];
   private barC = new Container(); private powerC = new Container(); private powerFill!: Sprite; private reelC = new Container(); private zone1!: Sprite; private zone2!: Sprite; private mark!: Sprite; private prog!: Sprite; private progBack!: Sprite;
   // state
   phase: Phase = 'idle';
@@ -108,24 +108,45 @@ export class FishScene {
     for (let i = 0; i < 90; i++) { const s = new Sprite(dotTex); s.anchor.set(0.5); s.alpha = 0; s.blendMode = 'add'; this.drops.push({ s, vx: 0, vy: 0, life: 0, max: 1, g: 1 }); }
     // the float: drawn once into a texture
     const fg = new Graphics();
-    fg.moveTo(0, -26).bezierCurveTo(12, -26, 14, -12, 14, -4).lineTo(-14, -4).bezierCurveTo(-14, -12, -12, -26, 0, -26).fill(0xe8483f);
-    fg.moveTo(-14, -4).lineTo(14, -4).bezierCurveTo(14, 8, 8, 14, 0, 14).bezierCurveTo(-8, 14, -14, 8, -14, -4).fill(0xf4efe2);
-    fg.roundRect(-2.4, 12, 4.8, 12, 2.4).fill(0xe4bf55); fg.circle(-4, -16, 3).fill({ color: 0xffffff, alpha: 0.5 });
+    const petal = (ang: number, len: number, wid: number, color: number, al = 1) => {
+      const c = Math.cos(ang), sn = Math.sin(ang), q = (x: number, y: number): [number, number] => [x * c - y * sn, x * sn + y * c];
+      fg.moveTo(...q(0, 0)).bezierCurveTo(...q(-wid, -len * 0.25), ...q(-wid * 0.9, -len * 0.8), ...q(0, -len)).bezierCurveTo(...q(wid * 0.9, -len * 0.8), ...q(wid, -len * 0.25), ...q(0, 0)).fill({ color, alpha: al });
+    };
+    fg.ellipse(0, 7, 26, 8.5).fill(0x1f6b50); fg.ellipse(0, 6, 24, 7.5).fill(0x2f8f6a); fg.ellipse(0, 6, 24, 7.5).stroke({ width: 1.4, color: 0x8ff0c0, alpha: 0.8 });
+    fg.moveTo(0, 6).lineTo(-18, 3).moveTo(0, 6).lineTo(18, 3).moveTo(0, 6).lineTo(0, 12).stroke({ width: 0.8, color: 0x8ff0c0, alpha: 0.5 });
+    petal(-1.1, 21, 7, 0xe58fb0); petal(1.1, 21, 7, 0xe58fb0); petal(-0.55, 25, 8, 0xf4b5cf); petal(0.55, 25, 8, 0xf4b5cf); petal(0, 28, 8.5, 0xffe3ee); petal(0, 20, 4.5, 0xffffff, 0.7);
+    fg.circle(0, -3, 3.4).fill(0xffd86a); fg.circle(0, -3, 3.4).stroke({ width: 1, color: 0xfff2b8 });
     const floatTex = app.renderer.generateTexture({ target: fg, resolution: 2 }); this.owned.push(floatTex); fg.destroy();
-    this.bob = new Sprite(floatTex); this.bob.anchor.set(0.5, 0.55);
-    this.bang = new Text({ text: '!', style: { fontFamily: 'system-ui, sans-serif', fontSize: 40, fontWeight: '900', fill: '#fff4c2', stroke: { color: '#c0392b', width: 7 } } }); this.bang.anchor.set(0.5, 1); this.bang.visible = false; this.bang.y = -34;
-    this.floatC.addChild(this.bob, this.bang); this.floatC.alpha = 0;
+    this.bob = new Sprite(floatTex); this.bob.anchor.set(0.5, 0.78);
+    this.halo = new Sprite(glowTex); this.halo.anchor.set(0.5); this.halo.blendMode = 'add'; this.halo.tint = 0xffb8d8; this.halo.alpha = 0.5; this.halo.scale.set(0.9); this.halo.y = -14;
+    this.bang = new Text({ text: '!', style: { fontFamily: 'system-ui, sans-serif', fontSize: 40, fontWeight: '900', fill: '#fff4c2', stroke: { color: '#c0392b', width: 7 } } }); this.bang.anchor.set(0.5, 1); this.bang.visible = false; this.bang.y = -44;
+    this.floatC.addChild(this.halo, this.bob, this.bang); this.floatC.alpha = 0;
     // fish shadow and the jumping fish
     // the shadow under the water is the same dark fish shape for every creature, facing right (drawn once)
     const sg = new Graphics();
     sg.ellipse(0, 0, 48, 20).fill(0x021018); sg.poly([-36, 0, -62, -20, -56, 0, -62, 20]).fill(0x021018); sg.poly([-6, -14, 14, -30, 22, -12]).fill(0x021018); sg.poly([-4, 14, 10, 26, 18, 12]).fill(0x021018);
     const shadowTex = app.renderer.generateTexture({ target: sg, resolution: 1.5 }); this.owned.push(shadowTex); sg.destroy();
-    this.shadow = new Sprite(shadowTex); this.shadow.anchor.set(0.5); this.shadow.alpha = 0; this.shadow.scale.set(0.8);
+    // the dark fish under the water bends along a spine, so it swims with a body wave (head to the right in the picture)
+    const fc = canvas(160, 56), fq = fc.getContext('2d')!;
+    fq.fillStyle = '#021018'; fq.beginPath(); fq.moveTo(158, 28); fq.bezierCurveTo(146, 12, 118, 8, 86, 10); fq.bezierCurveTo(62, 12, 44, 18, 32, 26); fq.lineTo(4, 5); fq.quadraticCurveTo(14, 28, 4, 51); fq.lineTo(32, 30);
+    fq.bezierCurveTo(44, 38, 62, 44, 86, 46); fq.bezierCurveTo(118, 48, 146, 44, 158, 28); fq.fill();
+    fq.beginPath(); fq.moveTo(100, 12); fq.quadraticCurveTo(112, 0, 126, 5); fq.lineTo(110, 14); fq.fill(); fq.beginPath(); fq.moveTo(104, 44); fq.quadraticCurveTo(114, 54, 124, 50); fq.lineTo(112, 42); fq.fill();
+    for (let i = 0; i < 12; i++) this.spine.push(new Point(-80 + i * (160 / 11), 0));
+    this.shadow = new MeshRope({ texture: T(fc), points: this.spine }); this.shadow.alpha = 0; this.shadow.scale.set(0.5);
     this.farFish = new Sprite(shadowTex); this.farFish.anchor.set(0.5); this.farFish.alpha = 0; this.farFish.scale.set(0.16);
     this.jump = new Sprite(Texture.WHITE); this.jump.anchor.set(0.5); this.jump.alpha = 0;
     // rod: a tapered pole, its base at the right end of the sprite (the corner the hand holds)
-    this.rodG.poly([-300, -1, 0, -4.5, 0, 4.5, -300, 1]).fill(0x6b4a2a); this.rodG.poly([-300, -1, -150, -3, -150, 3, -300, 1]).fill(0x8a6238);
-    for (let i = 1; i < 5; i++) this.rodG.circle(-300 + i * 62, 0, 2.2).fill(0xe4bf55);
+    // a bamboo rod: green segments with dark joints, a grip wrapped in red silk and gold, a jade cap, a gold ring at the tip, a tassel with a jade bead
+    const RG = this.rodG, wAt = (x: number) => 1.1 + (x + 300) / 300 * 4.6;
+    for (let i = 0; i < 6; i++) { const x0 = -300 + i * 40, x1 = i === 5 ? -60 : x0 + 40; RG.poly([x0, -wAt(x0), x1, -wAt(x1), x1, wAt(x1), x0, wAt(x0)]).fill(i % 2 ? 0x8fa244 : 0x9db34f); RG.poly([x0, -wAt(x0), x1, -wAt(x1), x1, -wAt(x1) * 0.2, x0, -wAt(x0) * 0.2]).fill({ color: 0xd8e88a, alpha: 0.35 }); if (i) RG.rect(x0 - 1.2, -wAt(x0) - 0.8, 2.4, wAt(x0) * 2 + 1.6).fill(0x4b5a20); }
+    RG.poly([-60, -wAt(-60), 0, -wAt(0), 0, wAt(0), -60, wAt(-60)]).fill(0x8b1e24);
+    for (let i = 0; i < 5; i++) RG.rect(-56 + i * 13, -wAt(-30) - 0.6, 3.2, wAt(-30) * 2 + 1.2).fill(0xe4bf55);
+    RG.circle(0, 0, 7).fill(0x57d6a0).circle(0, 0, 7).stroke({ width: 1.6, color: 0xe4bf55 }); RG.circle(-2, -2, 2).fill({ color: 0xffffff, alpha: 0.6 });
+    RG.circle(-300, 0, 3.2).stroke({ width: 1.6, color: 0xe4bf55 });
+    const TG = new Graphics();   // hangs from the grip, always pointing down (counter-rotated every frame)
+    TG.circle(0, 0, 2.6).fill(0xe4bf55); TG.moveTo(0, 2).lineTo(0, 10).stroke({ width: 1.4, color: 0xc83a3a }); TG.circle(0, 14, 5).fill(0x57d6a0).circle(0, 14, 5).stroke({ width: 1, color: 0xe4bf55 });
+    TG.poly([-3.5, 19, 3.5, 19, 5.5, 44, -5.5, 44]).fill(0xc83a3a); for (let i = -1; i <= 1; i++) TG.moveTo(i * 2.4, 22).lineTo(i * 3.6, 50).stroke({ width: 1, color: i ? 0xe4bf55 : 0xff7a6a });
+    this.tassel.addChild(TG); this.tassel.position.set(-66, 4); this.rod.addChild(this.tassel);
     this.rod.addChild(this.rodG);
     // power bar and reel bar
     const bar = (wd: number) => { const t = new Sprite(Texture.WHITE); t.tint = 0x04121c; t.alpha = 0.7; t.width = wd; t.height = 16; return t; };
@@ -216,7 +237,9 @@ export class FishScene {
     this.life(dt);
     // the line follows the float, with a little sag while it is slack
     if (this.lineG.visible) this.drawLine(p === 'reel' ? 0.02 : p === 'cast' ? 0.12 : 0.07);
-    if (this.shadow.alpha > 0.01 && p !== 'reel') { this.shadow.rotation = Math.sin(this.clock * 3.2) * 0.1; }
+    this.tassel.rotation = -this.rod.rotation + Math.sin(this.clock * 2.2) * 0.16;
+    this.halo.alpha = 0.38 + 0.18 * Math.sin(this.clock * 2.6); this.halo.visible = this.floatC.alpha > 0.02;
+    if (this.shadow.alpha > 0.01) this.swim(dt);
   }
   // the life of the scene: always cheap, only positions and alphas
   private life(dt: number) {
@@ -240,10 +263,16 @@ export class FishScene {
     // the flash and the red edge fade by themselves
     if (this.flash.alpha > 0) this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.4);
   }
-  private lineEnd() { return { x: this.fl.x, y: this.fl.y + this.fl.dip * this.fl.s - 22 * this.fl.s }; }
+  // the body wave: every point of the spine moves up and down a little later than the one in front of it, more towards the tail
+  private swim(dt: number) {
+    this.swimPh += dt * (6 + 11 * this.swimSp);
+    const A = (5 + 7 * this.swimSp) * this.swimAmp, n = this.spine.length;
+    for (let i = 0; i < n; i++) { const u = i / (n - 1); this.spine[i].y = A * (0.18 + 0.82 * (1 - u) ** 1.4) * Math.sin(this.swimPh - u * 3.6); }
+  }
+  private lineEnd() { return { x: this.fl.x, y: this.fl.y + this.fl.dip * this.fl.s - 16 * this.fl.s }; }
   private drawLine(sag: number) {
     const g = this.lineG, e = this.lineEnd(), { R, B } = this.geo(), tip = { x: B.x - R * Math.cos(this.rod.rotation), y: B.y - R * Math.sin(this.rod.rotation) }, d = Math.hypot(e.x - tip.x, e.y - tip.y);   // from the tip of the rod as it is bent now
-    g.clear(); g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + e.x) / 2, (tip.y + e.y) / 2 + d * sag, e.x, e.y).stroke({ width: this.lineHot ? 2.2 : 1.4, color: this.lineHot ? 0xff8a7a : 0xf2f6f8, alpha: 0.9 });
+    g.clear(); g.moveTo(tip.x, tip.y).quadraticCurveTo((tip.x + e.x) / 2, (tip.y + e.y) / 2 + d * sag, e.x, e.y).stroke({ width: this.lineHot ? 2.2 : 1.4, color: this.lineHot ? 0xff8a7a : 0xf7efcf, alpha: 0.9 });
   }
 
   // ── game ──────────────────────────────────────────────────
@@ -297,9 +326,22 @@ export class FishScene {
     const { x, y, s } = this.tg, waitMs = 2400 + Math.random() * 3200, k = (0.55 + 1.1 * f.d) * s;
     // the shadow swims in from a side while the float bobs
     const side = Math.random() < 0.5 ? -1 : 1, sx = x + side * this.w * 0.34, sy = y + 22 + Math.random() * 18;
-    this.dir = side > 0 ? -1 : 1; this.sizeShadow(k);
+    this.dir = 1; this.sizeShadow(k); this.swimAmp = 1; this.swimSp = 0.5;
+    // it swims in on an S-shaped path, darting and gliding, then circles the bait before it bites
+    const T0 = waitMs / 1000, ax = x, ay = y + 14, orb = 30 * s, wob = this.w * 0.05 * (1 + f.d * 0.4), fx = (e: number) => {
+      const sm = clamp((e - 0.68) / 0.2), b2 = sm * sm * (3 - 2 * sm), lx = lerp(sx, ax, e + 0.035 * Math.sin(e * TAU * 3)), ly = lerp(sy, ay, e);
+      const side2 = Math.sin(e * TAU * 2.2) * wob * (1 - e) ** 0.8, hd = Math.atan2(ay - sy, ax - sx), lxx = lx - Math.sin(hd) * side2, lyy = ly + Math.cos(hd) * side2;
+      const th = (e - 0.68) * TAU * 3.2, ox = ax + Math.cos(th) * orb, oy = ay + Math.sin(th) * orb * 0.42;
+      return { x: lerp(lxx, ox, b2), y: lerp(lyy, oy, b2) };
+    };
     this.shadow.position.set(sx, sy); this.shadow.alpha = 0;
-    this.tw(waitMs / 1000, easeIO, (e) => { this.shadow.x = lerp(sx, x, e); this.shadow.y = lerp(sy, y + 16, e); this.shadow.alpha = Math.min(0.55, e * 2.4 * 0.55); });
+    let prev = { x: sx, y: sy }; this.shadow.rotation = Math.atan2(ay - sy, ax - sx);
+    this.tw(T0, (t) => t, (e) => {
+      const P = fx(e), nx = fx(Math.min(1, e + 0.012)), vx = nx.x - P.x, vy = nx.y - P.y, d = Math.hypot(P.x - prev.x, P.y - prev.y); prev = P;
+      this.shadow.position.set(P.x, P.y); this.swimSp = lerp(this.swimSp, clamp(d * 9 / 6), 0.1);
+      const want = Math.atan2(vy, vx); let df = want - this.shadow.rotation; df = Math.atan2(Math.sin(df), Math.cos(df)); this.shadow.rotation += df * 0.2;
+      this.shadow.alpha = Math.min(0.62, e * 2.4 * 0.62);
+    });
     const n = Math.random() < 0.7 ? (Math.random() < 0.35 ? 2 : 1) : 0;
     for (let i = 0; i < n; i++) this.after(waitMs * (0.3 + 0.28 * i + Math.random() * 0.12), () => { if (this.phase === 'wait') { this.dip(7, 0.35); this.ring(x, y); } });
     this.after(waitMs, () => {
@@ -310,7 +352,7 @@ export class FishScene {
     });
   }
   private dir = 1;
-  private sizeShadow(k: number) { const f = (0.62 * k) ; this.shadow.scale.set(this.dir * f, f); }
+  private sizeShadow(k: number) { const f = 0.5 * k; this.shadow.scale.set(f, f); }
   private dip(amount: number, sec: number) { this.tw(sec, (t) => t, (k) => { this.fl.dip = Math.sin(k * Math.PI) * amount; }); }
 
   private startReel() {
@@ -331,7 +373,7 @@ export class FishScene {
     this.mark.x = r.m * this.bw; this.prog.width = Math.max(1, (this.bw - 4) * r.p); this.prog.tint = r.p < 0.25 ? 0xff7a5a : 0x6fd08c;
     const sh = inside ? 1.4 : 5;
     this.fl.x = lerp(tg.x, near.x, r.p) + Math.sin(r.t * 40) * sh; this.fl.y = lerp(tg.y, near.y, r.p) + Math.cos(r.t * 33) * sh * 0.5; this.fl.s = lerp(tg.s, 1, r.p);
-    const k = (0.55 + 1.1 * r.d) * this.fl.s; this.dir = 1; this.sizeShadow(k); this.shadow.position.set(this.fl.x + Math.sin(r.t * 2.3) * 14, this.fl.y + 18); this.shadow.alpha = 0.55; this.shadow.rotation = Math.sin(r.t * 9) * 0.3;
+    const k = (0.55 + 1.1 * r.d) * this.fl.s; this.dir = 1; this.sizeShadow(k); this.shadow.position.set(this.fl.x + Math.sin(r.t * 2.3) * 14, this.fl.y + 18); this.shadow.alpha = 0.55; this.swimAmp = inside ? 1.2 : 2.1; this.swimSp = inside ? 0.9 : 1.5; this.shadow.rotation = Math.atan2(tg.y - near.y, tg.x - near.x) + Math.sin(r.t * 7) * (inside ? 0.35 : 0.7);
     if (!inside && Math.random() < dt * 5) { this.ring(this.fl.x, this.fl.y, false); this.splash(this.fl.x, this.fl.y, 2, 100); }
     // feedback: golden sparks climb from the marker while it is in the zone (and the zone glows), the line turns red and the edges redden when it is about to break
     this.zone1.alpha = inside ? 0.36 + 0.14 * Math.sin(r.t * 12) : 0.22;
@@ -360,6 +402,9 @@ export class FishScene {
     this.splash(x, y, 6, 120); this.tw(0.4, (t) => t, (k) => { this.fl.vis = 1 - k; this.shadow.alpha = 0.55 * (1 - k); this.shadow.x += 2.2; }, () => { this.lineG.visible = false; });
     this.rodTo(60, 0.4);
   }
+
+  /** the GPU dropped this canvas (iPhone does it to a page left in the background): it stays blank until the scene is built again */
+  lost() { try { return !!(this.app?.renderer as unknown as { gl?: WebGLRenderingContext })?.gl?.isContextLost(); } catch { return true; } }
 
   destroy() {
     this.dead = true; this.cancel(); this.tws.length = 0;
