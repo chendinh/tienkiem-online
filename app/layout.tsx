@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { FxProvider } from '@/components/fx/FxProvider';
 import { TooltipHost } from '@/components/ds/TooltipHost';
 import { DialogHost } from '@/components/ds/Dialog';
+import { RepaintGuard } from '@/components/ds/RepaintGuard';
 
 // Trial build: keep it out of search engines (also enforced by robots.ts and the X-Robots-Tag header in next.config.mjs).
 export const metadata = { title: 'Tiên Kiếm', description: 'Game tu tiên treo máy — bản thử nghiệm trực quan', robots: { index: false, follow: false }, appleWebApp: { capable: true, title: 'Tiên Kiếm', statusBarStyle: 'black' as const } };
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
           <TooltipHost />
           <DialogHost />
+          <RepaintGuard />
         </FxProvider>
         <Analytics />
       </body>
