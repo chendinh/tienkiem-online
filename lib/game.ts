@@ -1009,7 +1009,7 @@ function fightCore(st: GameState, S: ReturnType<typeof pstats>, m: Foe, party: B
           }
           const dmg = Math.max(B.minDamage, Math.round(h.d * reduce * (1 - (guard ? guard.amt : 0)) * (1 - (pet?.cut || 0) / 100)));
           p.hp -= dmg;
-          push(rec({ r, w: 'm', n: m.name, k: def.name, e: def.el || m.el[0], to: 'Ngươi', d: dmg, c: h.c ? 1 : 0, x: +em.toFixed(2), ...(fw !== 1 ? { am: fw } : {}), s: 0, u: def.hits && def.hits > 1 ? def.hits : undefined, h: Math.max(0, p.hp), hm: S.maxHp }));
+          push(rec({ r, w: 'm', n: m.name, k: def.name, e: def.el || m.el[0], to: 'Ngươi', d: dmg, c: h.c ? 1 : 0, x: +em.toFixed(2), ...(fw !== 1 ? { am: fw } : {}), s: 0, u: def.hits && def.hits > 1 ? def.hits : undefined, ...(pet?.cut ? { pc: Math.round(pet.cut) } : {}), h: Math.max(0, p.hp), hm: S.maxHp }));
         }
       }
     }

@@ -30,7 +30,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // onHp: the hero's Sinh Lực as the replay shows it, so the game's own health bar follows the fight instead of showing the result before the end (null = replay over)
 type Props = { e: FeedEntry; hero?: string; heroEl: string; onDone: () => void; onHp?: (hp: number | null) => void };
-type Act = { w: 'p' | 'b' | 'm' | 'q'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; h?: number; hm?: number };
+type Act = { w: 'p' | 'b' | 'm' | 'q'; sp?: string; mu?: number; f?: string; a?: number; ts?: 'p' | 'm'; n: string; k?: string; e?: string; d: number; c: number; x: number; pc?: number; h?: number; hm?: number };
 
 // A Tu Sĩ has no portrait of its own: it borrows one of the two pre-drawn cultivators, chosen from its name so the same person always looks the same.
 const npcArt = (name: string) => C.introArt([...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 2 ? 'f' : 'm');
@@ -238,6 +238,23 @@ export function BattleStage({ e, hero, heroEl, onDone, onHp }: Props) {
         if (!a.f) { hit(target, !!a.c, dirT); if (!low && rec.shake) shake((rec.shake === 2 ? 5 : 3) + (a.c ? 2 : 0)); else if (!low && a.c) shake(3); }
         if (n > 0) return;
         pop(a, color, target, toFoe);
+        // Huyền Quy's mai: every blow that lands on the hero is cut, so a shield of its colour flashes round the hero and says by how much
+        if (a.w === 'm' && a.pc && !a.f && layer) {
+          const hue = pet ? PB.PSP(pet.sp).hue : '#8fe08a', yr = youRef.current?.getBoundingClientRect();
+          if (yr) fx.ring({ x: yr.left + yr.width / 2, y: yr.top + yr.height / 2, color: hue, size: low ? 90 : 140 });
+          pet && petRef.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 700 * SLOW, easing: 'ease-out' });
+          const lr = layer.getBoundingClientRect(), p = point(youRef.current, lr), el = document.createElement('span');
+          el.className = 'stNum pet shieldCut';
+          el.style.setProperty('--el', hue); el.style.left = `${Math.min(lr.width - 70, Math.max(70, p.x))}px`; el.style.top = `${p.y + 18}px`;
+          el.textContent = `Giáp −${a.pc}%`;
+          layer.appendChild(el);
+          el.animate([
+            { opacity: 0, transform: 'translate(-50%, 6px) scale(0.7)' },
+            { opacity: 1, transform: 'translate(-50%, -4px) scale(1.15)', offset: 0.2 },
+            { opacity: 1, transform: 'translate(-50%, -16px) scale(1)', offset: 0.7 },
+            { opacity: 0, transform: 'translate(-50%, -26px) scale(1)' },
+          ], { duration: 1300 * SLOW, easing: 'ease-out' }).onfinish = () => el.remove();
+        }
         const r = target?.getBoundingClientRect();
         // the health bar that moves is the one the log line describes (`ts`); older logs always meant the one that was hit
         const barIsFoe = a.ts ? a.ts === 'm' : toFoe;
