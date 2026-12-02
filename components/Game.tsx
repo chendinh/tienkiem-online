@@ -78,18 +78,25 @@ function FightLog({ log, foe, summary }: { log: string[]; foe: string; summary: 
   const [open, setOpen] = useState(false);
   return <details className="flog" onToggle={(ev) => setOpen((ev.currentTarget as HTMLDetailsElement).open)}><summary><span className="flogGo"><Icon name="atk" size={15} /> Xem diễn biến</span><small>{summary}</small></summary>{open && <BattleLog log={log} foe={foe} />}</details>;
 }
-// The character rests while the page waits for the next news. The seconds are the real time until the next ask.
-function RestCard({ seed, left }: { seed: number; left: () => number }) {
+// The character rests while the page waits for the next news. A rest is a row of the journey like any other: it stays where it happened (just under the news that was
+// newest at that moment) and later news is added above it, so nothing disappears or jumps. The seconds on the live one are the real time until the next ask.
+const MAX_RESTS = 6;
+function FeedList({ feed, resting, left }: { feed: FeedEntry[]; resting: boolean; left: () => number }) {
+  const [rests, setRests] = useState<number[]>([]);   // the id of the newest row at the time of each rest (a rest sorts just above it)
+  const top = feed[0]?.id ?? 0, last = feed[feed.length - 1]?.id ?? 0;
+  useEffect(() => { if (resting && !rests.includes(top)) setRests((r) => [top, ...r.filter((x) => x <= top && x >= last)].slice(0, MAX_RESTS)); }, [resting, top, last, rests]);
   const L = useRef(left); L.current = left;   // the parent makes a new function on every draw: the timer must not restart with it
   const [n, setN] = useState(left);
-  useEffect(() => { setN(L.current()); const t = setInterval(() => setN(L.current()), 1000); return () => clearInterval(t); }, [seed]);
-  return (
-    <div className="restCard" role="status">
+  const live = resting && rests.includes(top);
+  useEffect(() => { if (!live) return; setN(L.current()); const t = setInterval(() => setN(L.current()), 1000); return () => clearInterval(t); }, [live, top]);
+  const rows: Array<{ k: number; e?: FeedEntry; rest?: number }> = [...feed.map((e) => ({ k: e.id, e })), ...rests.filter((x) => x <= top && x >= last).map((x) => ({ k: x + 0.5, rest: x }))].sort((x, y) => y.k - x.k);
+  return <>{rows.map((r) => r.e ? <FeedRow key={r.e.id} e={r.e} /> : (
+    <div key={`r${r.rest}`} className={`restCard ${r.rest === top ? '' : 'past'}`} role={r.rest === top ? 'status' : undefined}>
       <Icon name="lotus" size={16} />
-      <div><b>Nghỉ chân</b><span>{restLine(seed)}</span></div>
-      <small>{n > 0 ? `Lên đường lại sau ${n} giây` : 'Sắp lên đường…'}</small>
+      <div><b>Nghỉ chân</b><span>{restLine(r.rest!)}</span></div>
+      {r.rest === top && <small>{live ? (n > 0 ? `Lên đường lại sau ${n} giây` : 'Sắp lên đường…') : 'Lên đường…'}</small>}
     </div>
-  );
+  ))}</>;
 }
 const FeedRow = memo(FeedRowInner, (a, b) => a.e.id === b.e.id && a.e.text === b.e.text && !!a.e.log === !!b.e.log);
 function FeedRowInner({ e }: { e: FeedEntry }) {
@@ -909,8 +916,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
           </div>
           <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
           {stage && modal === null && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
-          {wait > POLL_MS && !stage && !rep && modal === null && <RestCard seed={st.feed[0]?.id ?? 0} left={() => Math.max(0, Math.ceil((waitRef.current - (performance.now() - lastPoll.current)) / 1000))} />}
-          <div className="feed" ref={feedRef} aria-live="polite">{(visFeed() || st.feed).map((e) => <FeedRow key={e.id} e={e} />)}</div>
+          <div className="feed" ref={feedRef} aria-live="polite"><FeedList feed={visFeed() || st.feed} resting={wait > POLL_MS && !stage && !rep && modal === null} left={() => Math.max(0, Math.ceil((waitRef.current - (performance.now() - lastPoll.current)) / 1000))} /></div>
         </section>
 
         <section className="panel sidePanel" id="sidePanel" aria-label="Kho báu">
