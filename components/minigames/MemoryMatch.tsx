@@ -85,7 +85,7 @@ export function MemoryMatch() {
   return (
     <main className="mg mm">
       <header className="mg-top">
-        {phase === 'pick' ? <Link href="/tro-choi" className="mg-back">‹ Trò chơi</Link> : <button type="button" className="mg-back" onClick={back}>‹ Chọn lại</button>}
+        {phase === 'pick' ? <Link href="/tro-choi" className="mg-back">‹ Tiêu Khiển</Link> : <button type="button" className="mg-back" onClick={back}>‹ Chọn lại</button>}
         <h1>Lật Thẻ Linh Thú</h1><span />
       </header>
 

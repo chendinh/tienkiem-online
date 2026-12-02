@@ -50,7 +50,7 @@ export function TodayStrip({ st, jobs: ready, onOpen }: { st: GS; jobs: number; 
       </button>
       <button type="button" className="tdTile" onClick={() => onOpen('games')}>
         <Icon name="luck" size={18} />
-        <span><small>Giải trí</small><b>Trò chơi nhỏ</b></span>
+        <span><small>Giải trí</small><b>Tiêu Khiển</b></span>
       </button>
       {tames.length > 0 && (
         <button type="button" className="tdTile hot tdWide" onClick={() => onOpen('tames')}>
