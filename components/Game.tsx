@@ -51,6 +51,7 @@ import { ItemAlbum, MutAlbum } from './Collection';
 import { Popover } from './ds/Popover';
 import { Atmosphere } from './fx/Atmosphere';
 import { QiWidget } from './fx/QiWidget';
+import { restLine } from '@/lib/restlines';
 import { useFx } from './fx/FxProvider';
 import { useCue } from './fx/Cue';
 import { useTilt } from './fx/useTilt';
@@ -66,6 +67,9 @@ const FeedChip = ({ e, c }: { e: FeedEntry; c: string }) => {
 // One request per Online_Poll_Interval while the page is in view (requirement 4). The server settles every tick that passed, so a slower rhythm loses nothing:
 // the rows of the journey come in bigger batches, and the page lets them out one by one over the interval (see `shownTop`) so the journey still moves all the time.
 const POLL_MS = BALANCE.onlinePollSec * 1000;
+// Nobody touching the screen: the journey is asked for less often (and shows the character resting meanwhile). Any touch goes back to POLL_MS at once.
+const IDLE_MS = 45000, IDLE_DEEP_MS = 180000, SLOW_MS = 20000, SLOWER_MS = 30000;
+const waitFor = (idleMs: number) => (idleMs >= IDLE_DEEP_MS ? SLOWER_MS : idleMs >= IDLE_MS ? SLOW_MS : POLL_MS);
 const DRIP_MAX = 6;   // journey rows waiting to be shown; past this (a long wait, a hidden page) the older ones are shown at once
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -73,6 +77,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function FightLog({ log, foe, summary }: { log: string[]; foe: string; summary: string }) {
   const [open, setOpen] = useState(false);
   return <details className="flog" onToggle={(ev) => setOpen((ev.currentTarget as HTMLDetailsElement).open)}><summary><span className="flogGo"><Icon name="atk" size={15} /> Xem diễn biến</span><small>{summary}</small></summary>{open && <BattleLog log={log} foe={foe} />}</details>;
+}
+// The character rests while the page waits for the next news. The seconds are the real time until the next ask.
+function RestCard({ seed, left }: { seed: number; left: () => number }) {
+  const L = useRef(left); L.current = left;   // the parent makes a new function on every draw: the timer must not restart with it
+  const [n, setN] = useState(left);
+  useEffect(() => { setN(L.current()); const t = setInterval(() => setN(L.current()), 1000); return () => clearInterval(t); }, [seed]);
+  return (
+    <div className="restCard" role="status">
+      <Icon name="lotus" size={16} />
+      <div><b>Nghỉ chân</b><span>{restLine(seed)}</span></div>
+      <small>{n > 0 ? `Lên đường lại sau ${n} giây` : 'Sắp lên đường…'}</small>
+    </div>
+  );
 }
 const FeedRow = memo(FeedRowInner, (a, b) => a.e.id === b.e.id && a.e.text === b.e.text && !!a.e.log === !!b.e.log);
 function FeedRowInner({ e }: { e: FeedEntry }) {
@@ -568,6 +585,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
   // A poll that is already running is shared: a second caller waits for the same request instead of returning at once,
   // so the first load never reports "ready" before the data has arrived (React runs effects twice in development).
   const polling = useRef<Promise<void> | null>(null), lastPoll = useRef(0);
+  const lastTouch = useRef(typeof performance !== 'undefined' ? performance.now() : 0), waitRef = useRef(POLL_MS), [wait, setWait] = useState(POLL_MS);
   const poll = useCallback((): Promise<void> => {
     if (stormRef.current) return Promise.resolve();
     if (polling.current) return polling.current;
@@ -597,15 +615,23 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
     watchNet(setNet);
     // the loading screen stays until the first screen's pictures are here (a new character: the two portraits of the intro), at most BOOT_WAIT_MS
     poll().then(() => { const v = preloadView(); return preload(v ? bootPictures(v) : [C.introArt('f'), C.introArt('m')], BOOT_WAIT_MS, setLoaded); }).finally(() => setReady(true));
-    // The timer wakes twice per POLL_MS; whether a request goes out is decided here.
+    // The timer wakes every few seconds; whether a request goes out is decided here. The wait is POLL_MS while the player is active, longer when nobody touches the screen.
+    const setW = (w: number) => { if (waitRef.current !== w) { waitRef.current = w; setWait(w); } };
     const id = setInterval(() => {
       if (document.hidden || introOn.current) return;   // while the intro or the guided tour is open the journey stands still, so nothing moves under the spotlight
-      if (performance.now() - lastPoll.current < POLL_MS - 250) return;
+      setW(waitFor(performance.now() - lastTouch.current));
+      if (performance.now() - lastPoll.current < waitRef.current - 250) return;
       poll();
     }, POLL_MS / 2);
-    const vis = () => { if (!document.hidden && !introOn.current) poll(); };
+    const touch = () => {
+      lastTouch.current = performance.now();
+      if (waitRef.current !== POLL_MS) { setW(POLL_MS); if (!document.hidden && !introOn.current && performance.now() - lastPoll.current >= POLL_MS - 250) poll(); }   // back from a rest: the news comes now
+    };
+    const touchEv = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    touchEv.forEach((n) => window.addEventListener(n, touch, { passive: true }));
+    const vis = () => { if (!document.hidden && !introOn.current) { lastTouch.current = performance.now(); setW(POLL_MS); poll(); } };
     document.addEventListener('visibilitychange', vis);
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); };
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); touchEv.forEach((n) => window.removeEventListener(n, touch)); };
   }, [poll]);
   // Whether the picture AI is on is a slow fact (a provider lock lasts 15 minutes): asked once a minute, and not at all while the page is hidden.
   useEffect(() => {
@@ -883,6 +909,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
           </div>
           <div className="phead"><h3>Hành trình <InfoTip {...HELP.journey(st.config.offlineCapH)} /></h3></div>
           {stage && modal === null && <BattleStage key={stage.id} e={stage} hero={p.avatar?.url} heroEl={aura} onDone={nextFight} onHp={setStageHp} />}
+          {wait > POLL_MS && !stage && !rep && modal === null && <RestCard seed={st.feed[0]?.id ?? 0} left={() => Math.max(0, Math.ceil((waitRef.current - (performance.now() - lastPoll.current)) / 1000))} />}
           <div className="feed" ref={feedRef} aria-live="polite">{(visFeed() || st.feed).map((e) => <FeedRow key={e.id} e={e} />)}</div>
         </section>
 

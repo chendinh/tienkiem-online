@@ -17,6 +17,7 @@ export const HELP = {
   journey: (offlineCapH: number): Guide => ({ title: 'Hành trình', lines: [
     'Mỗi lần gặp do máy chủ sinh ngẫu nhiên: loài, kích thước, tính cách, Dị Biến.',
     `Tắt game vẫn tiếp tục tính giờ, tối đa ${offlineCapH} giờ.`,
+    'Để yên một lúc, nhân vật nghỉ chân và tin mới tới thưa hơn (20 đến 30 giây). Chạm vào màn hình là về nhịp thường.',
   ] }),
   equip: (): Guide => ({ title: 'Trang bị và túi đồ', lines: [
     'Kéo món từ túi thả vào ô trang bị để mặc. Bấm vào ô để tháo hoặc xem thông tin.',
