@@ -829,7 +829,7 @@ function GameInner({ user: user0, linkNote, onSignOut }: { user: AuthUser; linkN
               <button type="button" className={`menuTile ${hot ? 'hot' : ''}`} onClick={go(fn)}><Icon name={icon} size={22} /><span>{label}</span>{dot && <i className="navDot" aria-label="Có việc làm được ngay" />}</button>
             );
             return (<>
-            <div className="pop-head"><b>Menu</b></div>
+            <div className="pop-head"><b>Menu</b><button type="button" className="btn icon sm ghost" aria-label="Đóng menu" title="Đóng" onClick={close}><Icon name="close" size={16} /></button></div>
             <div className="pop-sect">Tài khoản</div>
             {guest
               ? <><p className="pop-note muted">Tài khoản khách: tiến trình chỉ nằm trong trình duyệt này.</p>
