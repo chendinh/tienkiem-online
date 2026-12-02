@@ -43,3 +43,38 @@
 .mm-new { color: #8fe0a8; font-size: 0.9rem; }
 .mm-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .mm-in { transition: none; } .mm-card.match { animation: none; } }
+
+/* /tro-choi/cau-ca: the sea is one PixiJS canvas (components/minigames/fishgl); only words and cards are DOM */
+.fs.mg { padding-bottom: 12px; }
+.fs-bookbtn { justify-self: end; font-size: 0.8rem; }
+.fs-stage { position: relative; width: min(100%, 480px); height: calc(100dvh - 52px - 12px); margin: 0 auto; border-radius: 14px; overflow: hidden; background: #04121c; border: 1px solid rgba(212, 175, 55, 0.3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.fs-load { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font-size: 0.9rem; opacity: 0.85; }
+.fs-hint { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: 90%; padding: 7px 16px; border-radius: 999px; background: rgba(4, 12, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.86rem; text-align: center; pointer-events: none; animation: fs-in 220ms ease both; white-space: nowrap; }
+.fs-hint.hot { background: #e4bf55; color: #1b1405; border-color: #fff2b8; font-weight: 800; letter-spacing: 0.04em; animation: fs-pulse 420ms ease-in-out infinite alternate; }
+@keyframes fs-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+@keyframes fs-pulse { to { transform: translateX(-50%) scale(1.07); } }
+.fs-result { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; cursor: default; }
+.fs-result.lost { align-content: center; gap: 12px; background: rgba(2, 8, 14, 0.5); animation: fs-fade 240ms ease both; }
+.fs-result.lost p { margin: 0; text-align: center; font-size: 1rem; }
+.fs-result.won { background: rgba(2, 8, 14, 0.55); animation: fs-fade 260ms ease both; }
+@keyframes fs-fade { from { opacity: 0; } }
+.fs-card { position: relative; width: min(100%, 300px); padding: 14px 14px 12px; text-align: center; border-radius: 16px; border: 2px solid var(--el); background: #0b1822; animation: fs-card 420ms cubic-bezier(.2, .9, .25, 1.15) both; }
+.fs-card.mut { background: linear-gradient(180deg, #2a2108, #0b1822 55%); border-color: #f1d173; }
+@keyframes fs-card { from { opacity: 0; transform: translateY(18px) scale(0.86); } }
+.fs-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.fs-card h2 { margin: 10px 0 2px; font-size: 1.1rem; color: #f1d173; }
+.fs-card h2 em { font-style: normal; color: #ffd86a; }
+.fs-len { margin: 0; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fs-len small { font-size: 0.72rem; font-weight: 400; opacity: 0.6; }
+.fs-note { min-height: 1.3em; margin: 4px 0 8px; font-size: 0.84rem; color: #8fe0a8; }
+.fs-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.fs-book { width: min(100%, 400px); max-height: 88dvh; display: flex; flex-direction: column; }
+.fs-book h2 small { font-size: 0.8rem; opacity: 0.7; }
+.fs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+.fs-entry { display: grid; gap: 2px; padding: 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); text-align: center; }
+.fs-entry.mut { border-color: rgba(241, 209, 115, 0.5); }
+.fs-entry img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.fs-entry.no img { filter: brightness(0); opacity: 0.35; }
+.fs-entry b { font-size: 0.72rem; line-height: 1.15; }
+.fs-entry small { font-size: 0.64rem; opacity: 0.65; }
+@media (prefers-reduced-motion: reduce) { .fs-hint.hot, .fs-card { animation: none; } }
