@@ -7,3 +7,6 @@ data/
 .env.local
 .env*.local
 .next-test
+
+# lighter twins of the jpgs, made by scripts/webp-twins.mjs before every build
+public/**/*.jpg.webp
