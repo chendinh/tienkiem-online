@@ -7,13 +7,13 @@ import * as C from '@/lib/content';
 // the best result of each level is kept in this browser only.
 type Level = { id: 'de' | 'vua' | 'kho'; name: string; pairs: number; cols: number; peek: number };
 const LEVELS: Level[] = [
-  { id: 'de', name: 'Dễ', pairs: 6, cols: 3, peek: 2200 },
-  { id: 'vua', name: 'Vừa', pairs: 8, cols: 4, peek: 3000 },
-  { id: 'kho', name: 'Khó', pairs: 10, cols: 4, peek: 3800 },
+  { id: 'de', name: 'Dễ', pairs: 8, cols: 4, peek: 1400 },
+  { id: 'vua', name: 'Vừa', pairs: 10, cols: 4, peek: 1800 },
+  { id: 'kho', name: 'Khó', pairs: 12, cols: 4, peek: 2300 },
 ];
 interface Card { uid: number; sp: string }
 type Best = { moves: number; sec: number };
-const KEY = 'tutien-mm-best';
+const KEY = 'tutien-mm-best2';   // 2: the levels got two more pairs each, so the old records (fewer pairs) no longer compare
 const readBest = (): Record<string, Best> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +32,7 @@ const preload = (cards: Card[]) => Promise.race([Promise.all([...new Set(cards.m
 export function MemoryMatch() {
   const [level, setLevel] = useState<Level | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
-  const [phase, setPhase] = useState<'pick' | 'peek' | 'play' | 'done'>('pick');
+  const [phase, setPhase] = useState<'pick' | 'load' | 'peek' | 'play' | 'done'>('pick');
   const [up, setUp] = useState<number[]>([]);          // cards face up and not matched yet (at most 2)
   const [done, setDone] = useState<Set<number>>(new Set());
   const [moves, setMoves] = useState(0), [sec, setSec] = useState(0);
@@ -50,7 +50,8 @@ export function MemoryMatch() {
 
   const start = useCallback(async (lv: Level) => {
     const me = ++run.current, deck = deal(lv.pairs);
-    setLevel(lv); setCards(deck); setUp([]); setDone(new Set()); setMoves(0); setSec(0); secRef.current = 0; setFresh(false); setBegun(false); lock.current = true;
+    // at once: the result window goes, the new cards stand face down, and nothing is turned over until the pictures are ready (so a new deal is never seen before it can be played)
+    setPhase('load'); setLevel(lv); setCards(deck); setUp([]); setDone(new Set()); setMoves(0); setSec(0); secRef.current = 0; setFresh(false); setBegun(false); lock.current = true;
     await preload(deck); if (run.current !== me) return;
     setPhase('peek'); await sleep(lv.peek); if (run.current !== me) return;
     setPhase('play'); lock.current = false;
@@ -91,7 +92,7 @@ export function MemoryMatch() {
 
       {phase === 'pick' && (
         <section className="mm-pick">
-          <p className="mg-lead">Các linh thú hiện ra một lúc rồi úp xuống. Lật tìm đủ từng cặp giống nhau.</p>
+          <p className="mg-lead">Các linh thú hiện ra thoáng chốc rồi úp xuống. Lật tìm đủ từng cặp giống nhau.</p>
           {LEVELS.map((lv) => (
             <button key={lv.id} type="button" className="mg-card" onClick={() => start(lv)}>
               <b>{lv.name}</b><span>{lv.pairs} cặp · xem trước {Math.round(lv.peek / 100) / 10} giây</span>
@@ -104,7 +105,7 @@ export function MemoryMatch() {
       {phase !== 'pick' && level && (
         <section className="mm-play">
           <div className="mm-bar" aria-live="polite">
-            <span>{phase === 'peek' ? 'Nhìn kỹ…' : phase === 'play' ? 'Tìm cặp giống nhau' : 'Xong rồi!'}</span>
+            <span>{phase === 'load' ? 'Đang chia thẻ…' : phase === 'peek' ? 'Nhìn kỹ…' : phase === 'play' ? 'Tìm cặp giống nhau' : 'Xong rồi!'}</span>
             <span>Lượt <b>{moves}</b></span><span>Thời gian <b>{fmt(sec)}</b></span>
           </div>
           <div className="mm-grid" style={{ '--cols': level.cols, '--rows': Math.ceil(cards.length / level.cols) } as CSSProperties}>
