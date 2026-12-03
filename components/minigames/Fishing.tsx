@@ -66,7 +66,7 @@ export function Fishing() {
   const again = () => { (document.activeElement as HTMLElement | null)?.blur?.(); setGot(null); setMsg(''); eng.current?.reset(); };   // blur: a focused button would answer the Space key too
   const caught = FISH.reduce((n, s) => n + (rec[s.id] ? 1 : 0) + (rec[s.id + '_m'] ? 1 : 0), 0);
   const sp = got ? BY.get(got.sp) : null;
-  const hint = ready ? HINT[phase] : '';
+  const hint = ready ? ((phase === 'wait' || phase === 'reel') && msg) || HINT[phase] : '';
 
   return (
     <main className="mg fs">
