@@ -108,7 +108,7 @@ function ZoomView({ z, close }: { z: ZoomItem; close: () => void }) {
         <SizeMeter b={b} />
         <ul className="itLines big beastStats">
           <li>Sinh Lực {fmt(b.stats[0])}</li><li>Linh Lực {fmt(b.stats[1])}</li><li>Công Kích {fmt(b.stats[2])}</li><li>Phòng Ngự {fmt(b.stats[3])}</li><li>Thân Pháp {fmt(b.stats[4])}</li>
-          <li>Kích thước {b.cm} cm · {C.SIZE_CLASS[b.cls]}</li>
+          <li>Kích thước {C.lenText(b.sp, b.cm)} · {C.SIZE_CLASS[b.cls]}</li>
         </ul>
         {b.apt && b.apt.length === 5 && <div className="aptRow" aria-label="Tư chất">{['Sinh Lực', 'Linh Lực', 'Công', 'Phòng', 'Thân'].map((n, k) => <span key={n} title={`Tư chất ${n}`}><small>{n}</small><b>{b.apt[k].toFixed(2)}</b></span>)}</div>}
         {b.skills.length > 0 && <div className="hint">Thần thông: {b.skills.join(', ')}.</div>}
@@ -131,7 +131,7 @@ function ZoomView({ z, close }: { z: ZoomItem; close: () => void }) {
         {z.best && z.best.seen > 0 && (
           <ul className="itLines big">
             <li>Đã gặp {z.best.seen} lần · thu phục {z.best.tamed} lần</li>
-            <li>Kích thước {z.best.minCm}–{z.best.maxCm} cm</li>
+            <li>Kích thước {C.lenText(z.id, z.best.minCm)} – {C.lenText(z.id, z.best.maxCm)}</li>
             {z.best.mutSeen > 0 && <li>✦ Dị Biến: gặp {z.best.mutSeen} · thu {z.best.mutTamed}</li>}
           </ul>
         )}
@@ -247,9 +247,9 @@ function ZoomBeastPic({ b }: { b: Beast }) {
 export function SizeMeter({ b }: { b: Beast }) {
   const pos = ((b.size - 0.5) / 1.5) * 100;
   return (
-    <div className="sizeMeter" title={`${b.cm} cm`}>
+    <div className="sizeMeter" title={C.lenText(b.sp, b.cm)}>
       <i style={{ left: `${pos}%` }} />
-      <span>{b.cm} cm · {C.SIZE_CLASS[b.cls]}</span>
+      <span>{C.lenText(b.sp, b.cm)} · {C.SIZE_CLASS[b.cls]}</span>
     </div>
   );
 }

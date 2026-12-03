@@ -76,7 +76,7 @@ ${last ? `Chương gần nhất bắt đầu như sau (hãy nối tiếp mạch 
 CÁC KHU VỰC (id: tên. mô tả):
 ${zones}
 
-${fresh ? `LOÀI YÊU THÚ MỚI hôm nay (đã định sẵn, chỉ cần đặt tên và miêu tả): hệ ${plan.el}, độ hiếm ${plan.rarityVi}, dài khoảng ${plan.cm} cm, vai trò ${plan.archVi}. Xuất hiện ở: ${plan.zones.map((z) => C.ZONE(z).name).join(', ')}.
+${fresh ? `LOÀI YÊU THÚ MỚI hôm nay (đã định sẵn, chỉ cần đặt tên và miêu tả): hệ ${plan.el}, độ hiếm ${plan.rarityVi}, dài khoảng ${C.lenText('', plan.cm)} (yêu thú khổng lồ), vai trò ${plan.archVi}. Xuất hiện ở: ${plan.zones.map((z) => C.ZONE(z).name).join(', ')}.
 Tên các loài đã có, không được trùng: ${names.join(', ')}.
 
 PHÁP KHÍ MỚI hôm nay (một loại vũ khí mới, không phải món đồ riêng lẻ): thuộc môn "${plan.weaponCls}", cùng nhóm với ${C.SLOT_BASE.Weapon.filter((b) => C.WEAPON_CLASS[b] === plan.weaponCls).join(', ')} nhưng có hình dáng khác hẳn. Tên các pháp khí đã có, không được trùng: ${weaponNames.join(', ')}.` : 'Hôm nay KHÔNG có loài yêu thú mới hay pháp khí mới: chỉ viết truyện, không bịa ra loài hay pháp khí mới, không nhắc đến chúng.'}

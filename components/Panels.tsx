@@ -550,7 +550,7 @@ export function DecisionBar({ st, act, onOpenBreak, ask, onClose }: { st: GS; ac
     const info = tameInfo(st, b);
     body = (<>
       <BeastArt b={b} box={56} onOpen={() => {}} />
-      <div className="dbText"><b>{b.mut ? '✦ Dị Biến ' : b.elite ? 'Tinh Anh ' : ''}{b.name} {ask ? 'đang chờ' : 'đã gục'}</b><small>Lv{b.level} · {C.SIZE_CLASS[b.cls]} {b.cm} cm · {C.PERS[b.pers].n} · sức {fmt(b.power)}. Thu phục không?</small>
+      <div className="dbText"><b>{b.mut ? '✦ Dị Biến ' : b.elite ? 'Tinh Anh ' : ''}{b.name} {ask ? 'đang chờ' : 'đã gục'}</b><small>Lv{b.level} · {C.SIZE_CLASS[b.cls]} {C.lenText(b.sp, b.cm)} · {C.PERS[b.pers].n} · sức {fmt(b.power)}. Thu phục không?</small>
         <div className="dbTags"><LookTag b={b} />{info.map((t) => <span key={t.t} className={`dbTag ${t.cls}`} title={t.tip}>{t.t}</span>)}</div></div>
       <div className="dbBtns">
         {d.grades.map((g) => <button key={g.grade} className="btn hot sm" disabled={g.have <= 0 || d.penFull} title={`Còn ${g.have} Khế Ước ${C.GRADES[g.grade]}`} onClick={() => go('tame', { grade: g.grade })}>{C.GRADES[g.grade]} {pct(g.p)} ({g.have})</button>)}

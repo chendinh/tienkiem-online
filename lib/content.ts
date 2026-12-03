@@ -104,6 +104,28 @@ export const SPECIES: Species[] = [
   { id: 'thaothiet', name: 'Thao Thiết', el: ['Âm'], cm: 420, f: [1.35, 1.05, 1.3, 1.1, 0.85], tame: 0.3 },
   { id: 'tatphuong', name: 'Tất Phương', el: ['Hỏa'], cm: 180, f: [0.9, 1.25, 1.3, 0.85, 1.25], tame: 0.45 },
 ];
+// How long a grown beast of each kind is, in metres: every Linh Thú is huge. `cm` above stays the game's own unit (it is what saves hold, and what ratios are made of);
+// what the player reads is that number scaled to these metres, so beasts caught long ago grew too and keep their place among their own kind.
+export const METERS: Record<string, number> = {
+  ho: 9, giao: 38, loc: 8, bang: 45, quy: 25, loi: 16, am: 6, duong: 11,
+  tho: 3.5, xa: 36, lang: 9, hung: 15, phuong: 30, te: 20, ung: 14, diep: 5, su: 14, kinh: 120,
+  kimtam: 3, kimhau: 7, thietbao: 10, bachho: 18, kimchu: 8, kiemngu: 16, kimlong: 60,
+  trucxa: 14, chi: 2.4, mocnguu: 16, thiem: 2, dangmang: 45, thiencay: 80,
+  cua: 6, koi: 5, haima: 4, muc: 28, uyenuong: 3.5, sa: 35,
+  hoaque: 2.5, hoathu: 2.8, tichdich: 11, xichma: 9, khuyen: 8, chuclong: 90,
+  nhim: 5, chuidat: 3.2, tenle: 9, voi: 55, yet: 10, dedai: 8,
+  dienthu: 3, loibao: 10, chuon: 2.6, loinguu: 22, loiman: 55, thienloi: 100,
+  doi: 4, hao: 6, chuam: 9, coc: 7, quyma: 11, hacbao: 17,
+  kimo: 12, tuocduong: 2.2, thanma: 10, thuyduong: 7, gaduong: 6, bachtrach: 13, thuy: 12,
+  tyhuu: 24, baha: 70, thaothiet: 48, tatphuong: 22,
+};
+const DAILY_SCALE = 12;   // the creature of the day has no row above
+const BASE_CM = new Map(SPECIES.map((s) => [s.id, s.cm]));
+/** The length to show for a beast of kind `sp` whose stored length is `cm`. */
+export function lenText(sp: string, cm: number): string {
+  const base = BASE_CM.get(sp), m = base && METERS[sp] ? (cm / base) * METERS[sp] : (cm * DAILY_SCALE) / 100;
+  return `${m < 10 ? m.toFixed(1).replace('.', ',') : Math.round(m)} m`;
+}
 export interface Pers { n: string; dev: number[]; tame: number; line: string }
 export const PERS: Pers[] = [
   { n: 'Hung Hãn', dev: [0, 0, 0.1, -0.08, 0], tame: 0.85, line: 'Gầm gừ, ánh mắt đỏ ngầu.' },

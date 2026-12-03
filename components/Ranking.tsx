@@ -193,7 +193,7 @@ function ProfileView({ pid, onBack, focusMut = false }: { pid: string; onBack: (
               <b>✦ {b.elite ? 'Tinh Anh ' : ''}{b.name}</b>
               {lookOf(b) && <em className="lookTag" style={{ '--hue': LOOK_COLOR[lookOf(b)!] } as CSSProperties}>{variantName(lookOf(b)!)}</em>}
               <small>Lv{b.level} · {C.PERS[b.pers].n} · <Icon name="atk" size={12} /> {b.power}</small>
-              <small>{b.cm} cm · {C.SIZE_CLASS[b.cls]}</small>
+              <small>{C.lenText(b.sp, b.cm)} · {C.SIZE_CLASS[b.cls]}</small>
             </div>
           ))}
         </div>
@@ -257,7 +257,7 @@ function ProfileView({ pid, onBack, focusMut = false }: { pid: string; onBack: (
               <BeastArt b={b} box={96} />
               <b>{b.mut ? '✦ ' : ''}{b.elite ? 'Tinh Anh ' : ''}{b.name}</b>
               <small>Lv{b.level} · {C.PERS[b.pers].n} · <Icon name="atk" size={12} /> {b.power}</small>
-              <small>{b.cm} cm · {C.SIZE_CLASS[b.cls]}</small>
+              <small>{C.lenText(b.sp, b.cm)} · {C.SIZE_CLASS[b.cls]}</small>
             </div>
           ))}
         </div>

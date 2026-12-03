@@ -11,7 +11,6 @@ const BY = new Map(FISH.map((s) => [s.id, s]));
 const KEY = 'tutien-fish';
 type Rec = Record<string, { n: number; best: number }>;
 const load = (): Rec => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
-const lenText = (cm: number) => (cm >= 100 ? `${(cm / 100).toFixed(2)} m` : `${cm} cm`);
 const HINT: Record<Phase, string> = { idle: 'Giữ để ném cần, thả khi thanh đầy', charge: 'Thả ra!', cast: '', wait: 'Chờ cá cắn… đừng giật vội', bite: 'GIẬT NGAY!', reel: 'Giữ để kéo: đặt chấm vào vùng sáng', won: '', lost: '' };
 
 export function Fishing() {
@@ -84,7 +83,7 @@ export function Fishing() {
             <div className={`fs-card${got.mut ? ' mut' : ''}`}>
               <img src={C.monsterArt(sp.id, got.mut, false)} alt={sp.name} draggable={false} />
               <h2>{got.mut && <em>✦ Dị Biến </em>}{sp.name}</h2>
-              <p className="fs-len">{lenText(got.cm)}<small> / thường {lenText(sp.cm)}</small></p>
+              <p className="fs-len">{C.lenText(sp.id, got.cm)}<small> / thường {C.lenText(sp.id, sp.cm)}</small></p>
               <p className="fs-note">{got.first ? 'Lần đầu câu được loài này!' : got.best ? 'Kỷ lục mới của loài này!' : got.cm >= sp.cm * 1.15 ? 'Con này to hơn hẳn bình thường!' : got.cm < sp.cm * 0.8 ? 'Con nhỏ, thả về cho lớn thêm.' : ' '}</p>
               <div className="fs-btns"><button type="button" className="mg-btn hot" onClick={again}>Câu tiếp</button><button type="button" className="mg-btn" onClick={() => setBook(true)}>Ngư Phổ</button></div>
             </div>
@@ -98,7 +97,7 @@ export function Fishing() {
             <h2>Ngư Phổ <small>{caught}/{FISH.length * 2}</small></h2>
             <div className="fs-grid">{FISH.flatMap((s) => [false, true].map((mut) => {
               const r = rec[s.id + (mut ? '_m' : '')];
-              return <div key={s.id + mut} className={`fs-entry${r ? '' : ' no'}${mut ? ' mut' : ''}`}><img src={C.monsterArt(s.id, mut, true)} alt="" draggable={false} loading="lazy" /><b>{r ? s.name : '???'}</b><small>{r ? `${lenText(r.best)} · ${r.n} lần` : mut ? 'Dị Biến' : 'Chưa câu'}</small></div>;
+              return <div key={s.id + mut} className={`fs-entry${r ? '' : ' no'}${mut ? ' mut' : ''}`}><img src={C.monsterArt(s.id, mut, true)} alt="" draggable={false} loading="lazy" /><b>{r ? s.name : '???'}</b><small>{r ? `${C.lenText(s.id, r.best)} · ${r.n} lần` : mut ? 'Dị Biến' : 'Chưa câu'}</small></div>;
             }))}</div>
             <div className="mm-btns" style={{ gridTemplateColumns: '1fr' }}><button type="button" className="mg-btn hot" onClick={() => setBook(false)}>Đóng</button></div>
           </div>
