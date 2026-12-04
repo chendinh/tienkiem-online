@@ -5,7 +5,7 @@ import { newStreams, next } from '../lib/rng';
 const mulberry = (seed: number) => { const s = newStreams(seed); return () => next(s, 'gen'); };
 
 const dot = 0, square3 = B.SHAPES.findIndex((s) => s.w === 3 && s.h === 3 && s.cells.length === 9);
-const state = (board: number[], tray: (B.Piece | null)[]): B.State => ({ board, tray, score: 0, combo: 0, idle: 0, lines: 0 });
+const state = (board: number[], tray: (B.Piece | null)[]): B.State => ({ board, tray, score: 0, combo: 0, idle: 0, lines: 0, energy: 0, realm: 0, kiep: false });
 
 test('blocks: a piece cannot leave the board or cover another', () => {
   const b = B.emptyBoard();
@@ -51,8 +51,14 @@ test('blocks: whole games stay consistent, and dealt sets can be put down', () =
     for (let turn = 0; turn < 300 && !B.isOver(st); turn++) {
       const moves: [number, number, number][] = [];
       st.tray.forEach((p, i) => { if (p) for (let y = 0; y < B.N; y++) for (let x = 0; x < B.N; x++) if (B.canPlace(st.board, p.s, x, y)) moves.push([i, x, y]); });
+      if (!moves.length) {   // stuck: only a treasure can go on
+        const next = B.redeal(st, rnd) || [0, 1, 2].map((i) => B.turn(st, i)).find(Boolean);
+        if (!next) break;
+        st = next; continue;
+      }
       const m = B.play(st, ...moves[Math.floor(rnd() * moves.length)], rnd)!;
       assert.ok(m.state.score > st.score);
+      assert.equal(m.state.board.includes(B.STONE) && !m.state.kiep, false);
       st = m.state;
       assert.ok(B.restore(JSON.parse(JSON.stringify(st))));
     }
@@ -63,4 +69,50 @@ test('blocks: a broken save is thrown away', () => {
   assert.equal(B.restore(null), null);
   assert.equal(B.restore({ ...B.newGame(), board: [1, 2] }), null);
   assert.equal(B.restore({ ...B.newGame(), tray: [{ s: 999, c: 1 }, null, null] }), null);
+});
+
+test('blocks: every shape has its quarter turn, and four turns bring it back', () => {
+  B.SHAPES.forEach((_, i) => { assert.ok(B.TURNED[i] >= 0); assert.equal(B.TURNED[B.TURNED[B.TURNED[B.TURNED[i]]]], i); });
+});
+
+test('blocks: a line with all five elements pays double and gives more Linh Luc', () => {
+  const b = B.emptyBoard();
+  [1, 2, 3, 4, 5, 1, 1].forEach((c, i) => { b[i] = c; });
+  b[63] = 2;
+  const m = B.play(state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), 0, 7, 0)!;
+  assert.ok(m.casts[0].sinh);
+  assert.equal(m.casts[0].el, 1);
+  assert.equal(m.gain, 1 + 20);
+  assert.equal(m.state.energy, 2);
+});
+
+test('blocks: a new realm strikes stones, and breaking the last one passes the tribulation', () => {
+  const b = B.emptyBoard();
+  for (let i = 0; i < 7; i++) b[i] = 2;
+  b[40] = 2;
+  const up = B.play({ ...state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), score: 295 }, 0, 7, 0, mulberry(3))!;
+  assert.equal(up.trib.realmUp, 1);
+  assert.equal(up.trib.strikes.length, B.stonesFor(1));
+  assert.ok(up.state.kiep && up.trib.strikes.every((i) => up.state.board[i] === B.STONE));
+  const last = B.emptyBoard();
+  for (let i = 0; i < 7; i++) last[i] = B.STONE;
+  last[40] = 2;
+  const done = B.play({ ...state(last, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), score: 300, realm: 1, kiep: true }, 0, 7, 0)!;
+  assert.equal(done.trib.passed, B.KIEP_BONUS);
+  assert.ok(!done.state.kiep);
+});
+
+test('blocks: the treasures cost Linh Luc, and the game is not over while one can help', () => {
+  const full = B.emptyBoard().map((_, i) => ((i % B.N + Math.floor(i / B.N)) % 2 ? 1 : 0));
+  const st = state(full, [{ s: square3, c: 1 }, null, null]);
+  assert.equal(B.sword(st, 0), null);
+  assert.equal(B.redeal(st), null);
+  assert.ok(B.isOver(st));
+  assert.ok(!B.isOver({ ...st, energy: B.COST.redeal }));
+  const cut = B.sword({ ...st, energy: 10 }, 0)!;
+  assert.deepEqual([cut.cleared.length, cut.state.energy], [4, 10 - B.COST.sword]);
+  const bar = B.SHAPES.findIndex((s) => s.w === 3 && s.h === 1);
+  const t = B.turn({ ...state(B.emptyBoard(), [{ s: bar, c: 1 }, null, null]), energy: 3 }, 0)!;
+  assert.equal(t.energy, 0);
+  assert.equal(B.turn(t, 0)!.tray[0]!.s, bar, 'a charmed piece turns for free');
 });

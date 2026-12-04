@@ -15,12 +15,14 @@ import { Icon } from './ds/Icon';
 const RARITY_KEY = ['Hoàng', 'Huyền', 'Địa', 'Thiên'];
 
 export const HELP = {
-  blocks: (grace: number, wipe: number): Guide => ({ title: 'Xếp Linh Ngọc', lines: [
-    'Kéo khối thả lên bàn. Khối không xoay được. Đặt hết ba khối thì có ba khối mới.',
-    'Đầy một hàng hoặc một cột thì vỡ. Phá nhiều đường cùng lúc được nhiều điểm hơn.',
-    `Liên kích: các lần phá nối nhau thì điểm nhân lên. ${grace} lượt liền không phá thì mất chuỗi.`,
-    `Dọn sạch cả bàn thưởng thêm ${wipe} điểm.`,
-    'Không khối nào còn chỗ đặt thì hết ván. Ván đang chơi và kỷ lục được giữ trên máy này.',
+  blocks: (grace: number, wipe: number, cost: { turn: number; redeal: number; sword: number }, kiepQi: number): Guide => ({ title: 'Xếp Linh Ngọc', lines: [
+    'Kéo khối thả lên bàn. Đặt hết ba khối thì có ba khối mới.',
+    'Đầy một hàng hoặc một cột thì vỡ, thi triển chiêu theo hệ nhiều nhất trong đường đó. Phá nhiều đường cùng lúc được nhiều điểm hơn.',
+    <><b>Ngũ Hành Tương Sinh:</b> đường vỡ có đủ Kim, Mộc, Thủy, Hỏa, Thổ thì điểm phá nhân đôi và được thêm Linh Lực.</>,
+    `Kiếm Ý: các lần phá nối nhau thì điểm nhân lên. ${grace} lượt liền không phá thì mất chuỗi. Dọn sạch bàn thưởng ${wipe} điểm.`,
+    <><b>Pháp bảo:</b> mỗi đường phá cho 1 Linh Lực. Định Thân Phù ({cost.turn}) xoay một khối, chạm tiếp để xoay thêm. Càn Khôn Đỉnh ({cost.redeal}) đổi ba khối mới. Phi Kiếm ({cost.sword}) chém một hàng.</>,
+    <><b>Độ kiếp:</b> lên cảnh giới mới thì thiên lôi để lại Kiếp Thạch. Phá hết chúng được thưởng điểm và {kiepQi} Linh Lực.</>,
+    'Hết chỗ đặt và không pháp bảo nào cứu được thì hết ván. Ván đang chơi và kỷ lục được giữ trên máy này.',
   ] }),
   journey: (offlineCapH: number): Guide => ({ title: 'Hành trình', lines: [
     'Mỗi lần gặp do máy chủ sinh ngẫu nhiên: loài, kích thước, tính cách, Dị Biến.',

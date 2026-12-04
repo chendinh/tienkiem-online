@@ -3,43 +3,77 @@ import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE } from 'react';
 import * as B from '@/lib/blocks';
 import { getAudio, sfx } from '@/lib/audio';
+import * as C from '@/lib/content';
+import { useFx } from '../fx/FxProvider';
+import { loadTex } from '../fx/SkillFx';
 import { HELP } from '../Help';
 import { InfoTip } from '../ds/InfoTip';
 
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
 // React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
-const KEY = 'tutien-bp', BEST = 'tutien-bp-best';
-const HUE = ['', '#e8545a', '#f0923c', '#e9c63f', '#4fc97a', '#3fc3d6', '#5b8cf0', '#ad72e8'];
+const KEY = 'tutien-bp2', BEST = 'tutien-bp-best';   // 2: gems became the five elements, with Linh Lực and tribulations
+const HUE = ['', '#d9b84a', '#3fae68', '#3b8fe0', '#e2563f', '#a97c4a', '#4a4466'];
+const MARK = ['', '金', '木', '水', '火', '土', '劫'];
+// the techniques a broken line casts, by element: name and the picture (public/art/fx) that crosses the line
+const ARTS: [name: string, tex: string][][] = [[],
+  [['Vạn Kiếm Quy Tông', 'blade_wave'], ['Kim Quang Kiếm', 'slash_arc'], ['Phá Giáp Thương', 'thrust']],
+  [['Vạn Diệp Phi Hoa', 'leaf'], ['Thanh Đằng Triền', 'vine']],
+  [['Giao Long Xuất Hải', 'dragon'], ['Bích Ba Trảm', 'water_swirl']],
+  [['Chu Tước Phần Thiên', 'phoenix'], ['Liệt Diễm Quyết', 'fire_swirl']],
+  [['Khai Sơn Ấn', 'rock'], ['Phật Thủ Trấn Thiên', 'palm']],
+];
+const elColor = (el: number) => C.EL[B.ELS[el]]?.color || '#e9d27a';
+const GOLD = '#e9d27a', BOLT = '#b78bff';
 const store = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
 const readBest = () => { try { return Math.max(0, Math.floor(Number(localStorage.getItem(BEST)) || 0)); } catch { return 0; } };
 const readGame = () => { try { return B.restore(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return null; } };
-const hue = (c: number) => ({ '--c': HUE[c] }) as CSSProperties;
+const gem = (c: number) => ({ className: `bp-gem${c === B.STONE ? ' stone' : ''}`, 'data-mark': MARK[c], style: { '--c': HUE[c] } as CSSProperties });
 
-interface Drag { slot: number; id: number; touch: boolean; x: number; y: number }
-interface Burst { key: number; cells: { i: number; c: number }[]; gain: number; combo: number; wiped: boolean; at: number }
+interface Drag { slot: number; id: number; touch: boolean; x: number; y: number; sx: number; sy: number; moved: boolean }
+interface Spell { row: boolean; i: number; el: number; name: string; tex: string; main?: string; beam?: string; hit?: string }
+interface Burst { key: number; cells: { i: number; c: number }[]; spells: Spell[]; shouts: string[]; gain: number }
+interface Storm { key: number; cells: number[]; url?: string }
 
 function PieceView({ p }: { p: B.Piece }) {
   const sh = B.SHAPES[p.s];
   return (
-    <span className="bp-piece" style={{ '--w': sh.w, '--h': sh.h, ...hue(p.c) } as CSSProperties}>
-      {sh.cells.map(([x, y]) => <i key={`${x}.${y}`} className="bp-gem" style={{ gridColumn: x + 1, gridRow: y + 1 }} />)}
+    <span className="bp-piece" style={{ '--w': sh.w, '--h': sh.h } as CSSProperties}>
+      {sh.cells.map(([x, y]) => { const g = gem(p.c); return <i key={`${x}.${y}`} {...g} style={{ ...g.style, gridColumn: x + 1, gridRow: y + 1 }} />; })}
     </span>
   );
 }
 
+// the pictures are tinted once and kept (components/fx/SkillFx.ts); a spell that is not ready within a moment plays without them
+const tex = async (id: string, color: string) => (await Promise.race([loadTex(id, color), new Promise<null>((r) => setTimeout(() => r(null), 250))]))?.url;
+const spellOf = async (c: B.Cast, art?: [string, string]): Promise<Spell> => {
+  const [name, id] = art || ARTS[c.el][Math.floor(Math.random() * ARTS[c.el].length)], color = elColor(c.el);
+  const [main, beam, hit] = await Promise.all([tex(id, color), tex('beam', color), tex('burst_star', color)]);
+  return { row: c.row, i: c.i, el: c.el, name, tex: id, main, beam, hit };
+};
+
 export function BlockPuzzle() {
+  const fx = useFx();
   const [game, setGame] = useState<B.State | null>(null);   // null until the saved game is read (the server draws an empty board)
   const [best, setBest] = useState(0), [record, setRecord] = useState(false);
   const [drag, setDrag] = useState<number | null>(null), [target, setTarget] = useState<{ x: number; y: number } | null>(null);
-  const [burst, setBurst] = useState<Burst | null>(null), [over, setOver] = useState(false);
+  const [tool, setTool] = useState<'turn' | 'sword' | null>(null);
+  const [burst, setBurst] = useState<Burst | null>(null), [storm, setStorm] = useState<Storm | null>(null), [over, setOver] = useState(false);
+  const [rune, setRune] = useState<string>();
   const board = useRef<HTMLDivElement>(null), float = useRef<HTMLDivElement>(null);
   const dr = useRef<Drag | null>(null), tg = useRef<{ x: number; y: number } | null>(null), seq = useRef(0), bestAtStart = useRef(0);
+  const timers = useRef<number[]>([]), run = useRef(0);
+  const later = (ms: number, f: () => void) => { timers.current.push(window.setTimeout(f, ms)); };
+  const hush = () => { run.current++; timers.current.forEach(clearTimeout); timers.current = []; };
 
   useEffect(() => {
     getAudio();   // follows the sound settings of the game
     const b = readBest(), g = readGame();
     setBest(b); bestAtStart.current = b;
     setGame(g || B.newGame());
+    loadTex('rune', GOLD).then((t) => t && setRune(t.url));
+    for (let el = 1; el <= B.COLORS; el++) for (const [, id] of ARTS[el]) loadTex(id, elColor(el));
+    loadTex('lightning', BOLT);
+    return hush;
   }, []);
   useEffect(() => {
     if (!game) return;
@@ -47,20 +81,45 @@ export function BlockPuzzle() {
     store(KEY, done ? null : JSON.stringify(game));
     if (game.score > readBest()) { store(BEST, String(game.score)); setBest(game.score); }
     if (!done) return;
-    // a moment to see the last move before the result
-    const t = setTimeout(() => { setRecord(game.score > bestAtStart.current); setOver(true); sfx('fail'); }, 900);
+    // a moment to see the last move (and any lightning) before the result
+    const t = setTimeout(() => { setRecord(game.score > bestAtStart.current); setOver(true); sfx('fail'); }, 2200);
     return () => clearTimeout(t);
   }, [game]);
-  useEffect(() => {
-    if (!burst) return;
-    const t = setTimeout(() => setBurst(null), 900);
-    return () => clearTimeout(t);
-  }, [burst]);
 
   const restart = useCallback(() => {
+    hush();
     bestAtStart.current = readBest(); dr.current = null; tg.current = null;
-    setDrag(null); setTarget(null); setBurst(null); setOver(false); setRecord(false); setGame(B.newGame());
+    setDrag(null); setTarget(null); setTool(null); setBurst(null); setStorm(null); setOver(false); setRecord(false); setGame(B.newGame());
   }, []);
+
+  // particles at a spot of the board, given in cells
+  const spot = (cx: number, cy: number) => { const r = board.current?.getBoundingClientRect(); return r ? { x: r.left + (cx / B.N) * r.width, y: r.top + (cy / B.N) * r.height } : {}; };
+  const shake = (hard: boolean) => { const el = board.current; if (!el) return; el.classList.remove('shake', 'hard'); void el.offsetWidth; el.classList.add('shake'); if (hard) el.classList.add('hard'); };
+
+  // what follows a break: the techniques cross their lines, then a new realm calls the lightning down
+  const celebrate = async (cells: { i: number; c: number }[], casts: B.Cast[], shouts: string[], gain: number, trib: B.Trib, art?: [string, string]) => {
+    const me = run.current, key = ++seq.current;
+    if (casts.length) {
+      const spells = await Promise.all(casts.map((c) => spellOf(c, art)));
+      if (run.current !== me) return;
+      if (trib.passed) shouts.push(`Vượt kiếp! +${trib.passed}`);
+      setBurst({ key, cells, spells, shouts, gain });
+      later(1300, () => setBurst((b) => (b?.key === key ? null : b)));
+      const c = casts[0], mid = spot(c.row ? 4 : c.i + 0.5, c.row ? c.i + 0.5 : 4);
+      fx.burst({ ...mid, kind: 'spark', color: elColor(c.el), count: 20 + casts.length * 10 });
+      if (casts.length > 1 || casts.some((x) => x.sinh)) { fx.ring({ ...mid, color: elColor(c.el), size: 180 }); shake(casts.length > 2); }
+      sfx('whoosh'); sfx(casts.length > 2 || casts.some((x) => x.sinh) || trib.passed ? 'rare' : casts.length > 1 ? 'tame' : 'chime');
+    }
+    if (trib.realmUp === null) return;
+    later(casts.length ? 900 : 120, async () => {
+      const url = await tex('lightning', BOLT);
+      if (run.current !== me) return;
+      const k = ++seq.current;
+      setStorm({ key: k, cells: trib.strikes, url });
+      later(1900, () => setStorm((s) => (s?.key === k ? null : s)));
+      fx.flash('violet'); shake(true); sfx('thunder'); sfx('gong');
+    });
+  };
 
   // where the floating piece is (finger: lifted above it, so it is not hidden) and the cell it would land on
   const follow = useCallback(() => {
@@ -82,30 +141,46 @@ export function BlockPuzzle() {
   }, [game]);
   useLayoutEffect(() => { if (drag !== null) follow(); }, [drag, follow]);
 
+  const turnPiece = (slot: number) => { const next = game && B.turn(game, slot); if (!next) return false; setGame(next); sfx('equip'); return true; };
+
   const lift = (slot: number) => (e: RPE<HTMLDivElement>) => {
     if (dr.current || over || !game?.tray[slot] || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
+    if (tool === 'turn') { if (turnPiece(slot)) setTool(null); return; }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-    dr.current = { slot, id: e.pointerId, touch: e.pointerType !== 'mouse', x: e.clientX, y: e.clientY };
-    tg.current = null; setTarget(null); setDrag(slot);
+    dr.current = { slot, id: e.pointerId, touch: e.pointerType !== 'mouse', x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
+    setTool(null); tg.current = null; setTarget(null); setDrag(slot);
   };
-  const move = (e: RPE) => { const d = dr.current; if (!d || d.id !== e.pointerId) return; d.x = e.clientX; d.y = e.clientY; follow(); };
+  const move = (e: RPE) => { const d = dr.current; if (!d || d.id !== e.pointerId) return; d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.sx, d.y - d.sy) > 10) d.moved = true; follow(); };
   const drop = (e: RPE, cancel = false) => {
     const d = dr.current; if (!d || d.id !== e.pointerId) return;
     if (!cancel) { d.x = e.clientX; d.y = e.clientY; follow(); }
     const at = tg.current; dr.current = null; tg.current = null; setDrag(null); setTarget(null);
-    if (cancel || !at || !game) return;
+    if (cancel || !game) return;
+    if (!d.moved) { if (game.tray[d.slot]?.r) turnPiece(d.slot); return; }   // a tap on a piece that carries the charm turns it
+    if (!at) return;
     const m = B.play(game, d.slot, at.x, at.y);
     if (!m) return;
-    const n = m.placed.rows.length + m.placed.cols.length;
-    if (n) {
-      const p = game.tray[d.slot]!, full = game.board.slice();
-      for (const [x, y] of B.SHAPES[p.s].cells) full[(at.y + y) * B.N + at.x + x] = p.c;
-      setBurst({ key: ++seq.current, cells: m.placed.cleared.map((i) => ({ i, c: full[i] })), gain: m.gain, combo: m.state.combo, wiped: m.wiped, at: Math.min(0.8, Math.max(0.2, (at.y + 0.5) / B.N)) });
-      sfx(m.wiped || n > 2 || m.state.combo > 3 ? 'rare' : n > 1 || m.state.combo > 1 ? 'tame' : 'chime');
-    } else sfx('tick');
+    const p = game.tray[d.slot]!, full = game.board.slice();
+    for (const [x, y] of B.SHAPES[p.s].cells) full[(at.y + y) * B.N + at.x + x] = p.c;
+    const shouts: string[] = [];
+    if (m.wiped) shouts.push('Vạn Pháp Quy Nhất!');
+    if (m.casts.some((c) => c.sinh)) shouts.push('Ngũ Hành Tương Sinh ×2');
+    if (m.casts.length && m.state.combo > 1) shouts.push(`Kiếm Ý ×${m.state.combo}`);
+    if (!m.casts.length) sfx('tick');
     setGame(m.state);
+    celebrate(m.placed.cleared.map((i) => ({ i, c: full[i] })), m.casts, shouts, m.gain, m.trib);
   };
+
+  const cut = (e: RPE<HTMLDivElement>) => {
+    if (tool !== 'sword' || !game) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const m = B.sword(game, Math.floor(((e.clientY - r.top) / r.height) * B.N));
+    if (!m) return;
+    setTool(null); setGame(m.state);
+    celebrate(m.cleared.map((i) => ({ i, c: game.board[i] })), [m.cast], [], m.gain, m.trib, ['Phi Kiếm', 'blade_wave']);
+  };
+  const useRedeal = () => { const next = game && B.redeal(game); if (!next) return; setTool(null); setGame(next); sfx('open'); fx.burst({ ...spot(4, 9), kind: 'qi' }); };
 
   const held = drag !== null ? game?.tray[drag] || null : null;
   const ghost = new Set<number>(), will = new Set<number>();
@@ -113,13 +188,23 @@ export function BlockPuzzle() {
     for (const [x, y] of B.SHAPES[held.s].cells) ghost.add((target.y + y) * B.N + target.x + x);
     for (const i of B.put(game.board, held, target.x, target.y).cleared) will.add(i);
   }
+  const realm = game?.realm || 0, here = B.REALMS[realm], next = B.REALMS[realm + 1];
+  const progress = next ? Math.min(1, Math.max(0, ((game?.score || 0) - here.at) / (next.at - here.at))) : 1;
+  const energy = game?.energy || 0;
+  const stuck = !!game && !B.canPlaceAny(game) && !B.isOver(game);
+  const hint = tool === 'sword' ? 'Chạm vào hàng muốn chém' : tool === 'turn' ? 'Chạm vào khối muốn xoay' : stuck ? 'Hết chỗ đặt, hãy dùng pháp bảo!' : game?.kiep ? 'Đang độ kiếp: phá hết Kiếp Thạch' : game && game.combo > 1 ? `Kiếm Ý ×${game.combo}` : '';
+  const TOOLS = [
+    { id: 'turn', name: 'Định Thân Phù', cost: B.COST.turn, run: () => setTool(tool === 'turn' ? null : 'turn') },
+    { id: 'redeal', name: 'Càn Khôn Đỉnh', cost: B.COST.redeal, run: useRedeal },
+    { id: 'sword', name: 'Phi Kiếm', cost: B.COST.sword, run: () => setTool(tool === 'sword' ? null : 'sword') },
+  ];
 
   return (
     <main className="mg bp">
       <header className="mg-top">
         <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link>
         <h1>Xếp Linh Ngọc</h1>
-        <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS)} className="bp-info" />
+        <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS, B.COST, B.KIEP_ENERGY)} className="bp-info" />
       </header>
 
       <section className="bp-play">
@@ -128,21 +213,43 @@ export function BlockPuzzle() {
           <strong aria-live="polite">{game?.score ?? 0}</strong>
           <button type="button" className="bp-new" onClick={restart} disabled={!game || game.score === 0}>Ván mới</button>
         </div>
-        <div className="bp-combo">{game && game.combo > 1 ? `Liên kích ×${game.combo}` : ''}</div>
+        <div className="bp-realm">
+          <b>{here.name}</b>
+          <span className="bp-meter"><i style={{ transform: `scaleX(${progress})` }} /></span>
+          <small>{next ? `${next.name} ${next.at}` : 'Đỉnh phong'}</small>
+        </div>
+        <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint}</div>
 
-        <div ref={board} className="bp-board">
+        <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
+          {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
           {(game?.board || B.emptyBoard()).map((v, i) => {
-            const g = ghost.has(i), w = will.has(i), c = w && held ? held.c : v || (g && held ? held.c : 0);
-            return <span key={i} className="bp-cell">{c ? <i className={`bp-gem${g && !v ? ' ghost' : ''}${w ? ' will' : ''}`} style={hue(c)} /> : null}</span>;
+            const g = ghost.has(i), w = will.has(i), c = w && held ? held.c : v || (g && held ? held.c : 0), k = c ? gem(c) : null;
+            return <span key={i} className="bp-cell">{k && <i {...k} className={`${k.className}${g && !v ? ' ghost' : ''}${w ? ' will' : ''}`} />}</span>;
           })}
           {burst && (
             <div key={burst.key} className="bp-fx" aria-hidden="true">
-              {burst.cells.map(({ i, c }) => <i key={i} className="bp-gem bp-pop" style={{ gridColumn: (i % B.N) + 1, gridRow: Math.floor(i / B.N) + 1, ...hue(c) }} />)}
-              <div className="bp-gain" style={{ top: `${burst.at * 100}%` }}>
-                {burst.wiped && <b>Sạch bàn!</b>}
-                {burst.combo > 1 && <b>Liên kích ×{burst.combo}</b>}
+              {burst.cells.map(({ i, c }) => { const k = gem(c); return <i key={i} {...k} className={`${k.className} bp-pop`} style={{ ...k.style, gridColumn: (i % B.N) + 1, gridRow: Math.floor(i / B.N) + 1, animationDelay: `${(burst.spells[0]?.row ? i % B.N : Math.floor(i / B.N)) * 35}ms` }} />; })}
+              {burst.spells.map((s) => (
+                // a column is drawn as a row and turned a quarter with the whole square
+                <div key={`${s.row}${s.i}`} className="bp-turn" style={s.row ? undefined : { transform: 'rotate(90deg)' }}>
+                  <div className="bp-lane" style={{ top: `${(s.row ? s.i : B.N - 1 - s.i) * 12.5}%`, '--el': elColor(s.el) } as CSSProperties}>
+                    {s.beam ? <img className="bp-beam" src={s.beam} alt="" /> : <span className="bp-beam plain" />}
+                    {s.main && <img className={`bp-art${/swirl|leaf|rock|palm|vine/.test(s.tex) ? ' spin' : ''}`} src={s.main} alt="" />}
+                    {s.hit && <img className="bp-hit" src={s.hit} alt="" />}
+                  </div>
+                </div>
+              ))}
+              <div className="bp-gain">
+                {[...new Set(burst.spells.map((s) => s.name))].slice(0, 2).map((n) => <em key={n} style={{ color: elColor(burst.spells.find((s) => s.name === n)!.el) }}>{n}</em>)}
+                {burst.shouts.map((t) => <b key={t}>{t}</b>)}
                 <span>+{burst.gain}</span>
               </div>
+            </div>
+          )}
+          {storm && (
+            <div key={storm.key} className="bp-storm" aria-hidden="true">
+              {storm.url && storm.cells.map((i, n) => <img key={i} src={storm.url} alt="" style={{ left: `${((i % B.N) + 0.5) * 12.5}%`, height: `${(Math.floor(i / B.N) + 1) * 12.5 + 6}%`, animationDelay: `${n * 140}ms` }} />)}
+              <div className="bp-up"><b>Đột phá!</b><span>{here.name}</span>{storm.cells.length > 0 && <small>Thiên kiếp giáng xuống</small>}</div>
             </div>
           )}
         </div>
@@ -150,14 +257,24 @@ export function BlockPuzzle() {
         <div className="bp-tray">
           {[0, 1, 2].map((slot) => {
             const p = game?.tray[slot] || null;
-            const stuck = !!p && !!game && !B.fitsAnywhere(game.board, p.s);
+            const dead = !!p && !!game && !B.fitsAnywhere(game.board, p.s);
             return (
-              <div key={slot} className={`bp-slot${drag === slot ? ' held' : ''}${stuck ? ' stuck' : ''}`} aria-label={p ? `Khối ${slot + 1}${stuck ? ', không còn chỗ đặt' : ''}` : 'Ô trống'}
+              <div key={slot} className={`bp-slot${drag === slot ? ' held' : ''}${dead ? ' stuck' : ''}${tool === 'turn' && p ? ' aim' : ''}${p?.r ? ' charm' : ''}`} aria-label={p ? `Khối ${slot + 1}${dead ? ', không còn chỗ đặt' : ''}` : 'Ô trống'}
                 onPointerDown={lift(slot)} onPointerMove={move} onPointerUp={(e) => drop(e)} onPointerCancel={(e) => drop(e, true)} onContextMenu={(e) => e.preventDefault()}>
                 {p && <PieceView p={p} />}
+                {p?.r && <span className="bp-turnmark" aria-hidden="true">↻</span>}
               </div>
             );
           })}
+        </div>
+
+        <div className="bp-power">
+          <span className="bp-meter qi" aria-label={`Linh Lực ${energy} trên ${B.ENERGY_MAX}`}><i style={{ transform: `scaleX(${energy / B.ENERGY_MAX})` }} /><small>Linh Lực {energy}/{B.ENERGY_MAX}</small></span>
+          {TOOLS.map((t) => (
+            <button key={t.id} type="button" className={`bp-tool${tool === t.id ? ' on' : ''}`} disabled={!game || over || energy < t.cost} onClick={t.run} aria-pressed={tool === t.id}>
+              <b>{t.name}</b><small>{t.cost} linh lực</small>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -166,11 +283,12 @@ export function BlockPuzzle() {
       {over && game && (
         <div className="mm-end" role="dialog" aria-modal="true" aria-label="Kết quả">
           <div className="mm-endbox">
-            <h2>Hết chỗ đặt!</h2>
+            <h2>Tẩu hỏa nhập ma!</h2>
+            <p>Cảnh giới <b>{here.name}</b></p>
             <p className="bp-final">{game.score}</p>
             <p>Đã phá <b>{game.lines}</b> hàng và cột</p>
             {record ? <p className="mm-new">Kỷ lục mới!</p> : <p>Kỷ lục: <b>{best}</b></p>}
-            <div className="mm-btns"><button type="button" className="mg-btn hot" onClick={restart}>Chơi lại</button><Link href="/tro-choi" className="mg-btn bp-out">Giải Trí</Link></div>
+            <div className="mm-btns"><button type="button" className="mg-btn hot" onClick={restart}>Tu lại</button><Link href="/tro-choi" className="mg-btn bp-out">Giải Trí</Link></div>
             <Link href="/" className="mg-link">Về game</Link>
           </div>
         </div>
