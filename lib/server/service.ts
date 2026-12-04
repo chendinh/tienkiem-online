@@ -145,6 +145,7 @@ const INTENTS: Record<string, Handler> = {
   decide: (st, b) => G.decide(st, b),
   break: (st, b) => G.attemptBreakthrough(st, { pill: b.pill === true, trib: b.trib === true, src: 'player' }),
   ...(TOWER_ON ? { tower: (st: any) => G.towerFight(st) } : {}),
+  mini_pay: (st, b, now) => G.miniPay(st, b, now),
   fate: (st, b) => G.fateChoose(st, b.id, b.risk),
   week_chest: (st) => G.weekChest(st),
   ack: (st, b) => { const r = st.reports.find((x) => x.id === b.id); if (!r) return G.fail('E_NOT_FOUND'); r.seen = true; return G.ok(''); },

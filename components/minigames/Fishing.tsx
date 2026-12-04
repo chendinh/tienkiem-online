@@ -2,6 +2,9 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
+import { HELP } from '../Help';
+import { InfoTip } from '../ds/InfoTip';
+import { PayLine, usePay } from './pay';
 import type { FishScene, Fish, Phase } from './fishgl/scene';
 import { GameBg } from './GameBg';
 
@@ -20,6 +23,7 @@ export function Fishing() {
   const [phase, setPhase] = useState<Phase>('idle'), [msg, setMsg] = useState('');
   const [rec, setRec] = useState<Rec>({}), [book, setBook] = useState(false);
   const [got, setGot] = useState<(Fish & { first: boolean; best: boolean }) | null>(null);
+  const { note, pay, clear } = usePay();
   const bookRef = useRef(false); bookRef.current = book;
   const [gen, setGen] = useState(0);   // bumped to build the sea again after the GPU dropped it
 
@@ -37,6 +41,7 @@ export function Fishing() {
             all[key] = { n: (old?.n || 0) + 1, best: Math.max(old?.best || 0, f.cm) };
             try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* private mode */ }
             recRef.current = all; setRec(all); setGot({ ...f, first: !old, best: !!old && f.cm > old.best });
+            pay('fish', { sp: f.sp, cm: f.cm, mut: f.mut });
           },
         }, { species: FISH.map((x) => ({ id: x.id, cm: x.cm, el: x.el[0] })), art: (id, mut) => C.monsterArt(id, mut, true), sea: '/art/zones/week_thuy.jpg', reduced: matchMedia('(prefers-reduced-motion: reduce)').matches });
         if (dead) { s.destroy(); return; }
@@ -63,7 +68,7 @@ export function Fishing() {
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }, []);
 
-  const again = () => { (document.activeElement as HTMLElement | null)?.blur?.(); setGot(null); setMsg(''); eng.current?.reset(); };   // blur: a focused button would answer the Space key too
+  const again = () => { (document.activeElement as HTMLElement | null)?.blur?.(); setGot(null); clear(); setMsg(''); eng.current?.reset(); };   // blur: a focused button would answer the Space key too
   const caught = FISH.reduce((n, s) => n + (rec[s.id] ? 1 : 0) + (rec[s.id + '_m'] ? 1 : 0), 0);
   const sp = got ? BY.get(got.sp) : null;
   const hint = ready ? ((phase === 'wait' || phase === 'reel') && msg) || HINT[phase] : '';
@@ -71,7 +76,7 @@ export function Fishing() {
   return (
     <main className="mg fs">
       <GameBg id="cauca" />
-      <header className="mg-top"><Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link><h1>Câu Cá Linh Thú</h1><button type="button" className="mg-back fs-bookbtn" onClick={() => setBook(true)}>Ngư Phổ {caught}/{FISH.length * 2}</button></header>
+      <header className="mg-top"><Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link><h1>Câu Cá Linh Thú <InfoTip {...HELP.fishing()} /></h1><button type="button" className="mg-back fs-bookbtn" onClick={() => setBook(true)}>Ngư Phổ {caught}/{FISH.length * 2}</button></header>
 
       <div className={`fs-stage ph-${phase}`} ref={host}
         onMouseDown={(e) => e.preventDefault()} onDoubleClick={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}
@@ -87,6 +92,7 @@ export function Fishing() {
               <h2>{got.mut && <em>✦ Dị Biến </em>}{sp.name}</h2>
               <p className="fs-len">{C.lenText(sp.id, got.cm)}<small> / thường {C.lenText(sp.id, sp.cm)}</small></p>
               <p className="fs-note">{got.first ? 'Lần đầu câu được loài này!' : got.best ? 'Kỷ lục mới của loài này!' : got.cm >= sp.cm * 1.15 ? 'Con này to hơn hẳn bình thường!' : got.cm < sp.cm * 0.8 ? 'Con nhỏ, thả về cho lớn thêm.' : ' '}</p>
+              <PayLine note={note} />
               <div className="fs-btns"><button type="button" className="mg-btn hot" onClick={again}>Câu tiếp</button><button type="button" className="mg-btn" onClick={() => setBook(true)}>Ngư Phổ</button></div>
             </div>
           </div>

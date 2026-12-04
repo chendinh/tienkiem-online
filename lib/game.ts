@@ -14,6 +14,7 @@ import * as J from './jobs';
 import * as XP from './expo';
 import * as WK from './work';
 import * as PB from './pets';
+import * as MP from './minipay';
 import { BALANCE as B, BALANCE_VERSION, CATALOG_VERSION, GENERATOR_VERSION, rates, cultRate, cultThreshold, baseStat as baseStatOf } from './balance';
 import { type Look, makeLook } from './look';
 import { ERR, type ErrCode } from './strings';
@@ -87,6 +88,7 @@ export interface GameState {
   expo?: XP.Expo;   // Triển Lãm (lib/expo.ts): up to 6 stands with pieces or Linh Thú on them, the latest visits and the box of gifts. Made when the first piece is put on a stand; visitors come on the server's tick.
   pets?: PB.PetBox;   // Linh Sủng (lib/pets.ts): the spirit pets, the one that follows (the Linh Sủng slot of the equipment screen) and the eggs being hatched. Given in newGame and, for an older save, in the server's upgrade()
   tames?: TameAsk[];   // creatures waiting for the player's answer: asked without stopping the journey and without a time limit (the oldest leaves when a sixth arrives)
+  mini?: { day: string; got: number; last: Partial<Record<MP.MiniGame, number>> };   // Linh Thạch from the mini games today (lib/minipay.ts)
   tower?: TD.TowerState;   // Tháp Thử Luyện (lib/today.ts)
   fates?: TD.FateState;   // Kỳ Ngộ with a choice, waiting for an answer
   weekGoal?: TD.WeekGoal;   // the days of this week on which the player did something of "Hôm Nay"
@@ -191,6 +193,27 @@ export function pstats(st: Sheet) {
 export const outfitTier = (st: Sheet) => (st.eq.Robe ? st.eq.Robe.tier : 0);
 export function auraElement(st: Sheet): string { return (st.eq.Weapon && st.eq.Weapon.el) || st.player.linh[0]; }
 const effLuck = (st: GameState, bonus = 0) => clamp(pstats(st).luck + bonus, 0, B.luckCap);
+
+// ---------- mini games: the browser reports what happened, the amount is worked out here (lib/minipay.ts)
+export function miniPay(st: GameState, b: any, now: number): Res {
+  const g = b?.game as MP.MiniGame, int = (v: unknown, hi: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= hi;
+  let amt = 0;
+  if (g === 'blocks' && int(b.score, 1_000_000)) amt = MP.blocksPay(b.score);
+  else if (g === 'memory' && typeof b.level === 'string' && int(b.sec, 86400)) amt = MP.memoryPay(b.level, b.sec);
+  else if (g === 'fish' && typeof b.sp === 'string' && int(b.cm, 100_000)) {
+    const water = C.SPECIES.filter((s) => s.el.includes('Thủy')), sp = water.find((s) => s.id === b.sp);
+    if (!sp || b.cm > Math.ceil(sp.cm * 1.3)) return fail('E_BAD_REQUEST');
+    amt = MP.fishPay(b.cm, sp.cm, Math.min(...water.map((s) => s.cm)), Math.max(...water.map((s) => s.cm)), b.mut === true);
+  } else return fail('E_BAD_REQUEST');
+  const day = D.dayKey(now + 7 * 3600e3);   // the day turns at midnight in Vietnam; `now` and not the game clock, which moves a tick at a time
+  if (st.mini?.day !== day) st.mini = { day, got: 0, last: st.mini?.last || {} };
+  const m = st.mini, since = now - (m.last[g] ?? 0);
+  if (amt <= 0 || since < MP.GAP_SEC[g] * 1000) return { ok: true, msg: '', data: { got: 0, today: m.got, cap: MP.DAY_CAP } };
+  m.last[g] = now;
+  const got = earn(st, Math.min(amt, MP.DAY_CAP - m.got), 'minigame');
+  m.got += got;
+  return { ok: true, msg: '', data: { got, today: m.got, cap: MP.DAY_CAP } };
+}
 
 // ---------- economy: every Spirit_Stone change goes through earn/spend and is written to the Economy_Ledger
 export function earn(st: GameState, amt: number, reason: string, rep?: Report): number {

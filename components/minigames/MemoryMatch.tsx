@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import { GameBg } from './GameBg';
+import { HELP } from '../Help';
+import { InfoTip } from '../ds/InfoTip';
+import { PayLine, usePay } from './pay';
 
 // Lật Thẻ Linh Thú: every creature is on two cards; look at them for a moment, then find the pairs from memory. Plain DOM (a few dozen cards need no canvas) and nothing is sent anywhere:
 // the best result of each level is kept in this browser only.
@@ -39,6 +42,7 @@ export function MemoryMatch() {
   const [moves, setMoves] = useState(0), [sec, setSec] = useState(0);
   const [best, setBest] = useState<Record<string, Best>>({}), [fresh, setFresh] = useState(false);
   const [begun, setBegun] = useState(false);   // the first card is turned: the clock runs
+  const { note, pay, clear } = usePay();
   const lock = useRef(false), run = useRef(0), secRef = useRef(0);
   useEffect(() => { setBest(readBest()); }, []);
   useEffect(() => () => { run.current++; }, []);
@@ -51,12 +55,13 @@ export function MemoryMatch() {
 
   const start = useCallback(async (lv: Level) => {
     const me = ++run.current, deck = deal(lv.pairs);
+    clear();
     // at once: the result window goes, the new cards stand face down, and nothing is turned over until the pictures are ready (so a new deal is never seen before it can be played)
     setPhase('load'); setLevel(lv); setCards(deck); setUp([]); setDone(new Set()); setMoves(0); setSec(0); secRef.current = 0; setFresh(false); setBegun(false); lock.current = true;
     await preload(deck); if (run.current !== me) return;
     setPhase('peek'); await sleep(lv.peek); if (run.current !== me) return;
     setPhase('play'); lock.current = false;
-  }, []);
+  }, [clear]);
 
   const flip = (c: Card) => {
     if (phase !== 'play' || lock.current || up.includes(c.uid) || done.has(c.uid) || !level) return;
@@ -79,6 +84,7 @@ export function MemoryMatch() {
   const finish = (m: number) => {
     setPhase('done');
     const s = secRef.current, key = level!.id, old = readBest()[key];
+    pay('memory', { level: key, sec: s });
     if (!old || m < old.moves || (m === old.moves && s < old.sec)) { const all = { ...readBest(), [key]: { moves: m, sec: s } }; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch {} setBest(all); setFresh(true); }
   };
 
@@ -89,7 +95,7 @@ export function MemoryMatch() {
       <GameBg id="latthe" />
       <header className="mg-top">
         {phase === 'pick' ? <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link> : <button type="button" className="mg-back" onClick={back}>‹ Chọn lại</button>}
-        <h1>Lật Thẻ Linh Thú</h1><span />
+        <h1>Lật Thẻ Linh Thú</h1><InfoTip {...HELP.memory()} />
       </header>
 
       {phase === 'pick' && (
@@ -134,6 +140,7 @@ export function MemoryMatch() {
             <h2>Hoàn thành!</h2>
             <div className="mm-stars" aria-label={`${stars} sao`}>{[1, 2, 3].map((n) => <i key={n} className={n <= stars ? 'on' : ''}>★</i>)}</div>
             <p><b>{moves}</b> lượt · <b>{fmt(sec)}</b></p>
+            <PayLine note={note} />
             {fresh && <p className="mm-new">Kỷ lục mới của mức {level.name}!</p>}
             <div className="mm-btns"><button type="button" className="mg-btn hot" onClick={() => start(level)}>Chơi lại</button><button type="button" className="mg-btn" onClick={back}>Đổi mức</button></div>
             <Link href="/" className="mg-link">Về game</Link>

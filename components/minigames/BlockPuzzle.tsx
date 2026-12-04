@@ -9,6 +9,7 @@ import { loadTex } from '../fx/SkillFx';
 import { HELP } from '../Help';
 import { InfoTip } from '../ds/InfoTip';
 import { GameBg } from './GameBg';
+import { PayLine, usePay } from './pay';
 
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
 // React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
@@ -54,6 +55,7 @@ const spellOf = async (c: B.Cast, art?: [string, string]): Promise<Spell> => {
 
 export function BlockPuzzle() {
   const fx = useFx();
+  const { note, pay, clear } = usePay();
   const [game, setGame] = useState<B.State | null>(null);   // null until the saved game is read (the server draws an empty board)
   const [best, setBest] = useState(0), [record, setRecord] = useState(false);
   const [drag, setDrag] = useState<number | null>(null), [target, setTarget] = useState<{ x: number; y: number } | null>(null);
@@ -82,16 +84,18 @@ export function BlockPuzzle() {
     store(KEY, done ? null : JSON.stringify(game));
     if (game.score > readBest()) { store(BEST, String(game.score)); setBest(game.score); }
     if (!done) return;
+    pay('blocks', { score: game.score });
     // a moment to see the last move (and any lightning) before the result
     const t = setTimeout(() => { setRecord(game.score > bestAtStart.current); setOver(true); sfx('fail'); }, 2200);
     return () => clearTimeout(t);
   }, [game]);
 
   const restart = useCallback(() => {
-    hush();
+    hush(); clear();
+    if (game && !B.isOver(game) && game.score > 0) pay('blocks', { score: game.score });   // a game given up is paid for what it scored (a finished one was paid as it ended)
     bestAtStart.current = readBest(); dr.current = null; tg.current = null;
     setDrag(null); setTarget(null); setTool(null); setBurst(null); setStorm(null); setOver(false); setRecord(false); setGame(B.newGame());
-  }, []);
+  }, [game, pay, clear]);
 
   // particles at a spot of the board, given in cells
   const spot = (cx: number, cy: number) => { const r = board.current?.getBoundingClientRect(); return r ? { x: r.left + (cx / B.N) * r.width, y: r.top + (cy / B.N) * r.height } : {}; };
@@ -220,7 +224,7 @@ export function BlockPuzzle() {
           <span className="bp-meter"><i style={{ transform: `scaleX(${progress})` }} /></span>
           <small>{next ? `${next.name} ${next.at}` : 'Đỉnh phong'}</small>
         </div>
-        <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint}</div>
+        <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint || (!over && note?.text)}</div>
 
         <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
           {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
@@ -291,6 +295,7 @@ export function BlockPuzzle() {
             <p>Cảnh giới <b>{here.name}</b></p>
             <p className="bp-final">{game.score}</p>
             <p>Đã phá <b>{game.lines}</b> hàng và cột</p>
+            <PayLine note={note} />
             {record ? <p className="mm-new">Kỷ lục mới!</p> : <p>Kỷ lục: <b>{best}</b></p>}
             <div className="mm-btns"><button type="button" className="mg-btn hot" onClick={restart}>Tu lại</button><Link href="/tro-choi" className="mg-btn bp-out">Giải Trí</Link></div>
             <Link href="/" className="mg-link">Về game</Link>

@@ -4,6 +4,7 @@ import { TOWER_ON } from '@/lib/features';
 import { BALANCE as B } from '@/lib/balance';
 import * as C from '@/lib/content';
 import * as D from '@/lib/daily';
+import * as MP from '@/lib/minipay';
 import * as PB from '@/lib/pets';
 import * as R from '@/lib/raid';
 import * as TD from '@/lib/today';
@@ -14,7 +15,20 @@ import { Icon } from './ds/Icon';
 // A screen shows numbers, state and actions; the rules live here. Warnings about losing something stay on the screen, in a few words.
 const RARITY_KEY = ['Hoàng', 'Huyền', 'Địa', 'Thiên'];
 
+const capLine = () => `Ba trò giải trí cộng chung tối đa ${MP.DAY_CAP} Linh Thạch mỗi ngày.`;
+
 export const HELP = {
+  fishing: (): Guide => ({ title: 'Câu Cá Linh Thú', lines: [
+    `Mỗi con cá được ${MP.FISH_MIN} đến ${MP.FISH_MAX} Linh Thạch tùy loài: loài càng lớn càng đáng giá.`,
+    'Con dài hơn mức thường của loài được thêm, ngắn hơn thì bớt.',
+    `Cá Dị Biến được gấp ${MP.FISH_MUT} lần.`,
+    capLine(),
+  ] }),
+  memory: (): Guide => ({ title: 'Lật Thẻ Linh Thú', lines: [
+    ...([['de', 'Dễ'], ['vua', 'Vừa'], ['kho', 'Khó']] as const).map(([id, name]) => { const m = MP.MEMORY[id]; return `${name}: ${m.base} Linh Thạch nếu xong trong ${m.par} giây.`; }),
+    'Nhanh hơn thì được thêm, tối đa gấp đôi. Chậm hơn thì giảm dần, còn ít nhất một nửa.',
+    capLine(),
+  ] }),
   blocks: (grace: number, wipe: number, cost: { turn: number; redeal: number; sword: number }, kiepQi: number): Guide => ({ title: 'Xếp Linh Ngọc', lines: [
     'Kéo khối thả lên bàn. Đặt hết ba khối thì có ba khối mới.',
     'Đầy một hàng hoặc một cột thì vỡ, thi triển chiêu theo hệ nhiều nhất trong đường đó. Phá nhiều đường cùng lúc được nhiều điểm hơn.',
@@ -26,6 +40,8 @@ export const HELP = {
     <><b>Phi Kiếm</b> ({cost.sword} Linh Lực): chém sạch một hàng ngang, đầy hay chưa đều được, kể cả Kiếp Thạch. Bấm nút, rồi chạm vào hàng trên bàn. Mỗi ô bị chém được 2 điểm. Bấm lại nút để thôi.</>,
     <><b>Độ kiếp:</b> lên cảnh giới mới thì thiên lôi để lại Kiếp Thạch. Phá hết chúng được thưởng điểm và {kiepQi} Linh Lực.</>,
     'Hết chỗ đặt và không pháp bảo nào cứu được thì hết ván. Ván đang chơi và kỷ lục được giữ trên máy này.',
+    <><b>Linh Thạch:</b> cứ {MP.BLOCK_POINTS} điểm được 1, tối đa {MP.BLOCK_MAX} một ván. Nhận khi hết ván hoặc khi bấm Ván mới.</>,
+    capLine(),
   ] }),
   journey: (offlineCapH: number): Guide => ({ title: 'Hành trình', lines: [
     'Mỗi lần gặp do máy chủ sinh ngẫu nhiên: loài, kích thước, tính cách, Dị Biến.',
