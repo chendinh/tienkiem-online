@@ -256,6 +256,7 @@ export function BlockPuzzle() {
           )}
         </div>
 
+        <div className="bp-dock">
         <div className="bp-tray">
           {[0, 1, 2].map((slot) => {
             const p = game?.tray[slot] || null;
@@ -277,6 +278,7 @@ export function BlockPuzzle() {
               <b>{t.name}</b><small>{t.cost} linh lực</small>
             </button>
           ))}
+        </div>
         </div>
       </section>
 
