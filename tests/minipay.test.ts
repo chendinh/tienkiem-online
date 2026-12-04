@@ -14,11 +14,11 @@ test('mini games: stones by score, fish and time, with a gap between claims and 
   const claim = (b: object, at: number) => G.miniPay(st, b, at);
   assert.equal(claim({ game: 'blocks', score: 1000 }, T0).data.got, 500);
   assert.equal(claim({ game: 'blocks', score: 1000 }, T0 + 1000).data.got, 0);
-  assert.equal(claim({ game: 'blocks', score: 99999 }, T0 + 20000).data.got, MP.BLOCK_MAX);
+  assert.equal(claim({ game: 'blocks', score: 20000 }, T0 + 20000).data.got, 10000);
   st.mini!.got = MP.DAY_CAP - 100;
   assert.equal(claim({ game: 'blocks', score: 99999 }, T0 + 40000).data.got, 100);
   st.mini!.got = MP.DAY_CAP;
-  assert.equal(st.stones - s0, 500 + MP.BLOCK_MAX + 100);
+  assert.equal(st.stones - s0, 500 + 10000 + 100);
   assert.equal(claim({ game: 'blocks', score: 100 }, T0 + 86400000).data.got, 50);
   assert.equal(claim({ game: 'fish', sp: 'koi', cm: 9999, mut: false }, T0).ok, false);
   assert.ok(claim({ game: 'fish', sp: 'koi', cm: 50, mut: false }, T0 + 2 * 86400000).data.got > 0);

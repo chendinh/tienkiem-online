@@ -6,8 +6,7 @@ export const GAP_SEC: Record<MiniGame, number> = { blocks: 10, fish: 5, memory: 
 
 // Xếp Linh Ngọc: the score of a finished (or abandoned) game
 export const BLOCK_POINTS = 2;        // points for one Linh Thạch
-export const BLOCK_MAX = 3000;        // most one game pays
-export const blocksPay = (score: number): number => Math.min(BLOCK_MAX, Math.floor(score / BLOCK_POINTS));
+export const blocksPay = (score: number): number => Math.floor(score / BLOCK_POINTS)   // no ceiling of its own: only the daily one;
 
 // Câu Cá: the kind of fish sets the base (bigger kinds are harder to land), the length against the usual one of its kind scales it, Dị Biến triples it
 export const FISH_MIN = 15, FISH_MAX = 60, FISH_MUT = 3;

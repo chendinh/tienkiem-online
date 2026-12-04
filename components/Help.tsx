@@ -40,7 +40,7 @@ export const HELP = {
     <><b>Phi Kiếm</b> ({cost.sword} Linh Lực): chém sạch một hàng ngang, đầy hay chưa đều được, kể cả Kiếp Thạch. Bấm nút, rồi chạm vào hàng trên bàn. Mỗi ô bị chém được 2 điểm. Bấm lại nút để thôi.</>,
     <><b>Độ kiếp:</b> lên cảnh giới mới thì thiên lôi để lại Kiếp Thạch. Phá hết chúng được thưởng điểm và {kiepQi} Linh Lực.</>,
     'Hết chỗ đặt và không pháp bảo nào cứu được thì hết ván. Ván đang chơi và kỷ lục được giữ trên máy này.',
-    <><b>Linh Thạch:</b> cứ {MP.BLOCK_POINTS} điểm được 1, tối đa {MP.BLOCK_MAX} một ván. Nhận khi hết ván hoặc khi bấm Ván mới.</>,
+    <><b>Linh Thạch:</b> cứ {MP.BLOCK_POINTS} điểm được 1. Nhận khi hết ván hoặc khi bấm Ván mới.</>,
     capLine(),
   ] }),
   journey: (offlineCapH: number): Guide => ({ title: 'Hành trình', lines: [
