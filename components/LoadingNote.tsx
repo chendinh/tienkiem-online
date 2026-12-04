@@ -25,6 +25,9 @@ export function LotusLoad({ label = 'Đang tải…' }: { label?: string }) {
   );
 }
 
+// The lotus alone, small, for a single line that is waiting.
+export const LotusDot = () => <span className="loadLotus"><Img src={C.uiArt('loading')} fb={<Lotus />} /></span>;
+
 // A small notice from the bottom edge while the game is waiting for the server. It appears only if the wait is longer than 200 ms
 // (an action the screen already shows never stays long enough to) and stays a moment after, so it never flashes on and off.
 export function LoadingNote({ active }: { active: boolean }) {

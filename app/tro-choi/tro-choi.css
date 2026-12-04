@@ -51,7 +51,9 @@
 .mm-stars { font-size: 2rem; letter-spacing: 6px; }
 .mm-stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); }
 .mm-stars i.on { color: #f1d173; text-shadow: 0 0 12px rgba(228, 191, 85, 0.6); }
-.mg-paynone { font-size: 0.84rem; opacity: 0.75; }
+.mg-pay { display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; font-size: 0.82rem; line-height: 1.35; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.mg-pay.ok { color: #8fe0a8; opacity: 1; }
+.mg-pay .loadLotus { flex: none; width: 26px; height: 26px; }
 .mm-new { color: #8fe0a8; font-size: 0.9rem; }
 .mm-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .mm-in { transition: none; } .mm-card.match { animation: none; } }
@@ -106,7 +108,8 @@
 .bp-realm small { font-size: 0.68rem; opacity: 0.65; }
 .bp-meter { position: relative; display: block; height: 7px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.09); }
 .bp-meter i { position: absolute; inset: 0; background: linear-gradient(90deg, #8a6a1f, #ffe28a); transform-origin: left; transition: transform 420ms ease; }
-.bp-hint { height: 18px; font-size: 0.8rem; font-weight: 700; color: #ffd86a; white-space: nowrap; }
+.bp-hint .loadLotus { width: 18px; height: 18px; }
+.bp-hint { display: flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; height: 18px; font-size: 0.8rem; font-weight: 700; color: #ffd86a; white-space: nowrap; }
 .bp-hint.warn { color: #c9a8ff; }
 .bp-board { position: relative; isolation: isolate; box-sizing: content-box; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: calc(var(--side) - 8px); aspect-ratio: 1; border: 4px solid #6d5724; border-radius: 10px; background: #0a1621; box-shadow: 0 0 0 1px #e4bf55, 0 0 22px rgba(228, 191, 85, 0.22); touch-action: none; }
 .bp-board.kiep { border-color: #55408c; box-shadow: 0 0 0 1px #b78bff, 0 0 26px rgba(183, 139, 255, 0.45); }

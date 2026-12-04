@@ -9,7 +9,7 @@ import { loadTex } from '../fx/SkillFx';
 import { HELP } from '../Help';
 import { InfoTip } from '../ds/InfoTip';
 import { GameBg } from './GameBg';
-import { PayLine, usePay } from './pay';
+import { PayLine, PayText, usePay } from './pay';
 
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
 // React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
@@ -224,7 +224,7 @@ export function BlockPuzzle() {
           <span className="bp-meter"><i style={{ transform: `scaleX(${progress})` }} /></span>
           <small>{next ? `${next.name} ${next.at}` : 'Đỉnh phong'}</small>
         </div>
-        <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint || (!over && note?.text)}</div>
+        <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint || (!over && note && <PayText note={note} />)}</div>
 
         <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
           {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
