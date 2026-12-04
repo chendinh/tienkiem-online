@@ -180,3 +180,8 @@
 .bp-final { margin: 0; font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .bp-out { display: grid; place-items: center; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .bp-pop, .bp-lane { animation: none; opacity: 0; } .bp-array, .bp-board.shake, .bp-gain, .bp-up, .bp-storm img { animation: none; } }
+
+/* the opening screen of a game: the picture clear (no veil), the title above it and one button at the bottom edge */
+.mg-gate { height: 100dvh; }
+.mg-gate-art { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center bottom; }
+.mg-gate-go { margin: auto auto 0; width: min(100%, 280px); min-height: 52px; font-size: 1.05rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
