@@ -84,3 +84,38 @@
 .fs-entry b { font-size: 0.72rem; line-height: 1.15; }
 .fs-entry small { font-size: 0.64rem; opacity: 0.65; }
 @media (prefers-reduced-motion: reduce) { .fs-hint.hot, .fs-card { animation: none; } }
+
+/* /tro-choi/xep-ngoc: the block puzzle. The board, the score and the three pieces fit the screen with no scrolling. */
+.bp.mg { padding-bottom: calc(10px + env(safe-area-inset-bottom)); gap: 8px; overflow: hidden; overscroll-behavior: none; }
+.bp-info { justify-self: end; }
+.bp-play { --t: min(21px, 5.2vw); --side: min(100%, 440px, calc(100dvh - 52px - 56px - 22px - var(--t) * 5 - 80px - env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: 8px; width: min(100%, 460px); margin: 0 auto; }
+.bp-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: var(--side); min-height: 48px; font-size: 0.8rem; }
+.bp-bar span b { display: block; font-size: 1rem; color: #f1d173; font-variant-numeric: tabular-nums; }
+.bp-bar strong { font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.bp-new { justify-self: end; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.45); background: rgba(255, 255, 255, 0.04); color: #e4bf55; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.bp-new:disabled { opacity: 0.35; cursor: default; }
+.bp-combo { height: 22px; font-size: 0.9rem; font-weight: 700; color: #ffd86a; }
+.bp-board { position: relative; box-sizing: content-box; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: calc(var(--side) - 8px); aspect-ratio: 1; border: 4px solid #1b3041; border-radius: 10px; background: #0a1621; }
+.bp-cell { position: relative; min-width: 0; min-height: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.bp-gem { display: block; box-sizing: border-box; border-radius: 18%; background: var(--c); border: 1px solid rgba(0, 0, 0, 0.35); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.38), inset 3px 0 0 rgba(255, 255, 255, 0.16), inset 0 -4px 0 rgba(0, 0, 0, 0.28), inset -3px 0 0 rgba(0, 0, 0, 0.16); }
+.bp-cell .bp-gem { position: absolute; inset: 1px; }
+.bp-gem.ghost { opacity: 0.42; }
+.bp-gem.will { opacity: 1; filter: brightness(1.3); box-shadow: inset 0 0 0 2px #fff, 0 0 8px var(--c); }
+.bp-fx { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); pointer-events: none; }
+.bp-pop { margin: 1px; animation: bp-pop 420ms ease-out both; }
+@keyframes bp-pop { 25% { transform: scale(1.18); filter: brightness(1.8); } to { transform: scale(0.1) rotate(40deg); opacity: 0; } }
+.bp-gain { position: absolute; left: 0; right: 0; display: grid; justify-items: center; transform: translateY(-50%); text-shadow: 0 2px 4px #000, 0 0 10px #000; animation: bp-gain 900ms ease-out both; }
+.bp-gain b { font-size: 1.25rem; color: #ffd86a; }
+.bp-gain span { font-size: 1.7rem; font-weight: 800; }
+@keyframes bp-gain { from { opacity: 0; margin-top: 14px; } 20%, 70% { opacity: 1; } to { opacity: 0; margin-top: -34px; } }
+.bp-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 440px); margin-top: 4px; }
+.bp-slot { display: grid; place-items: center; min-width: 0; height: calc(var(--t) * 5 + 18px); border-radius: 12px; background: rgba(255, 255, 255, 0.03); touch-action: none; cursor: grab; }
+.bp-slot .bp-piece { --u: var(--t); transition: opacity 160ms; }
+.bp-slot.held .bp-piece { opacity: 0; }
+.bp-slot.stuck .bp-piece { opacity: 0.3; }
+.bp-piece { display: grid; grid-template-columns: repeat(var(--w), var(--u)); grid-template-rows: repeat(var(--h), var(--u)); pointer-events: none; }
+.bp-piece .bp-gem { margin: 1px; }
+.bp-float { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.5)); }
+.bp-final { margin: 0; font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bp-out { display: grid; place-items: center; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .bp-pop { animation: none; opacity: 0; } .bp-gain { animation: none; } }

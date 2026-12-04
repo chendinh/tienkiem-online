@@ -9,6 +9,7 @@ export default function MiniGames() {
       <header className="mg-top"><Link href="/" className="mg-back" aria-label="Về game">‹ Về game</Link><h1>Giải Trí</h1><span /></header>
       <p className="mg-lead">Vài phút giải trí giữa lúc nhân vật đang tu luyện. Chơi cho vui, không ảnh hưởng đến hành trình.</p>
       <div className="mg-list">
+        <Link href="/tro-choi/xep-ngoc" className="mg-card"><b>Xếp Linh Ngọc</b><span>Kéo khối ngọc vào bàn, lấp đầy hàng hoặc cột để phá. Phá liên tiếp điểm càng cao.</span><small>Chơi đến khi hết chỗ</small></Link>
         <Link href="/tro-choi/cau-ca" className="mg-card"><b>Câu Cá Linh Thú</b><span>Ném cần, chờ cá cắn, giật đúng lúc rồi kéo cá lên. Mỗi con có độ dài riêng.</span><small>1–2 phút một mẻ</small></Link>
         <Link href="/tro-choi/lat-the" className="mg-card"><b>Lật Thẻ Linh Thú</b><span>Nhìn kỹ rồi lật từng cặp linh thú giống nhau. Ít lượt và nhanh là tốt.</span><small>1–2 phút một ván</small></Link>
       </div>

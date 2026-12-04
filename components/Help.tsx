@@ -15,6 +15,13 @@ import { Icon } from './ds/Icon';
 const RARITY_KEY = ['Hoàng', 'Huyền', 'Địa', 'Thiên'];
 
 export const HELP = {
+  blocks: (grace: number, wipe: number): Guide => ({ title: 'Xếp Linh Ngọc', lines: [
+    'Kéo khối thả lên bàn. Khối không xoay được. Đặt hết ba khối thì có ba khối mới.',
+    'Đầy một hàng hoặc một cột thì vỡ. Phá nhiều đường cùng lúc được nhiều điểm hơn.',
+    `Liên kích: các lần phá nối nhau thì điểm nhân lên. ${grace} lượt liền không phá thì mất chuỗi.`,
+    `Dọn sạch cả bàn thưởng thêm ${wipe} điểm.`,
+    'Không khối nào còn chỗ đặt thì hết ván. Ván đang chơi và kỷ lục được giữ trên máy này.',
+  ] }),
   journey: (offlineCapH: number): Guide => ({ title: 'Hành trình', lines: [
     'Mỗi lần gặp do máy chủ sinh ngẫu nhiên: loài, kích thước, tính cách, Dị Biến.',
     `Tắt game vẫn tiếp tục tính giờ, tối đa ${offlineCapH} giờ.`,
