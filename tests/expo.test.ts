@@ -447,6 +447,18 @@ test('expo: yes to a swap: a piece of the same rarity and kind goes to the bag i
   const again = withOffer('swap'); const r2 = G.expoDeal(again.st, 99); assert.equal((r2.data as { item: G.Item }).item.name, it.name, 'the same save gets the same piece');
 });
 
+test('expo: a Tiên piece is never swapped for a Tiên one: a Thiên piece of the same kind and its base price', () => {
+  let o: XP.Offer | null = null;
+  for (let n = 1; n <= 30000 && !o; n++) { const x = offerAt(n, 5); if (x && x.kind === 'swap') o = x; }
+  assert.equal(o!.price, 1000);
+  const { st, ids } = withOffer('swap', { tier: 5 }); const i = st.bag.findIndex((x) => x.id === ids[2]);
+  st.bag[i] = { ...st.bag[i], tier: 5 }; const old = st.bag[i], box = st.expo!.box.stones, stones = st.stones;
+  const r = G.expoDeal(st, 99); assert.ok(r.ok, r.msg);
+  const it = (r.data as { item: G.Item }).item;
+  assert.equal(it.tier, 4); assert.equal(it.slot, old.slot); assert.ok(!st.bag.some((x) => x.id === old.id));
+  assert.equal(st.expo!.box.stones, box + G.dissolveValue(old)); assert.equal(st.stones, stones);
+});
+
 test('expo: the price of a piece: the dissolve value plus what the player adds, at most x3; more added, fewer buyers, 2% or less from x2 to x3', () => {
   assert.equal(XP.basePrice(1000), 1000); assert.equal(XP.askPrice(1000), 1000); assert.equal(XP.askPrice(1000, 1200), 2200); assert.equal(XP.askPrice(1000, 99999), 3000);
   assert.equal(XP.buyChance(1000, 0), 10000); assert.equal(XP.buyChance(1000, 1000), 200); assert.ok(XP.buyChance(1000, 3000) > 0 && XP.buyChance(1000, 2000) <= 20);

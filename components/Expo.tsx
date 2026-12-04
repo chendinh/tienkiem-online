@@ -195,16 +195,19 @@ function Get({ o, v, s }: { o: XP.Offer; v: StandView; s: Arts }) {
       <BookLine name={o.book} s={s} />
     </div>
   );
+  // a Tiên piece asked to be swapped: a Thiên piece with higher numbers and the base price on top (never another Tiên)
+  const tien = o.kind === 'swap' && !o.beast && o.tier >= XP.TIEN_TIER;
+  const rt = o.kind === 'gear' || tien ? 4 : o.tier;
   // a random piece or creature: only known once the deal is done
-  const what = o.kind === 'gear' ? <>Món <b style={{ color: C.RCOLOR[4] }}>{C.RARITY[4]}</b> ngẫu nhiên</>
-    : o.beast ? <>Linh Thú ngẫu nhiên</>
-    : <>Món <b style={{ color: C.RCOLOR[o.tier] }}>{C.RARITY[o.tier]}</b> ngẫu nhiên</>;
+  const what = o.beast && o.kind !== 'gear' ? <>Linh Thú ngẫu nhiên</>
+    : <>Món <b style={{ color: C.RCOLOR[rt] }}>{C.RARITY[rt]}</b> ngẫu nhiên{tien && <> + <b className="gold">{fmt(o.price || 0)} Linh Thạch</b></>}</>;
   const note = o.kind === 'gear' ? 'Ngang cấp ngươi, chỉ số cao hơn món Thiên thường'
+    : tien ? `Cùng loại ${v && v.kind === 'item' ? (C.SLOT_VI[v.item.slot] ?? v.item.slot).toLowerCase() : ''}, chỉ số cao hơn món Thiên thường. Linh Thạch bằng ${baseName}, vào hòm quà`
     : o.beast ? `Cùng cỡ ${v && v.kind === 'beast' ? C.SIZE_CLASS[v.beast.cls] : ''}, lực chiến chắc chắn cao hơn`
     : `Cùng loại ${v && v.kind === 'item' ? (C.SLOT_VI[v.item.slot] ?? v.item.slot).toLowerCase() : ''}, đổi xong mới biết chỉ số`;
   return (
     <div className="xSide get">
-      <span className="xSidePic ask" style={{ '--rc': C.RCOLOR[o.kind === 'gear' ? 4 : o.tier] } as CSSProperties}>?</span>
+      <span className="xSidePic ask" style={{ '--rc': C.RCOLOR[rt] } as CSSProperties}>?</span>
       <div className="xSideTx"><b>{what}</b><small>{note}</small></div>
     </div>
   );
@@ -235,7 +238,7 @@ function OfferCard({ o, v, eq, s, onGone, onYes }: { o: XP.Offer; v: StandView; 
 
 // What the player got from a swap: the new piece or creature with its picture and every number (it is in the bag, the stash or the pen now), or the Bí Công.
 // A sale shows nothing: the Linh Thạch are in the chest, collected with the gifts.
-type Got = { kind: 'item'; item: Item; old: string; where: string } | { kind: 'beast'; beast: Beast; old: string } | { kind: 'book'; name: string };
+type Got = { kind: 'item'; item: Item; old: string; where: string; stones?: number } | { kind: 'beast'; beast: Beast; old: string } | { kind: 'book'; name: string };
 function GotModal({ g, eq, s, onClose }: { g: Got; eq: Eq; s: Arts; onClose: () => void }) {
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -244,7 +247,7 @@ function GotModal({ g, eq, s, onClose }: { g: Got; eq: Eq; s: Arts; onClose: () 
       <div className="modalBody xGot" onClick={(e) => e.stopPropagation()}>
         <h3>Giao dịch xong</h3>
         {g.kind === 'item' && <>
-          <p>Đã đổi <b>{g.old}</b> lấy món mới. Món này đã nằm trong {g.where === 'stash' ? 'kho' : 'túi'}.</p>
+          <p>Đã đổi <b>{g.old}</b> lấy món mới. Món này đã nằm trong {g.where === 'stash' ? 'kho' : 'túi'}.{!!g.stones && <> Kèm <b className="gold">{fmt(g.stones)} Linh Thạch</b> trong hòm quà.</>}</p>
           <ItemCard it={g.item} />
           <VsWorn it={g.item} eq={eq} />
         </>}
@@ -290,8 +293,8 @@ export function ExpoPanel({ st, act }: { st: GS; act: Act }) {
     void act('expoDeal', { n: o.n }).then((r) => {
       setDealing(null);
       if (!r.ok) { setNote(r.msg); return; }
-      const d = (r.data || {}) as { kind?: string; item?: Item; beast?: Beast; old?: string; where?: string; name?: string };
-      if ((d.kind === 'swap' || d.kind === 'gear') && d.item) setGot({ kind: 'item', item: d.item, old: d.old || '', where: d.where || 'bag' });
+      const d = (r.data || {}) as { kind?: string; item?: Item; beast?: Beast; old?: string; where?: string; name?: string; stones?: number };
+      if ((d.kind === 'swap' || d.kind === 'gear') && d.item) setGot({ kind: 'item', item: d.item, old: d.old || '', where: d.where || 'bag', stones: d.stones });
       else if (d.kind === 'beast' && d.beast) setGot({ kind: 'beast', beast: d.beast, old: d.old || '' });
       else if (d.kind === 'book' && d.name) setGot({ kind: 'book', name: d.name });
       sfx('chime');

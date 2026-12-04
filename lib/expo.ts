@@ -129,7 +129,8 @@ export function bookFor(el: string, tier: number, level: number, key: string): s
 //         (`extra`, DEFAULT_MARKUP when it goes up, up to twice the base: x3). The buyer pays the asking price give or take HAGGLE (30%), so a price is never quite known.
 //         The more is added, the fewer buyers take it (buyChance): up to x2 most still do at a small markup, from x2 to x3 hardly anyone (2% and less).
 //         Now and then a rich merchant comes (Visitor.rich): always a buy, for any piece it passes, at 2 to 3 times the base.
-//   swap  one for one with a random piece of the same rarity and the same kind (made when the player says yes; it goes to the bag, the stand is free again),
+//   swap  one for one with a random piece of the same rarity and the same kind (made when the player says yes; it goes to the bag, the stand is free again).
+//         A Tiên piece is never swapped for a Tiên one (that multiplied them): it gets a Thiên piece of the same kind with higher numbers than usual, plus its base price in Linh Thạch,
 //   book  a Bí Công of the rarity Địa or Thiên (only for a Địa piece and better), of the visitor's favourite element.
 // A Linh Thú: buy (the base is what the pen pays for it) or swap for another creature of the same size class and always stronger (made when the player says yes).
 // A Dị Biến is never sold: the only deal is `gear`, a Thiên piece of the player's Level whose numbers are a little higher than a Thiên piece usually has.
@@ -152,6 +153,8 @@ const BEAST_W: Record<'buy' | 'swap', number> = { buy: 50, swap: 50 };
 export const SWAP_POWER = [1.08, 1.3] as const;
 /** The numbers of the Thiên piece a Dị Biến is swapped for: this much above what the roll gave. */
 export const GEAR_BOOST = 1.15;
+/** From this rarity (Tiên) a piece is never swapped for one of its own: the visitor gives a Thiên piece (GEAR_BOOST) and the base price. */
+export const TIEN_TIER = 5;
 /** The base price of a piece worth `value`: exactly what it dissolves for (the "Phân giải" number the bag shows). */
 export const basePrice = (value: number): number => Math.max(1, Math.round(value));
 /** The most a player may add on top of the base: twice the base, so the price is at most x3. */
@@ -197,6 +200,7 @@ export function offerOf(v: Visitor, n: number, key: string, at: number, target: 
     return { ...base, price: Math.max(1, Math.round(ask * k)), base: b, ask };
   }
   if (kind === 'book') return { ...base, book: book! };
+  if (kind === 'swap' && x.kind === 'item' && x.tier >= TIEN_TIER) return { ...base, price: basePrice(x.value), base: basePrice(x.value) };
   return base;
 }
 /** The offers the screen should show: only those of visitors that came after it opened (`openedAt` is the visit number it opened on), not already answered or sent away. */

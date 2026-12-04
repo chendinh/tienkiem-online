@@ -1315,11 +1315,14 @@ export function expoDeal(st: GameState, n: unknown): Res {
   if (st.clock - o.at > XP.OFFER_KEEP_MS || !f || f.where === 'eq') { e.offers = e.offers!.filter((x) => x !== o); if (!e.offers.length) delete e.offers; return fail('E_OFFER_GONE'); }
   const arr = f.where === 'bag' ? st.bag : st.stash, old = f.it, key = `${st.seed}|expo|${o.n}|deal`;
   if (o.kind === 'swap') {
-    const it = giftItem(st, old.tier, old.slot, levelOf(st.player), key);
+    // a Tiên piece never brings back a Tiên one: a Thiên piece with higher numbers, and the base price of the Tiên piece to the box of gifts
+    const tien = old.tier >= XP.TIEN_TIER, paid = tien ? XP.basePrice(dissolveValue(old)) : 0;
+    const it = tien ? gearFor(st, levelOf(st.player), key, old.slot) : giftItem(st, old.tier, old.slot, levelOf(st.player), key);
+    if (tien) { noteAlbum(st, it); e.box.stones += paid; }
     arr[f.i] = it;   // the new piece takes the place of the old one in the bag (or the stash), so it always fits; the stand is free again
     e.stands[o.slot] = null;
     e.offers = e.offers!.filter((x) => x.slot !== o.slot); if (!e.offers.length) delete e.offers;
-    return ok(`${o.who.name} đổi ${old.name} lấy ${it.name}.`, { kind: 'swap', name: it.name, tier: it.tier, item: it, old: old.name, where: f.where });
+    return ok(`${o.who.name} đổi ${old.name} lấy ${it.name}${paid ? `, kèm ${paid} Linh Thạch vào hòm quà` : ''}.`, { kind: 'swap', name: it.name, tier: it.tier, item: it, old: old.name, where: f.where, ...(paid ? { stones: paid } : {}) });
   }
   arr.splice(f.i, 1);
   e.stands[o.slot] = null;
@@ -1381,10 +1384,10 @@ export function swapBeast(st: GameState, old: Beast, key: string): Beast {
   be.seen++; be.tamed++; be.maxCm = Math.max(be.maxCm, cm); be.minCm = Math.min(be.minCm, cm);
   return { id: ++st.uid, sp: sp.id, name: sp.name, level, size, cm, cls: sizeClass(size), mut: false, pers, apt, skills, stats, power };
 }
-/** The Thiên piece a Dị Biến is swapped for: of the player's Level, a random kind, every number GEAR_BOOST above the roll. */
-export function gearFor(st: GameState, level: number, key: string): Item {
+/** The Thiên piece a Dị Biến (a random kind) or a Tiên piece (its kind, `slot`) is swapped for: of the player's Level, every number GEAR_BOOST above the roll. */
+export function gearFor(st: GameState, level: number, key: string, slot?: string): Item {
   const tmp = { ...st, streams: newStreams(O.hash32(`xg|${key}`)) } as GameState;
-  const it = genItem(tmp, level, 4, undefined, 0, true);
+  const it = genItem(tmp, level, 4, slot, 0, true);
   st.uid = tmp.uid;
   const up = (v: number) => Math.max(v + 1, Math.round(v * XP.GEAR_BOOST));
   it.impl = { ...it.impl, value: up(it.impl.value) };
