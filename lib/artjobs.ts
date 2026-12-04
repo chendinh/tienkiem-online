@@ -6,7 +6,7 @@ import * as A from './arts';
 import * as C from './content';
 import { keyOfSpec } from './assetKey';
 
-export const ART_GROUPS = ['intro', 'monsters', 'shop', 'zones', 'arenas', 'books', 'buyers', 'pets'] as const;
+export const ART_GROUPS = ['intro', 'monsters', 'shop', 'zones', 'arenas', 'books', 'buyers', 'pets', 'games'] as const;
 export type ArtGroup = (typeof ART_GROUPS)[number];
 export interface ArtJob { name: string; spec: any; dest: string; group: ArtGroup }
 
@@ -18,7 +18,8 @@ export function artJobs(only = ''): ArtJob[] {
   if (want('monsters')) for (const s of C.SPECIES) jobs.push({ name: s.id, spec: monsterSpec(s.id), dest: C.monsterArt(s.id), group: 'monsters' }, { name: `${s.id}_mut`, spec: monsterSpec(s.id, true), dest: C.monsterArt(s.id, true), group: 'monsters' });
   // Phường Thị goods and materials (inventory icons) and the zone and market scenes
   if (want('shop')) for (const id of Object.keys(C.PROP_EN)) jobs.push({ name: id, spec: propSpec(id), dest: id.startsWith('mat_') ? C.matArt(id.slice(4)) : id.startsWith('ui_') ? C.uiArt(id.slice(3)) : C.shopArt(id), group: 'shop' });
-  if (want('zones')) for (const id of Object.keys(C.PLACE_EN).filter((k) => !k.startsWith('arena_'))) jobs.push({ name: `zone_${id}`, spec: placeSpec(id), dest: C.zoneArt(id), group: 'zones' });
+  if (want('zones')) for (const id of Object.keys(C.PLACE_EN).filter((k) => !k.startsWith('arena_') && !k.startsWith('game_'))) jobs.push({ name: `zone_${id}`, spec: placeSpec(id), dest: C.zoneArt(id), group: 'zones' });
+  if (want('games')) for (const id of C.GAME_BGS) jobs.push({ name: `game_${id}`, spec: placeSpec(`game_${id}_v`), dest: C.gameBgArt(id), group: 'games' });
   if (want('arenas')) for (const a of C.ARENAS) jobs.push({ name: `arena_${a.id}`, spec: placeSpec(`arena_${a.id}`), dest: C.arenaArt(a.id), group: 'arenas' });
   if (want('books')) for (const n of [...Object.values(A.TECHS).filter((t) => !t.basic).map((t) => t.name), ...A.METHODS.map((m) => m.name)]) jobs.push({ name: `book_${C.slug(n)}`, spec: bookSpec(n), dest: C.techArt(n), group: 'books' });
   // the portraits of the Khách Cầu Mua: a woman and a man for each kind of cultivator that can ask to buy something (lib/orders.ts)
@@ -84,7 +85,8 @@ export const fixedTodos = (jobs: ArtJob[]): Todo[] => jobs.map((j) => ({ spec: j
 /** The order the owner's button draws in: the few interface pictures first (every player sees them as soon as the tab opens, and there are only a handful), then the item icons, then the other fixed pictures. */
 export function drawOrder(looks: Todo[], fixed: Todo[]): Todo[] {
   const ui = (t: Todo) => !!t.dest && t.dest.startsWith('/art/ui/');
-  return [...fixed.filter(ui), ...looks, ...fixed.filter((t) => !ui(t))];
+  const first = (t: Todo) => ui(t) || t.group === 'games';
+  return [...fixed.filter(first), ...looks, ...fixed.filter((t) => !first(t))];
 }
 
 // Why the image service would refuse a new drawing right now (null when it would not): drawing off, the provider locked, today's money used up, or this instance's hourly limit.

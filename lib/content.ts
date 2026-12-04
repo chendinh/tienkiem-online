@@ -791,3 +791,11 @@ PLACE_EN.arena_thankhu_chuong = 'a wide xianxia duel arena, a flat platform on t
 PLACE_EN.arena_thankhu_thac = 'a wide xianxia duel arena, a flat white jade terrace beside a colossal waterfall pouring down from the sky into a sea of golden clouds, broken stone pillars of an ancient temple, rainbow mist, bright sunlight';
 PROP_EN.bt5 = 'a majestic breakthrough elixir pill of swirling molten gold and jade-green light, circled by a tiny ring of golden clouds and a soft divine halo, in an ornate gold-and-white jade cup on a small carved pedestal';
 PROP_EN.mat_thancot = 'a fragment of an ancient god bone made of pale gold jade-like material, with faint glowing golden veins inside and a soft warm aura';
+
+// Nền các trò Giải Trí (2026-12-04): tiên nữ đang chơi, ảnh dọc cho điện thoại. Thêm ở cuối cùng để không đổi seed của ảnh cũ.
+export const GAME_BGS = ['xepngoc', 'cauca', 'latthe'] as const;
+export type GameBgId = (typeof GAME_BGS)[number];
+PLACE_EN.game_xepngoc_v = 'an elegant fairy maiden in flowing jade-green hanfu holding a glowing cube-shaped jade block in both hands, playing at stacking floating five-element jade blocks (green, blue, red, gold, white) on a jade pavilion terrace';
+PLACE_EN.game_cauca_v = 'an elegant fairy maiden in flowing pale blue hanfu sitting on a mossy rock, fishing with a slender jade rod in a moonlit lotus lake, a glowing spirit koi leaping from the water, deep blue night';
+PLACE_EN.game_latthe_v = 'an elegant fairy maiden in flowing violet hanfu sitting at a low wooden table under blossom trees, happily flipping over a glowing card among face-down cards, violet twilight';
+export const gameBgArt = (id: GameBgId) => zoneArt(`game_${id}_v`);

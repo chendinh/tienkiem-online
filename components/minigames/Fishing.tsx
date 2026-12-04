@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
 import type { FishScene, Fish, Phase } from './fishgl/scene';
+import { GameBg } from './GameBg';
 
 // Câu Cá Linh Thú: the sea, the float, the fish and the tug of war are one PixiJS canvas (fishgl/scene.ts, loaded only here). This file keeps what is better as words:
 // the hint line, the result card and the book (Ngư Phổ). Best lengths are kept in this browser only.
@@ -69,6 +70,7 @@ export function Fishing() {
 
   return (
     <main className="mg fs">
+      <GameBg id="cauca" />
       <header className="mg-top"><Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link><h1>Câu Cá Linh Thú</h1><button type="button" className="mg-back fs-bookbtn" onClick={() => setBook(true)}>Ngư Phổ {caught}/{FISH.length * 2}</button></header>
 
       <div className={`fs-stage ph-${phase}`} ref={host}

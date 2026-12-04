@@ -8,6 +8,7 @@ import { useFx } from '../fx/FxProvider';
 import { loadTex } from '../fx/SkillFx';
 import { HELP } from '../Help';
 import { InfoTip } from '../ds/InfoTip';
+import { GameBg } from './GameBg';
 
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
 // React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
@@ -201,6 +202,7 @@ export function BlockPuzzle() {
 
   return (
     <main className="mg bp">
+      <GameBg id="xepngoc" />
       <header className="mg-top">
         <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link>
         <h1>Xếp Linh Ngọc</h1>

@@ -297,7 +297,10 @@ export function buildPlan(spec: any): Plan {
   if (spec.kind === 'place') {
     const id = oneOf(spec.id, Object.keys(C.PLACE_EN));
     const tall = id.endsWith('_v');   // the phone version: a vertical picture, sky above and ground below, the interesting part in the middle third
-    return { kind: 'place', prompt: tall
+    const game = id.startsWith('game_');   // the background of a mini game: one fairy playing it, low in the picture, so the title and the text above never cover her
+    return { kind: 'place', prompt: game
+      ? `${CORE}. A tall vertical xianxia illustration of ${C.PLACE_EN[id]}. Portrait composition (9:16): the maiden is whole and clearly visible in the lower half, the upper half is calm misty sky with little detail, gracefully and fully clothed, no writing, no letters, no symbols on cards. ${NEG}`
+      : tall
       ? `${CORE}. A tall vertical cinematic xianxia environment concept painting of ${C.PLACE_EN[id]}. Portrait composition (9:16) with sky and distant mountains in the upper part, the scene in the middle and open ground below, no people in the foreground, no writing. ${NEG}`
       : `${CORE}. A wide cinematic xianxia environment concept painting of ${C.PLACE_EN[id]}. Wide landscape composition with open space, no people in the foreground, no writing. ${NEG}`,
       width: tall ? 720 : 1280, height: tall ? 1280 : 720, seed: 6000 + Object.keys(C.PLACE_EN).indexOf(id), pri: 3 };

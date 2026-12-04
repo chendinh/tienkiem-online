@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as C from '@/lib/content';
+import { GameBg } from './GameBg';
 
 // Lật Thẻ Linh Thú: every creature is on two cards; look at them for a moment, then find the pairs from memory. Plain DOM (a few dozen cards need no canvas) and nothing is sent anywhere:
 // the best result of each level is kept in this browser only.
@@ -85,6 +86,7 @@ export function MemoryMatch() {
   const stars = level ? starsOf(moves, level.pairs) : 0;
   return (
     <main className="mg mm">
+      <GameBg id="latthe" />
       <header className="mg-top">
         {phase === 'pick' ? <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link> : <button type="button" className="mg-back" onClick={back}>‹ Chọn lại</button>}
         <h1>Lật Thẻ Linh Thú</h1><span />

@@ -3,6 +3,9 @@
 .fs-stage, .fs-stage * { outline: none; }
 .fs-stage canvas { outline: none; -webkit-tap-highlight-color: transparent; }
 .mg button:focus:not(:focus-visible) { outline: none; }
+/* the fairy behind a mini game: fixed, under everything; her place is the lower half of the picture */
+.mg { position: relative; isolation: isolate; }
+.mg-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-size: cover; background-position: center bottom; }
 /* /tro-choi: mini games, pages of their own (the game is not loaded). A phone held upright is the main screen. */
 .mg { box-sizing: border-box; min-height: 100dvh; padding: 0 14px calc(24px + env(safe-area-inset-bottom)); background: #060d14; color: #e9e4d2; display: flex; flex-direction: column; gap: 12px; }
 .mg-top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; margin: 0 -14px; padding: 0 12px; background: rgba(6, 13, 20, 0.94); border-bottom: 1px solid rgba(212, 175, 55, 0.25); }
@@ -11,6 +14,9 @@
 .mg-lead { margin: 4px 0 0; text-align: center; font-size: 0.88rem; line-height: 1.5; opacity: 0.8; }
 .mg-list, .mm-pick { display: grid; gap: 10px; width: min(100%, 440px); margin: 0 auto; }
 .mg-card { display: grid; gap: 3px; padding: 14px 16px; text-align: left; border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.4); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.mg-card.mg-game { grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
+.mg-game > div { display: grid; gap: 3px; min-width: 0; }
+.mg-emblem { width: 76px; height: 76px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)); }
 .mg-card:active { transform: scale(0.98); }
 .mg-card b { font-size: 1.05rem; color: #f1d173; }
 .mg-card span { font-size: 0.86rem; opacity: 0.85; line-height: 1.4; }
