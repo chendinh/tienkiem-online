@@ -13,7 +13,7 @@ import { InfoTip } from '../ds/InfoTip';
 // React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
 const KEY = 'tutien-bp2', BEST = 'tutien-bp-best';   // 2: gems became the five elements, with Linh Lực and tribulations
 const HUE = ['', '#d9b84a', '#3fae68', '#3b8fe0', '#e2563f', '#a97c4a', '#4a4466'];
-const MARK = ['', '金', '木', '水', '火', '土', '劫'];
+const MARK = [...B.ELS, 'Kiếp'];
 // the techniques a broken line casts, by element: name and the picture (public/art/fx) that crosses the line
 const ARTS: [name: string, tex: string][][] = [[],
   [['Vạn Kiếm Quy Tông', 'blade_wave'], ['Kim Quang Kiếm', 'slash_arc'], ['Phá Giáp Thương', 'thrust']],

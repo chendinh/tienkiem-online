@@ -112,17 +112,17 @@
 @keyframes bp-shake-hard { 12% { transform: translate(-8px, 4px); } 28% { transform: translate(7px, -5px); } 46% { transform: translate(-6px, -3px); } 64% { transform: translate(5px, 4px); } 82% { transform: translate(-3px, 1px); } }
 .bp-cell { position: relative; min-width: 0; min-height: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); container-type: size; }
 .bp-gem { position: relative; display: grid; place-items: center; box-sizing: border-box; font-style: normal; border-radius: 22%; background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.55), transparent 42%), var(--c); border: 1px solid rgba(255, 240, 190, 0.45); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 0 8px rgba(0, 0, 0, 0.22); }
-.bp-gem::after { content: attr(data-mark); font: 700 calc(var(--u, 40px) * 0.5) / 1 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif; color: rgba(255, 252, 235, 0.88); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.bp-gem::after { content: attr(data-mark); font: 700 calc(var(--u, 40px) * 0.34) / 1 var(--font-text, serif); white-space: nowrap; color: rgba(255, 252, 235, 0.88); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .bp-gem.stone { border-color: #b78bff; box-shadow: inset 0 0 10px #12081f, 0 0 7px rgba(183, 139, 255, 0.7); }
 .bp-gem.stone::after { color: #d9c4ff; }
 .bp-cell .bp-gem { position: absolute; inset: 1px; }
-.bp-cell .bp-gem::after { font-size: 52cqmin; }
+.bp-cell .bp-gem::after { font-size: 31cqmin; }
 .bp-gem.ghost { opacity: 0.42; }
 .bp-gem.will { opacity: 1; filter: brightness(1.3); box-shadow: inset 0 0 0 2px #fff, 0 0 8px var(--c); }
 .bp-fx, .bp-storm { position: absolute; inset: 0; pointer-events: none; }
 .bp-fx { z-index: 2; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); container-type: size; }
 .bp-pop { margin: 1px; animation: bp-pop 460ms ease-out both; }
-.bp-pop::after { font-size: 6cqmin; }
+.bp-pop::after { font-size: 3.9cqmin; }
 @keyframes bp-pop { 30% { transform: scale(1.22); filter: brightness(2); } to { transform: scale(0.1) rotate(60deg); opacity: 0; } }
 .bp-turn { position: absolute; inset: 0; }
 .bp-lane { position: absolute; left: 0; width: 100%; height: 12.5%; }
@@ -159,6 +159,7 @@
 .bp-slot.stuck .bp-piece { opacity: 0.3; }
 .bp-piece { display: grid; grid-template-columns: repeat(var(--w), var(--u)); grid-template-rows: repeat(var(--h), var(--u)); pointer-events: none; }
 .bp-piece .bp-gem { margin: 1px; }
+.bp-slot .bp-gem::after { content: none; }   /* too small for a word on the waiting pieces: the colour says the element */
 .bp-float { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.5)); }
 .bp-power { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 440px); }
 .bp-meter.qi { grid-column: 1 / -1; height: 14px; }
