@@ -97,7 +97,7 @@
 /* /tro-choi/xep-ngoc: the block puzzle. Score, realm, board, pieces and treasures fit the screen with no scrolling. Only transforms and opacity move. */
 .bp.mg { padding-bottom: calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; overscroll-behavior: none; background: radial-gradient(ellipse at 50% 38%, #14263a, #060d14 70%); }
 .bp-info { justify-self: end; }
-.bp-play { --t: min(21px, 5.2vw, 2.5dvh); --side: min(100%, 440px, calc(100dvh - 52px - 44px - 18px - 18px - var(--t) * 5 - 14px - 66px - 52px - 16px - env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: 6px; width: min(100%, 460px); margin: 0 auto; }
+.bp-play { --t: min(21px, 5.2vw, 2.5dvh); --side: min(100%, 440px, calc(100dvh - 52px - 44px - 18px - 18px - var(--t) * 5 - 14px - 66px - 52px - env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: 6px; width: min(100%, 460px); margin: 0 auto; }
 .bp-top { grid-template-columns: auto 1fr auto; } .bp-top h1 { text-align: center; }
 .bp-right { display: flex; align-items: center; gap: 6px; justify-self: end; }
 .bp-modes { display: flex; gap: 2px; height: 26px; padding: 2px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.4); background: rgba(10, 22, 33, 0.6); }
