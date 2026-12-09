@@ -97,7 +97,17 @@
 /* /tro-choi/xep-ngoc: the block puzzle. Score, realm, board, pieces and treasures fit the screen with no scrolling. Only transforms and opacity move. */
 .bp.mg { padding-bottom: calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; overscroll-behavior: none; background: radial-gradient(ellipse at 50% 38%, #14263a, #060d14 70%); }
 .bp-info { justify-self: end; }
-.bp-play { --t: min(21px, 5.2vw, 2.5dvh); --side: min(100%, 440px, calc(100dvh - 52px - 44px - 18px - 18px - var(--t) * 5 - 14px - 66px - 52px - 16px - env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: 6px; width: min(100%, 460px); margin: 0 auto; }
+.bp-play { --extra: 34px; --t: min(21px, 5.2vw, 2.5dvh); --side: min(100%, 440px, calc(100dvh - 52px - 44px - 18px - 18px - var(--t) * 5 - 14px - 66px - 52px - 16px - var(--extra) - env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: 6px; width: min(100%, 460px); margin: 0 auto; }
+.bp-play.timed { --extra: 54px; }
+.bp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; box-sizing: border-box; width: var(--side); min-width: min(100%, 300px); height: 28px; padding: 2px; border-radius: 999px; border: 1px solid rgba(212, 175, 55, 0.4); background: rgba(10, 22, 33, 0.6); }
+.bp-modes button { border: 0; border-radius: 999px; background: transparent; color: #e4bf55; font: inherit; font-size: 0.76rem; font-weight: 700; opacity: 0.75; cursor: pointer; }
+.bp-modes button[aria-pressed='true'] { background: linear-gradient(180deg, #ffe28a, #d9b23f); color: #2b1d05; opacity: 1; }
+.bp-clock { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; width: var(--side); min-width: min(100%, 300px); height: 14px; }
+.bp-clock b { min-width: 2.4em; text-align: right; font-size: 0.78rem; font-variant-numeric: tabular-nums; color: #ffe28a; }
+.bp-clock .bp-meter { height: 9px; }
+.bp-clock .bp-meter i { transition: none; background: linear-gradient(90deg, #2f8f6a, #ffe28a); }
+.bp-clock.low b { color: #ff6a4a; }
+.bp-clock.low .bp-meter i { background: linear-gradient(90deg, #b3200f, #ff7a3a); }
 .bp-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: var(--side); min-width: min(100%, 300px); height: 44px; font-size: 0.74rem; line-height: 1.2; }
 .bp-bar span b { display: block; font-size: 0.95rem; color: #f1d173; font-variant-numeric: tabular-nums; }
 .bp-bar strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -112,6 +122,7 @@
 .bp-hint { display: flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; height: 18px; font-size: 0.8rem; font-weight: 700; color: #ffd86a; white-space: nowrap; }
 .bp-hint.warn { color: #c9a8ff; }
 .bp-board { position: relative; isolation: isolate; box-sizing: content-box; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: calc(var(--side) - 8px); aspect-ratio: 1; border: 4px solid #6d5724; border-radius: 10px; background: #0a1621; box-shadow: 0 0 0 1px #e4bf55, 0 0 22px rgba(228, 191, 85, 0.22); touch-action: none; }
+.bp-board.low { border-color: #8c2a17; box-shadow: 0 0 0 1px #ff6a3a, 0 0 22px rgba(255, 70, 30, 0.55); }
 .bp-board.kiep { border-color: #55408c; box-shadow: 0 0 0 1px #b78bff, 0 0 26px rgba(183, 139, 255, 0.45); }
 .bp-board.aim { cursor: crosshair; box-shadow: 0 0 0 2px #fff2b8, 0 0 26px rgba(255, 226, 138, 0.7); }
 .bp-array { position: absolute; inset: 4%; z-index: -1; background: center / contain no-repeat; opacity: 0.16; animation: bp-spin 90s linear infinite; pointer-events: none; }
@@ -185,6 +196,32 @@
 .bp-tool.on b, .bp-tool.on small { color: #1b1405; }
 .bp-final { margin: 0; font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .bp-out { display: grid; place-items: center; text-decoration: none; }
+.bp-fire { --h: clamp(60px, 15vmin, 120px); position: fixed; inset: 0; z-index: 35; pointer-events: none; animation: bp-fire-in 350ms ease-out both; }
+.bp-fire::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 64px 10px rgba(255, 40, 10, 0.6); animation: bp-fire-beat 0.8s ease-in-out infinite alternate; }
+/* a row of flame tongues along each edge: a colour gradient cut by a repeated wedge (wide at the edge, pointed inward); they only stretch and fade, nothing is repainted */
+.bp-fire i { position: absolute; }
+.bp-fire i::before { content: ''; position: absolute; inset: 0; }
+.bp-fire i:nth-child(1) { top: 0; left: 0; right: 0; height: var(--h); transform-origin: top; background: linear-gradient(to bottom, #e3200c, #ff6a1a 45%, rgba(255, 150, 30, 0)); animation: bp-lick-y 0.51s ease-in-out -0.1s infinite alternate;
+  -webkit-mask: conic-gradient(from -12deg at 50% 100%, #000 24deg, transparent 0) 0px 0 / 40px 100% repeat-x; mask: conic-gradient(from -12deg at 50% 100%, #000 24deg, transparent 0) 0px 0 / 40px 100% repeat-x; }
+.bp-fire i:nth-child(1)::before { height: 64%;  transform-origin: top; background: linear-gradient(to bottom, #ffd24a, rgba(255, 140, 30, 0)); animation: bp-lick-y 0.31s ease-in-out -0.07s infinite alternate;
+  -webkit-mask: conic-gradient(from -12deg at 50% 100%, #000 24deg, transparent 0) 13px 0 / 26px 100% repeat-x; mask: conic-gradient(from -12deg at 50% 100%, #000 24deg, transparent 0) 13px 0 / 26px 100% repeat-x; }
+.bp-fire i:nth-child(2) { bottom: 0; left: 0; right: 0; height: var(--h); transform-origin: bottom; background: linear-gradient(to top, #e3200c, #ff6a1a 45%, rgba(255, 150, 30, 0)); animation: bp-lick-y 0.56s ease-in-out -0.2s infinite alternate;
+  -webkit-mask: conic-gradient(from 168deg at 50% 0, #000 24deg, transparent 0) 0px 0 / 40px 100% repeat-x; mask: conic-gradient(from 168deg at 50% 0, #000 24deg, transparent 0) 0px 0 / 40px 100% repeat-x; }
+.bp-fire i:nth-child(2)::before { height: 64%; top: auto; transform-origin: bottom; background: linear-gradient(to top, #ffd24a, rgba(255, 140, 30, 0)); animation: bp-lick-y 0.31s ease-in-out -0.14s infinite alternate;
+  -webkit-mask: conic-gradient(from 168deg at 50% 0, #000 24deg, transparent 0) 13px 0 / 26px 100% repeat-x; mask: conic-gradient(from 168deg at 50% 0, #000 24deg, transparent 0) 13px 0 / 26px 100% repeat-x; }
+.bp-fire i:nth-child(3) { top: 0; bottom: 0; left: 0; width: var(--h); transform-origin: left; background: linear-gradient(to right, #e3200c, #ff6a1a 45%, rgba(255, 150, 30, 0)); animation: bp-lick-x 0.61s ease-in-out -0.3s infinite alternate;
+  -webkit-mask: conic-gradient(from 258deg at 100% 50%, #000 24deg, transparent 0) 0 0px / 100% 40px repeat-y; mask: conic-gradient(from 258deg at 100% 50%, #000 24deg, transparent 0) 0 0px / 100% 40px repeat-y; }
+.bp-fire i:nth-child(3)::before { width: 64%; right: auto; transform-origin: left; background: linear-gradient(to right, #ffd24a, rgba(255, 140, 30, 0)); animation: bp-lick-x 0.31s ease-in-out -0.21s infinite alternate;
+  -webkit-mask: conic-gradient(from 258deg at 100% 50%, #000 24deg, transparent 0) 0 13px / 100% 26px repeat-y; mask: conic-gradient(from 258deg at 100% 50%, #000 24deg, transparent 0) 0 13px / 100% 26px repeat-y; }
+.bp-fire i:nth-child(4) { top: 0; bottom: 0; right: 0; width: var(--h); transform-origin: right; background: linear-gradient(to left, #e3200c, #ff6a1a 45%, rgba(255, 150, 30, 0)); animation: bp-lick-x 0.66s ease-in-out -0.4s infinite alternate;
+  -webkit-mask: conic-gradient(from 78deg at 0 50%, #000 24deg, transparent 0) 0 0px / 100% 40px repeat-y; mask: conic-gradient(from 78deg at 0 50%, #000 24deg, transparent 0) 0 0px / 100% 40px repeat-y; }
+.bp-fire i:nth-child(4)::before { width: 64%; left: auto; transform-origin: right; background: linear-gradient(to left, #ffd24a, rgba(255, 140, 30, 0)); animation: bp-lick-x 0.31s ease-in-out -0.28s infinite alternate;
+  -webkit-mask: conic-gradient(from 78deg at 0 50%, #000 24deg, transparent 0) 0 13px / 100% 26px repeat-y; mask: conic-gradient(from 78deg at 0 50%, #000 24deg, transparent 0) 0 13px / 100% 26px repeat-y; }
+@keyframes bp-lick-y { from { transform: scaleY(0.72); opacity: 0.78; } to { transform: scaleY(1.12); opacity: 1; } }
+@keyframes bp-lick-x { from { transform: scaleX(0.72); opacity: 0.78; } to { transform: scaleX(1.12); opacity: 1; } }
+@keyframes bp-fire-in { from { opacity: 0; } }
+@keyframes bp-fire-beat { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bp-fire, .bp-fire::after, .bp-fire i, .bp-fire i::before { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .bp-pop, .bp-lane { animation: none; opacity: 0; } .bp-array, .bp-board.shake, .bp-gain, .bp-up, .bp-storm img { animation: none; } }
 
 /* the opening screen of a game: the picture clear (no veil), the title above it and one button at the bottom edge */

@@ -112,7 +112,21 @@ test('blocks: the treasures cost Linh Luc, and the game is not over while one ca
   const cut = B.sword({ ...st, energy: 10 }, 0)!;
   assert.deepEqual([cut.cleared.length, cut.state.energy], [4, 10 - B.COST.sword]);
   const bar = B.SHAPES.findIndex((s) => s.w === 3 && s.h === 1);
-  const t = B.turn({ ...state(B.emptyBoard(), [{ s: bar, c: 1 }, null, null]), energy: 3 }, 0)!;
+  assert.equal(B.turn({ ...state(B.emptyBoard(), [{ s: bar, c: 1 }, null, null]), energy: B.COST.turn - 1 }, 0), null, 'one Linh Luc short');
+  const t = B.turn({ ...state(B.emptyBoard(), [{ s: bar, c: 1 }, null, null]), energy: B.COST.turn }, 0)!;
   assert.equal(t.energy, 0);
   assert.equal(B.turn(t, 0)!.tray[0]!.s, bar, 'a charmed piece turns for free');
+});
+
+test('blocks: every treasure needs a full bar of Linh Luc', () => {
+  assert.deepEqual([B.COST.turn, B.COST.redeal, B.COST.sword], [B.ENERGY_MAX, B.ENERGY_MAX, B.ENERGY_MAX]);
+});
+
+test('blocks: the clock of a turn gets shorter with the realm but never below the floor', () => {
+  const secs = B.REALMS.map((_, r) => B.turnSeconds(r));
+  assert.equal(secs[0], B.TURN_BASE);
+  for (let i = 1; i < secs.length; i++) assert.ok(secs[i] <= secs[i - 1]);
+  assert.ok(secs.every((v) => v >= B.TURN_MIN));
+  assert.equal(secs[secs.length - 1], B.TURN_MIN);
+  assert.ok(secs[1] < secs[0]);
 });

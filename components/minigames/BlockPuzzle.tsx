@@ -12,8 +12,9 @@ import { GameBg } from './GameBg';
 import { PayLine, PayText, usePay } from './pay';
 
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
-// React draws again only when the cell it would land on changes. The game in progress and the best score are kept in this browser only.
-const KEY = 'tutien-bp2', BEST = 'tutien-bp-best';   // 2: gems became the five elements, with Linh Lực and tribulations
+// React draws again only when the cell it would land on changes. The free game in progress and the best scores are kept in this browser only.
+// Time mode: the clock of the turn lives in refs and is drawn by the animation frame straight into the bar (no React render per frame); React only hears when the red fire starts or the time is out.
+const KEY = 'tutien-bp2', BEST = 'tutien-bp-best', BEST_T = 'tutien-bp-best-t';   // 2: gems became the five elements, with Linh Lực and tribulations
 const HUE = ['', '#d9b84a', '#3fae68', '#3b8fe0', '#e2563f', '#a97c4a', '#4a4466'];
 const MARK = [...B.ELS, 'Kiếp'];
 // the techniques a broken line casts, by element: name and the picture (public/art/fx) that crosses the line
@@ -27,7 +28,8 @@ const ARTS: [name: string, tex: string][][] = [[],
 const elColor = (el: number) => C.EL[B.ELS[el]]?.color || '#e9d27a';
 const GOLD = '#e9d27a', BOLT = '#b78bff';
 const store = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
-const readBest = () => { try { return Math.max(0, Math.floor(Number(localStorage.getItem(BEST)) || 0)); } catch { return 0; } };
+const bestKey = (m: B.Mode) => (m === 'time' ? BEST_T : BEST);
+const readBest = (m: B.Mode) => { try { return Math.max(0, Math.floor(Number(localStorage.getItem(bestKey(m))) || 0)); } catch { return 0; } };
 const readGame = () => { try { return B.restore(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return null; } };
 const gem = (c: number) => ({ className: `bp-gem${c === B.STONE ? ' stone' : ''}`, 'data-mark': MARK[c], style: { '--c': HUE[c] } as CSSProperties });
 
@@ -57,6 +59,7 @@ export function BlockPuzzle() {
   const fx = useFx();
   const { note, pay, clear } = usePay();
   const [game, setGame] = useState<B.State | null>(null);   // null until the saved game is read (the server draws an empty board)
+  const [mode, setMode] = useState<B.Mode>('free'), [late, setLate] = useState(false), [low, setLow] = useState(false);   // late: the clock ran out
   const [best, setBest] = useState(0), [record, setRecord] = useState(false);
   const [drag, setDrag] = useState<number | null>(null), [target, setTarget] = useState<{ x: number; y: number } | null>(null);
   const [tool, setTool] = useState<'turn' | 'sword' | null>(null);
@@ -65,12 +68,15 @@ export function BlockPuzzle() {
   const board = useRef<HTMLDivElement>(null), float = useRef<HTMLDivElement>(null);
   const dr = useRef<Drag | null>(null), tg = useRef<{ x: number; y: number } | null>(null), seq = useRef(0), bestAtStart = useRef(0);
   const timers = useRef<number[]>([]), run = useRef(0);
+  const gameRef = useRef<B.State | null>(null), turn = useRef({ end: 0, total: 1 }), clockBar = useRef<HTMLElement>(null), clockNum = useRef<HTMLElement>(null);
+  gameRef.current = game;
+  const arm = (realm: number) => { const total = B.turnSeconds(realm) * 1000; turn.current = { end: performance.now() + total, total }; };
   const later = (ms: number, f: () => void) => { timers.current.push(window.setTimeout(f, ms)); };
   const hush = () => { run.current++; timers.current.forEach(clearTimeout); timers.current = []; };
 
   useEffect(() => {
     getAudio();   // follows the sound settings of the game
-    const b = readBest(), g = readGame();
+    const b = readBest('free'), g = readGame();
     setBest(b); bestAtStart.current = b;
     setGame(g || B.newGame());
     loadTex('rune', GOLD).then((t) => t && setRune(t.url));
@@ -81,21 +87,62 @@ export function BlockPuzzle() {
   useEffect(() => {
     if (!game) return;
     const done = B.isOver(game);
-    store(KEY, done ? null : JSON.stringify(game));
-    if (game.score > readBest()) { store(BEST, String(game.score)); setBest(game.score); }
+    if (mode === 'free') store(KEY, done ? null : JSON.stringify(game));   // only the free game is kept; the clock game is not
+    if (game.score > readBest(mode)) { store(bestKey(mode), String(game.score)); setBest(game.score); }
     if (!done) return;
     pay('blocks', { score: game.score });
     // a moment to see the last move (and any lightning) before the result
     const t = setTimeout(() => { setRecord(game.score > bestAtStart.current); setOver(true); sfx('fail'); }, 2200);
     return () => clearTimeout(t);
-  }, [game]);
+  }, [game, mode]);
+
+  // the clock of the turn
+  useEffect(() => {
+    if (mode !== 'time' || over) return;
+    let raf = 0, hiddenAt = 0, lastSec = -1, hot = false;
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const g = gameRef.current;
+      if (!g || B.isOver(g)) return;   // no place left: the result is on its way
+      const { end, total } = turn.current, left = end - performance.now();
+      if (left <= 0) { cancelAnimationFrame(raf); timeUp(g); return; }
+      if (clockBar.current) clockBar.current.style.transform = `scaleX(${left / total})`;
+      const sec = Math.ceil(left / 1000);
+      if (sec !== lastSec) { lastSec = sec; if (clockNum.current) clockNum.current.textContent = `${sec}s`; }
+      const h = left <= Math.max(3000, total * 0.3);   // the last third of the turn, and never less than 3 seconds
+      if (h !== hot) { hot = h; setLow(h); }
+    };
+    // a hidden tab does not burn the turn
+    const vis = () => { if (document.hidden) hiddenAt = performance.now(); else if (hiddenAt) { turn.current.end += performance.now() - hiddenAt; hiddenAt = 0; } };
+    document.addEventListener('visibilitychange', vis);
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); setLow(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, over]);
+  const timeUp = (g: B.State) => {
+    dr.current = null; tg.current = null; setDrag(null); setTarget(null); setTool(null);
+    setLate(true); setRecord(g.score > bestAtStart.current); setOver(true); sfx('fail');
+    pay('blocks', { score: g.score });
+  };
 
   const restart = useCallback(() => {
     hush(); clear();
-    if (game && !B.isOver(game) && game.score > 0) pay('blocks', { score: game.score });   // a game given up is paid for what it scored (a finished one was paid as it ended)
-    bestAtStart.current = readBest(); dr.current = null; tg.current = null;
-    setDrag(null); setTarget(null); setTool(null); setBurst(null); setStorm(null); setOver(false); setRecord(false); setGame(B.newGame());
-  }, [game, pay, clear]);
+    if (game && !late && !B.isOver(game) && game.score > 0) pay('blocks', { score: game.score });   // a game given up is paid for what it scored (a finished one was paid as it ended)
+    bestAtStart.current = readBest(mode); dr.current = null; tg.current = null;
+    setDrag(null); setTarget(null); setTool(null); setBurst(null); setStorm(null); setOver(false); setRecord(false); setLate(false); setGame(B.newGame());
+    if (mode === 'time') arm(0);
+  }, [game, late, mode, pay, clear]);
+  // the other way to play. The free game is already kept; a clock game given up is paid for what it scored
+  const switchMode = (m: B.Mode) => {
+    if (m === mode || !game) return;
+    hush(); clear();
+    if (mode === 'time' && !late && !B.isOver(game) && game.score > 0) pay('blocks', { score: game.score });
+    const g = m === 'free' ? readGame() || B.newGame() : B.newGame();
+    bestAtStart.current = readBest(m); setBest(readBest(m)); dr.current = null; tg.current = null;
+    setDrag(null); setTarget(null); setTool(null); setBurst(null); setStorm(null); setOver(false); setRecord(false); setLate(false);
+    setMode(m); setGame(g);
+    if (m === 'time') arm(g.realm);
+  };
 
   // particles at a spot of the board, given in cells
   const spot = (cx: number, cy: number) => { const r = board.current?.getBoundingClientRect(); return r ? { x: r.left + (cx / B.N) * r.width, y: r.top + (cy / B.N) * r.height } : {}; };
@@ -174,6 +221,7 @@ export function BlockPuzzle() {
     if (m.casts.length && m.state.combo > 1) shouts.push(`Kiếm Ý ×${m.state.combo}`);
     if (!m.casts.length) sfx('tick');
     setGame(m.state);
+    if (mode === 'time') arm(m.state.realm);   // a new turn, as long as the new realm allows
     celebrate(m.placed.cleared.map((i) => ({ i, c: full[i] })), m.casts, shouts, m.gain, m.trib);
   };
 
@@ -206,14 +254,19 @@ export function BlockPuzzle() {
 
   return (
     <main className="mg bp">
+      {mode === 'time' && low && !over && <div className="bp-fire" aria-hidden="true"><i /><i /><i /><i /></div>}
       <GameBg id="xepngoc" />
       <header className="mg-top">
         <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link>
         <h1>Xếp Linh Ngọc</h1>
-        <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS, B.COST, B.KIEP_ENERGY)} className="bp-info" />
+        <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS, B.COST, B.KIEP_ENERGY, { base: B.TURN_BASE, step: B.TURN_STEP, min: B.TURN_MIN })} className="bp-info" />
       </header>
 
-      <section className="bp-play">
+      <section className={`bp-play${mode === 'time' ? ' timed' : ''}`}>
+        <div className="bp-modes" role="group" aria-label="Chế độ chơi">
+          <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')}>Tự do</button>
+          <button type="button" aria-pressed={mode === 'time'} onClick={() => switchMode('time')}>Thời gian</button>
+        </div>
         <div className="bp-bar">
           <span>Kỷ lục <b>{best}</b></span>
           <strong aria-live="polite">{game?.score ?? 0}</strong>
@@ -224,9 +277,10 @@ export function BlockPuzzle() {
           <span className="bp-meter"><i style={{ transform: `scaleX(${progress})` }} /></span>
           <small>{next ? `${next.name} ${next.at}` : 'Đỉnh phong'}</small>
         </div>
+        {mode === 'time' && <div className={`bp-clock${low && !over ? ' low' : ''}`} role="timer" aria-label="Thời gian của lượt"><span className="bp-meter"><i ref={clockBar} /></span><b ref={clockNum} /></div>}
         <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint || (!over && note && <PayText note={note} />)}</div>
 
-        <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
+        <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${mode === 'time' && low && !over ? ' low' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
           {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
           {(game?.board || B.emptyBoard()).map((v, i) => {
             const g = ghost.has(i), w = will.has(i), c = w && held ? held.c : v || (g && held ? held.c : 0), k = c ? gem(c) : null;
@@ -291,9 +345,10 @@ export function BlockPuzzle() {
       {over && game && (
         <div className="mm-end" role="dialog" aria-modal="true" aria-label="Kết quả">
           <div className="mm-endbox">
-            <h2>Tẩu hỏa nhập ma!</h2>
+            <h2>{late ? 'Hết giờ!' : 'Tẩu hỏa nhập ma!'}</h2>
             <p>Cảnh giới <b>{here.name}</b></p>
             <p className="bp-final">{game.score}</p>
+            {late && <p>Hết thời gian của lượt</p>}
             <p>Đã phá <b>{game.lines}</b> hàng và cột</p>
             <PayLine note={note} />
             {record ? <p className="mm-new">Kỷ lục mới!</p> : <p>Kỷ lục: <b>{best}</b></p>}

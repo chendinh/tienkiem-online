@@ -10,7 +10,13 @@ export const COMBO_GRACE = 3;   // a chain of breaks is kept through this many p
 export const WIPE_BONUS = 300;  // the board left completely empty
 
 export const ENERGY_MAX = 10;
-export const COST = { turn: 3, redeal: 5, sword: 7 } as const;
+// every treasure costs a full bar of Linh Lực, so each one is a real choice and cannot be used turn after turn
+export const COST = { turn: ENERGY_MAX, redeal: ENERGY_MAX, sword: ENERGY_MAX } as const;
+// Two ways to play. 'free': no clock, the game in progress is kept in the browser. 'time': every turn (one piece put down) has a clock and the game is lost when it runs out;
+// the higher the realm, the shorter the turn, but never shorter than TURN_MIN so there is always time to look and think as fast as one can.
+export type Mode = 'free' | 'time';
+export const TURN_BASE = 20, TURN_STEP = 2, TURN_MIN = 7;   // seconds
+export const turnSeconds = (realm: number): number => Math.max(TURN_MIN, TURN_BASE - TURN_STEP * realm);
 export const REALMS: { name: string; at: number }[] = [
   { name: 'Luyện Khí', at: 0 }, { name: 'Trúc Cơ', at: 300 }, { name: 'Kim Đan', at: 800 }, { name: 'Nguyên Anh', at: 1600 }, { name: 'Hóa Thần', at: 2800 },
   { name: 'Luyện Hư', at: 4500 }, { name: 'Hợp Thể', at: 7000 }, { name: 'Đại Thừa', at: 10000 }, { name: 'Độ Kiếp', at: 14000 },
