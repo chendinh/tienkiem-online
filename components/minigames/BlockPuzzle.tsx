@@ -108,7 +108,7 @@ export function BlockPuzzle() {
       if (left <= 0) { cancelAnimationFrame(raf); timeUp(g); return; }
       if (clockBar.current) clockBar.current.style.transform = `scaleX(${left / total})`;
       const sec = Math.ceil(left / 1000);
-      if (sec !== lastSec) { lastSec = sec; if (clockNum.current) clockNum.current.textContent = `${sec}s`; }
+      if (sec !== lastSec) { lastSec = sec; if (clockNum.current) clockNum.current.textContent = ` ${sec}s`; }
       const h = left <= Math.max(3000, total * 0.3);   // the last third of the turn, and never less than 3 seconds
       if (h !== hot) { hot = h; setLow(h); }
     };
@@ -256,17 +256,19 @@ export function BlockPuzzle() {
     <main className="mg bp">
       {mode === 'time' && low && !over && <div className="bp-fire" aria-hidden="true"><i /><i /><i /><i /></div>}
       <GameBg id="xepngoc" />
-      <header className="mg-top">
+      <header className="mg-top bp-top">
         <Link href="/tro-choi" className="mg-back">‹ Giải Trí</Link>
         <h1>Xếp Linh Ngọc</h1>
-        <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS, B.COST, B.KIEP_ENERGY, { base: B.TURN_BASE, step: B.TURN_STEP, min: B.TURN_MIN })} className="bp-info" />
+        <div className="bp-right">
+          <div className="bp-modes" role="group" aria-label="Chế độ chơi">
+            <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')}>Tự do</button>
+            <button type="button" aria-pressed={mode === 'time'} onClick={() => switchMode('time')}>Giờ{mode === 'time' && <b ref={clockNum} />}</button>
+          </div>
+          <InfoTip {...HELP.blocks(B.COMBO_GRACE, B.WIPE_BONUS, B.COST, B.KIEP_ENERGY, { base: B.TURN_BASE, step: B.TURN_STEP, min: B.TURN_MIN })} className="bp-info" />
+        </div>
       </header>
 
-      <section className={`bp-play${mode === 'time' ? ' timed' : ''}`}>
-        <div className="bp-modes" role="group" aria-label="Chế độ chơi">
-          <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')}>Tự do</button>
-          <button type="button" aria-pressed={mode === 'time'} onClick={() => switchMode('time')}>Thời gian</button>
-        </div>
+      <section className="bp-play">
         <div className="bp-bar">
           <span>Kỷ lục <b>{best}</b></span>
           <strong aria-live="polite">{game?.score ?? 0}</strong>
@@ -277,10 +279,10 @@ export function BlockPuzzle() {
           <span className="bp-meter"><i style={{ transform: `scaleX(${progress})` }} /></span>
           <small>{next ? `${next.name} ${next.at}` : 'Đỉnh phong'}</small>
         </div>
-        {mode === 'time' && <div className={`bp-clock${low && !over ? ' low' : ''}`} role="timer" aria-label="Thời gian của lượt"><span className="bp-meter"><i ref={clockBar} /></span><b ref={clockNum} /></div>}
         <div className={`bp-hint${game?.kiep || stuck ? ' warn' : ''}`}>{hint || (!over && note && <PayText note={note} />)}</div>
 
         <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${mode === 'time' && low && !over ? ' low' : ''}${tool === 'sword' ? ' aim' : ''}`} onPointerDown={cut}>
+          {mode === 'time' && <span className={`bp-clock${low && !over ? ' low' : ''}`} role="timer" aria-label="Thời gian của lượt"><i ref={clockBar} /></span>}
           {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
           {(game?.board || B.emptyBoard()).map((v, i) => {
             const g = ghost.has(i), w = will.has(i), c = w && held ? held.c : v || (g && held ? held.c : 0), k = c ? gem(c) : null;
