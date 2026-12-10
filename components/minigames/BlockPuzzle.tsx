@@ -181,6 +181,10 @@ export function BlockPuzzle() {
     const sh = B.SHAPES[p.s], r = bd.getBoundingClientRect(), cell = bd.clientWidth / B.N, edge = (r.width - bd.clientWidth) / 2;
     const left = d.x - (sh.w * cell) / 2, top = d.touch ? d.y - sh.h * cell - Math.max(56, cell * 1.3) : d.y - (sh.h * cell) / 2;
     f.style.setProperty('--u', `${cell}px`);
+    if (!f.dataset.k) {   // the piece grows from the size it had in the tray to the size of the board cells, instead of jumping
+      const g = document.querySelector(`.bp-tray .bp-slot:nth-child(${d.slot + 1}) .bp-piece i`), u0 = g ? g.getBoundingClientRect().width + 2 : cell / 2;
+      f.dataset.k = '1'; f.style.setProperty('--k', String(Math.min(1, Math.max(0.2, u0 / cell))));
+    }
     f.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     // the nearest free place among the four cells around the exact spot
     const gx = (left - r.left - edge) / cell, gy = (top - r.top - edge) / cell;
