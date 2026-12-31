@@ -121,7 +121,7 @@
 .bp-hint .loadLotus { width: 18px; height: 18px; }
 .bp-hint { display: flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; height: 18px; font-size: 0.8rem; font-weight: 700; color: #ffd86a; white-space: nowrap; }
 .bp-hint.warn { color: #c9a8ff; }
-.bp-board { position: relative; isolation: isolate; box-sizing: content-box; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: calc(var(--side) - 8px); aspect-ratio: 1; border: 4px solid #6d5724; border-radius: 10px; background: #0a1621; box-shadow: 0 0 0 1px #e4bf55, 0 0 22px rgba(228, 191, 85, 0.22); touch-action: none; }
+.bp-board { position: relative; isolation: isolate; box-sizing: content-box; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: calc(var(--side) - 8px); aspect-ratio: 1; border: 4px solid var(--frame, #6d5724); border-radius: 10px; background: rgb(var(--bd, 10, 22, 33)); box-shadow: 0 0 0 1px var(--halo, #e4bf55), 0 0 22px color-mix(in srgb, var(--halo, #e4bf55) 22%, transparent); touch-action: none; }
 .bp-board.low { border-color: #8c2a17; box-shadow: 0 0 0 1px #ff6a3a, 0 0 22px rgba(255, 70, 30, 0.55); }
 .bp-board.kiep { border-color: #55408c; box-shadow: 0 0 0 1px #b78bff, 0 0 26px rgba(183, 139, 255, 0.45); }
 .bp-board.aim { cursor: crosshair; box-shadow: 0 0 0 2px #fff2b8, 0 0 26px rgba(255, 226, 138, 0.7); }
@@ -140,6 +140,57 @@
 .bp-cell .bp-gem::after { font-size: 31cqmin; }
 .bp-gem.ghost { opacity: 0.42; }
 .bp-gem.will { opacity: 1; filter: brightness(1.3); box-shadow: inset 0 0 0 2px #fff, 0 0 8px var(--c); }
+/* the worlds after the first: the gem is a picture (--g), the board lets the backdrop through, the cells follow the cut of the gem */
+.skin .bp-gem { border: 0; border-radius: 0; background: var(--g) center / 100% 100% no-repeat; box-shadow: none; }
+.skin .bp-gem.will { filter: brightness(1.35) drop-shadow(0 0 3px #fff); box-shadow: none; }
+.bp.skin .bp-board { background: rgba(var(--bd), 0.8); }
+.bp.skin .bp-cell { box-shadow: none; }
+.bp.skin .bp-cell::before { content: ''; position: absolute; inset: 7%; border-radius: 50%; background: color-mix(in srgb, var(--halo) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halo) 20%, transparent); }
+.bp.skin .bp-dock { border-color: color-mix(in srgb, var(--halo) 45%, transparent); background: rgba(var(--bd), 0.86); }
+/* the words over a picture need to stand out from it */
+.bp.skin .bp-bar, .bp.skin .bp-realm, .bp.skin .bp-hint { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+.bp.skin .bp-realm small { opacity: 0.9; }
+.bp.skin .bp-new { background: rgba(var(--bd), 0.75); }
+.bp-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: bp-sky 900ms ease-out both; }
+.bp-sky img { width: 100%; height: 100%; object-fit: cover; }
+.bp-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bd), 0.72), rgba(var(--bd), 0.35) 55%, rgba(var(--bd), 0.2)); }
+@keyframes bp-sky { from { opacity: 0; } }
+.bp-tier { position: relative; padding: 0 10px; border: 0; background: none; color: var(--halo, #e4bf55); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.bp-tier::before { content: ''; position: absolute; inset: -11px 0; }   /* a finger needs more than the line of words */
+.bp-hint > span { font-size: 0.76rem; color: var(--halo, #e4bf55); }
+.bp-hint.luck { color: #fff2b8; text-shadow: 0 0 10px #ffd86a; animation: bp-luck 900ms ease-in-out infinite alternate; }
+@keyframes bp-luck { from { opacity: 0.72; } }
+.bp-board.opens { box-shadow: 0 0 0 2px #fff2b8, 0 0 34px 4px var(--halo, #e4bf55); }
+/* Phá Giới: the next world flies in as a round gate over the board, with its five gems around the words */
+.bp-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; overflow: hidden; border-radius: 6px; pointer-events: none; container-type: size; }
+.bp-portal { position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; margin: -75% 0 0 -75%; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 30px 8px var(--halo); animation: bp-portal 2450ms cubic-bezier(.5, 0, .2, 1) both; }
+.bp-portal img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.bp-portal::after { content: ''; position: absolute; inset: 0; background: rgba(var(--bd), 0.45); }
+@keyframes bp-portal { from { transform: scale(0); } 30%, 72% { transform: scale(1); opacity: 1; } to { transform: scale(1.12); opacity: 0; } }
+.bp-orbit { position: absolute; inset: 0; animation: bp-orbit 2450ms ease-out both; }
+.bp-orbit > span { position: absolute; left: 50%; top: 50%; width: 15cqmin; height: 15cqmin; margin: -7.5cqmin; transform: rotate(var(--a)) translateY(-34cqmin) rotate(calc(-1 * var(--a))); }
+.bp-orbit .bp-gem { width: 100%; height: 100%; --u: 15cqmin; animation: bp-unorbit 2450ms ease-out both; }
+@keyframes bp-orbit { from { transform: rotate(-150deg) scale(0.1); opacity: 0; } 30% { opacity: 1; } 45% { transform: rotate(0) scale(1); } 78% { transform: rotate(14deg) scale(1); opacity: 1; } to { transform: rotate(40deg) scale(1.7); opacity: 0; } }
+@keyframes bp-unorbit { from { transform: rotate(150deg); } 45% { transform: rotate(0); } 78% { transform: rotate(-14deg); } to { transform: rotate(-40deg); } }   /* the words on the gems stay upright */
+.bp-newworld { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; text-shadow: 0 2px 4px #000, 0 0 12px #000, 0 0 22px #000; animation: bp-newworld 2450ms ease-out both; }
+.bp-newworld b { font-size: 2rem; line-height: 1.1; color: #fff2b8; }
+.bp-newworld span { font-size: 1.05rem; font-weight: 800; color: var(--halo); }
+.bp-newworld small { font-size: 0.78rem; }
+@keyframes bp-newworld { from, 18% { opacity: 0; transform: scale(1.6); } 34% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } to { opacity: 0; } }
+.bp-worlds .mm-endbox { width: min(100%, 370px); box-sizing: border-box; }
+.bp-worlds p { font-size: 0.84rem; }
+.bp-worlds ul { display: grid; gap: 7px; margin: 12px 0; padding: 0; list-style: none; max-height: calc(100dvh - 230px); overflow-y: auto; }
+.bp-worlds li { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--halo) 35%, transparent); background: rgb(var(--bd)); text-align: left; }
+.bp-worlds li.now { border-color: var(--halo); }
+.bp-worlds li.no { border-color: rgba(255, 255, 255, 0.12); }
+.bp-worlds li > img { border-radius: 50%; }
+.bp-worlds li.no > img { filter: brightness(0.18) saturate(0); }
+.bp-worlds li b { display: block; font-size: 0.9rem; color: var(--halo); }
+.bp-worlds li.no b { color: inherit; opacity: 0.6; }
+.bp-worlds li small { font-size: 0.72rem; opacity: 0.75; }
+.bp-gems { display: flex; gap: 3px; margin-top: 3px; }
+.bp-gems .bp-gem { width: 20px; height: 20px; }
+.bp-gems .bp-gem::after { content: none; }
 .bp-fx, .bp-storm { position: absolute; inset: 0; pointer-events: none; }
 .bp-fx { z-index: 2; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); container-type: size; }
 .bp-pop { margin: 1px; animation: bp-pop 460ms ease-out both; }
@@ -225,7 +276,7 @@
 @keyframes bp-fire-beat { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bp-float .bp-piece { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .bp-fire, .bp-fire::after, .bp-fire i, .bp-fire i::before { animation: none !important; } }
-@media (prefers-reduced-motion: reduce) { .bp-pop, .bp-lane { animation: none; opacity: 0; } .bp-array, .bp-board.shake, .bp-gain, .bp-up, .bp-storm img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bp-sky, .bp-portal, .bp-orbit, .bp-orbit .bp-gem, .bp-newworld, .bp-hint.luck { animation: none; } .bp-pop, .bp-lane { animation: none; opacity: 0; } .bp-array, .bp-board.shake, .bp-gain, .bp-up, .bp-storm img { animation: none; } }
 
 /* the opening screen of a game: the picture clear (no veil), the title above it and one button at the bottom edge */
 .mg-gate { height: 100dvh; }

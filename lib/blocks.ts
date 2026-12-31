@@ -1,6 +1,7 @@
 // Xếp Linh Ngọc (/tro-choi/xep-ngoc): the rules of the block puzzle, with no screen in them. An 8x8 board, three pieces at a time; a full row or column breaks.
 // Gems carry one of the five elements; a broken line that holds all five pays double (Ngũ Hành Tương Sinh). Breaking lines fills Linh Lực, which pays for the
 // three treasures (turn a piece, new pieces, break a row). Every new realm of score calls a tribulation: stones struck onto the board, to be broken in lines.
+// A board left completely empty breaks through to the next world (Phá Giới): `gates` counts them, and how each world looks is in lib/blockworlds.ts.
 // The game is over when none of the pieces left fits anywhere and no treasure can help.
 export const N = 8;
 export const COLORS = 5;         // 1..5: the elements
@@ -29,7 +30,7 @@ export const stonesFor = (realm: number): number => Math.min(4, 2 + Math.floor((
 export type Cell = readonly [x: number, y: number];
 export interface Shape { cells: Cell[]; w: number; h: number; weight: number }
 export interface Piece { s: number; c: number; r?: 1 }          // shape index, element 1..COLORS; r: a charm is on it, it may be turned freely
-export interface State { board: number[]; tray: (Piece | null)[]; score: number; combo: number; idle: number; lines: number; energy: number; realm: number; kiep: boolean }
+export interface State { board: number[]; tray: (Piece | null)[]; score: number; combo: number; idle: number; lines: number; energy: number; realm: number; kiep: boolean; gates: number }
 
 const shape = (weight: number, ...rows: string[]): Shape => {
   const cells: Cell[] = [];
@@ -110,14 +111,96 @@ export function solvable(board: number[], shapes: number[], budget = 3000): bool
   return go(board, shapes);
 }
 
+// Linh cơ: can the board be left completely empty with these pieces (or some of them), in some order? Fewest pieces first, and a budget as above.
+// The last piece can only do it when the cells then on the board are exactly those of some full rows and columns, and when every cell is in a line
+// that one piece can still fill: these two rule out most of the tries at once.
+const FULL_SIZES = new Set<number>();
+for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) if (r + c) FULL_SIZES.add(N * r + N * c - r * c);
+const LUCK = 1, LUCK_LINES = 5;   // the chance that such a set is looked for, and the most lines it may break
+export const WIPE_MAX = 22;       // a board with more cells than this is not looked at
+export const filled = (board: number[]): number => board.reduce((n, v) => n + (v ? 1 : 0), 0);
+const oneLeft = (b: number[]): boolean => {
+  const row = Array(N).fill(N), col = Array(N).fill(N);   // gaps in each line
+  for (let i = 0; i < b.length; i++) if (b[i]) { row[Math.floor(i / N)]--; col[i % N]--; }
+  return b.every((v, i) => !v || row[Math.floor(i / N)] <= 5 || col[i % N] <= 5);   // 5: the longest piece
+};
+export function wipeable(board: number[], shapes: number[], budget = 4000): boolean {
+  const on = filled(board);
+  if (!on || on > WIPE_MAX) return false;
+  let left = budget;
+  const go = (b: number[], rest: number[], depth: number): boolean => {
+    const n = filled(b);
+    if (depth === 1 && !oneLeft(b)) return false;
+    for (let k = 0; k < rest.length; k++) {
+      if (rest.indexOf(rest[k]) !== k) continue;
+      const s = rest[k], others = rest.filter((_, i) => i !== k);
+      if (depth === 1 && !FULL_SIZES.has(n + SHAPES[s].cells.length)) continue;
+      for (let y = 0; y <= N - SHAPES[s].h; y++) for (let x = 0; x <= N - SHAPES[s].w; x++) {
+        if (!canPlace(b, s, x, y)) continue;
+        if (--left < 0) return false;
+        const after = put(b, { s, c: 1 }, x, y).board;
+        if (depth === 1 ? after.every((v) => !v) : go(after, others, depth - 1)) return true;
+      }
+    }
+    return false;
+  };
+  for (let depth = 1; depth <= shapes.length; depth++) if (go(board, shapes, depth)) return true;
+  return false;
+}
+
 const pickShape = (rnd: () => number): number => {
   let r = rnd() * TOTAL;
   for (let i = 0; i < SHAPES.length; i++) { r -= SHAPES[i].weight; if (r < 0) return i; }
   return 0;
 };
+// Linh cơ, made on purpose: choose a few rows and columns that hold every cell of the board, and cut the gaps in them into at most three pieces. By luck alone such a set
+// almost never comes (a careful player: one emptied board in about 1800 pieces; with this, one in about 100). Returns the shapes (three, the spare ones random), or null when no set turns up.
+export function luckySet(board: number[], rnd: () => number = Math.random): number[] | null {
+  const on = filled(board);
+  if (!on || on > WIPE_MAX) return null;
+  const covers: number[][] = [];   // lines: 0..7 rows, 8..15 columns
+  const pick = (from: number, lines: number[]) => {
+    const open = board.findIndex((v, i) => v && !lines.includes(Math.floor(i / N)) && !lines.includes(N + (i % N)));
+    if (open < 0) { covers.push(lines); return; }
+    if (from >= LUCK_LINES) return;
+    pick(from + 1, [...lines, Math.floor(open / N)]);   // the first cell not held yet needs its row or its column
+    pick(from + 1, [...lines, N + (open % N)]);
+  };
+  pick(0, []);
+  let left = 5000, checks = 3;
+  const cut = (gap: Set<number>, used: number[]): number[] | null => {
+    if (!gap.size) return used;
+    if (used.length === 3 || gap.size > (3 - used.length) * 9) return null;
+    const first = Math.min(...gap), fx = first % N, fy = Math.floor(first / N), off = Math.floor(rnd() * SHAPES.length);
+    for (let k = 0; k < SHAPES.length; k++) {
+      const s = (k + off) % SHAPES.length, cells = SHAPES[s].cells, x = fx - cells[0][0], y = fy;   // the first gap is the first cell of its piece
+      if (--left < 0) return null;
+      if (x < 0 || x + SHAPES[s].w > N || !cells.every(([dx, dy]) => gap.has((y + dy) * N + x + dx))) continue;
+      const rest = new Set(gap);
+      for (const [dx, dy] of cells) rest.delete((y + dy) * N + x + dx);
+      const got = cut(rest, [...used, s]);
+      if (got) return got;
+    }
+    return null;
+  };
+  for (let n = covers.length; n > 0 && left > 0 && checks > 0; n--) {
+    const [lines] = covers.splice(Math.floor(rnd() * n), 1), gap = new Set<number>();
+    for (let i = 0; i < N * N; i++) if (!board[i] && (lines.includes(Math.floor(i / N)) || lines.includes(N + (i % N)))) gap.add(i);
+    const set = cut(gap, []);
+    if (!set) continue;
+    while (set.length < 3) set.push(pickShape(rnd));
+    if (!wipeable(board, set)) { checks--; continue; }   // a line that breaks early can spoil the plan, and the hint on the screen asks the same question
+    for (let i = 2; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [set[i], set[j]] = [set[j], set[i]]; }
+    return set;
+  }
+  return null;
+}
 // three new pieces. A set that can all be put down is looked for; when the board is so full that none turns up, the last set drawn is given as it is.
+// On a board that is nearly empty, a set that can empty it (linh cơ) comes with the chance LUCK.
 export function deal(board: number[], rnd: () => number = Math.random): Piece[] {
   let set: number[] = [];
+  const on = filled(board), lucky = on > 0 && on <= WIPE_MAX && rnd() < LUCK ? luckySet(board, rnd) : null;
+  if (lucky) return lucky.map((s) => ({ s, c: 1 + Math.floor(rnd() * COLORS) }));
   for (let t = 0; t < 24; t++) {
     set = [pickShape(rnd), pickShape(rnd), pickShape(rnd)];
     if (solvable(board, set)) break;
@@ -125,7 +208,7 @@ export function deal(board: number[], rnd: () => number = Math.random): Piece[] 
   return set.map((s) => ({ s, c: 1 + Math.floor(rnd() * COLORS) }));
 }
 
-export const newGame = (rnd: () => number = Math.random): State => ({ board: emptyBoard(), tray: deal(emptyBoard(), rnd), score: 0, combo: 0, idle: 0, lines: 0, energy: 0, realm: 0, kiep: false });
+export const newGame = (rnd: () => number = Math.random): State => ({ board: emptyBoard(), tray: deal(emptyBoard(), rnd), score: 0, combo: 0, idle: 0, lines: 0, energy: 0, realm: 0, kiep: false, gates: 0 });
 
 // the shape after a quarter turn to the right (the list of shapes holds every turn of each of them)
 const sig = (cells: Cell[]) => cells.map(([x, y]) => `${x}.${y}`).sort().join(' ');
@@ -203,7 +286,7 @@ export function play(st: State, slot: number, x: number, y: number, rnd: () => n
   let tray: (Piece | null)[] = st.tray.map((q, i) => (i === slot ? null : q));
   if (tray.every((q) => !q)) tray = deal(placed.board, rnd);
   const energy = Math.min(ENERGY_MAX, st.energy + n + sinh);
-  const done = settle({ ...st, board: placed.board, tray, score: st.score + gain, combo, idle, lines: st.lines + n, energy }, rnd);
+  const done = settle({ ...st, board: placed.board, tray, score: st.score + gain, combo, idle, lines: st.lines + n, energy, gates: st.gates + (wiped ? 1 : 0) }, rnd);
   return { state: done.state, placed, casts, gain, wiped, trib: done.trib };
 }
 
@@ -219,15 +302,15 @@ export function redeal(st: State, rnd: () => number = Math.random): State | null
   return { ...st, energy: st.energy - COST.redeal, tray: deal(st.board, rnd) };
 }
 // Phi Kiếm: one row is cut away, full or not
-export function sword(st: State, row: number, rnd: () => number = Math.random): { state: State; cleared: number[]; cast: Cast; gain: number; trib: Trib } | null {
+export function sword(st: State, row: number, rnd: () => number = Math.random): { state: State; cleared: number[]; cast: Cast; gain: number; wiped: boolean; trib: Trib } | null {
   if (st.energy < COST.sword || row < 0 || row >= N) return null;
   const cleared = Array.from({ length: N }, (_, j) => row * N + j).filter((i) => st.board[i]);
   if (!cleared.length) return null;
   const board = st.board.slice();
   for (const i of cleared) board[i] = 0;
-  const gain = cleared.length * 2;
-  const done = settle({ ...st, board, energy: st.energy - COST.sword, score: st.score + gain }, rnd);
-  return { state: done.state, cleared, cast: { row: true, i: row, el: 1, sinh: false }, gain, trib: done.trib };
+  const wiped = board.every((v) => !v), gain = cleared.length * 2 + (wiped ? WIPE_BONUS : 0);
+  const done = settle({ ...st, board, energy: st.energy - COST.sword, score: st.score + gain, gates: st.gates + (wiped ? 1 : 0) }, rnd);
+  return { state: done.state, cleared, cast: { row: true, i: row, el: 1, sinh: false }, gain, wiped, trib: done.trib };
 }
 
 // a game read back from the browser: anything that does not look right is thrown away
@@ -238,5 +321,5 @@ export function restore(raw: unknown): State | null {
   if (!Array.isArray(s.tray) || s.tray.length !== 3 || !s.tray.every((p) => p === null || (!!p && int(p.s, 0, SHAPES.length - 1) && int(p.c, 1, COLORS))) || s.tray.every((p) => !p)) return null;
   if (![s.score, s.combo, s.idle, s.lines].every((v) => int(v, 0, Number.MAX_SAFE_INTEGER))) return null;
   if (!int(s.energy, 0, ENERGY_MAX) || !int(s.realm, 0, REALMS.length - 1) || typeof s.kiep !== 'boolean') return null;
-  return s;
+  return { ...s, gates: int(s.gates, 0, Number.MAX_SAFE_INTEGER) ? s.gates : 0 };   // games kept before the worlds came have no count
 }
