@@ -1,8 +1,8 @@
 // Linh Thạch paid by the mini games (/tro-choi). The games run in the browser, so the server cannot see them being played: what it trusts is bounded.
-// Each claim is clamped, claims of one game cannot come closer together than a real game takes, and all three games share one daily ceiling.
+// Each claim is clamped, claims of one game cannot come closer together than a real game takes, and all the games share one daily ceiling.
 export const DAY_CAP = 50000;
-export type MiniGame = 'blocks' | 'fish' | 'memory';
-export const GAP_SEC: Record<MiniGame, number> = { blocks: 10, fish: 5, memory: 8 };
+export type MiniGame = 'blocks' | 'fish' | 'memory' | 'slide';
+export const GAP_SEC: Record<MiniGame, number> = { blocks: 10, fish: 5, memory: 8, slide: 8 };
 
 // Xếp Linh Ngọc: the score of a finished (or abandoned) game
 export const BLOCK_POINTS = 2;        // points for one Linh Thạch
@@ -17,11 +17,18 @@ export function fishPay(cm: number, usual: number, lo: number, hi: number, mut: 
 }
 
 // Lật Thẻ: each level has a base, paid at its par time; faster pays up to double, slower down to half
-export const MEMORY: Record<string, { base: number; par: number; min: number }> = {
+type Timed = Record<string, { base: number; par: number; min: number }>;
+export const MEMORY: Timed = {
   de: { base: 40, par: 25, min: 6 }, vua: { base: 70, par: 40, min: 8 }, kho: { base: 120, par: 55, min: 10 },
 };
-export function memoryPay(level: string, sec: number): number {
-  const m = MEMORY[level];
+// Ghép Tranh: paid the same way
+export const SLIDE: Timed = {
+  de: { base: 80, par: 60, min: 6 }, vua: { base: 260, par: 180, min: 20 }, kho: { base: 600, par: 420, min: 45 },
+};
+function timedPay(table: Timed, level: string, sec: number): number {
+  const m = Object.hasOwn(table, level) ? table[level] : undefined;
   if (!m || sec < m.min) return 0;
   return Math.round(m.base * Math.max(0.5, Math.min(2, 1 - (sec - m.par) / m.par)));
 }
+export const memoryPay = (level: string, sec: number) => timedPay(MEMORY, level, sec);
+export const slidePay = (level: string, sec: number) => timedPay(SLIDE, level, sec);

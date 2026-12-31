@@ -285,3 +285,71 @@
 .mg-gate { height: 100dvh; }
 .mg-gate-art { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center bottom; }
 .mg-gate-go { margin: auto auto 0; width: min(100%, 280px); min-height: 52px; font-size: 1.05rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+
+/* /tro-choi/ghep-tranh: the sliding puzzle. The album first (a picture not done yet is an old ink sheet, a finished one has its colours), then one picture on the screen. Only transforms and opacity move. */
+.gt-info { justify-self: end; }
+.gt small { color: inherit; }
+.gt-pick { display: grid; gap: 12px; width: min(100%, 560px); margin: 0 auto; }
+.gt-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.35); background: rgba(255, 255, 255, 0.03); }
+.gt-levels button { display: grid; gap: 1px; min-height: 46px; place-content: center; border: 0; border-radius: 10px; background: none; color: #e4bf55; font: inherit; cursor: pointer; }
+.gt-levels button[aria-pressed='true'] { background: linear-gradient(180deg, #ffe28a, #d9b23f); color: #2b1d05; }
+.gt-levels small { font-size: 0.72rem; opacity: 0.75; }
+.gt-resume { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 14px; border: 1px solid var(--el); background: color-mix(in srgb, var(--el) 10%, #0b1822); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gt-resume img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; }
+.gt-resume b { display: block; font-size: 0.95rem; color: #f1d173; }
+.gt-resume small { font-size: 0.78rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.gt-resume i { font-style: normal; font-size: 1.5rem; color: #e4bf55; }
+.gt-count { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; }
+.gt-count b { color: #f1d173; font-variant-numeric: tabular-nums; }
+.gt-count .mg-btn { font-size: 0.84rem; }
+.gt-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 10px; }
+.gt-pic { position: relative; display: grid; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.gt-pic img { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid rgba(233, 228, 210, 0.22); filter: grayscale(1) sepia(0.35) brightness(0.72); }
+.gt-pic.got img { filter: none; border: 2px solid var(--el); }
+.gt-pic.full img { border-color: #f1d173; box-shadow: 0 0 0 1px #6d5724, 0 0 14px rgba(241, 209, 115, 0.4); }
+.gt-pic:active { transform: scale(0.97); }
+.gt-pic small { font-size: 0.74rem; line-height: 1.2; text-align: center; opacity: 0.75; }
+.gt-pic.got small { opacity: 1; }
+.gt-marks { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; padding: 4px 5px; border-radius: 99px; background: rgba(4, 10, 16, 0.6); }
+.gt-marks i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid rgba(241, 209, 115, 0.65); }
+.gt-marks i.on { background: #ffd86a; }
+
+.gt-on.mg { padding-bottom: calc(10px + env(safe-area-inset-bottom)); overflow: hidden; }
+.gt-bg { position: fixed; inset: -4%; z-index: -1; pointer-events: none; background-size: cover; background-position: center; }
+.gt-play { --side: max(230px, min(100%, 520px, calc(100dvh - 52px - 24px - 196px - 44px - env(safe-area-inset-bottom)))); display: grid; justify-items: center; align-content: center; gap: 12px; flex: 1; }
+.gt-bar { width: var(--side); }
+.gt-frame { box-sizing: border-box; width: var(--side); padding: 6px; border-radius: 12px; border: 1px solid #e4bf55; background: linear-gradient(145deg, #6d5724, #2b210c 45%, #6d5724); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
+.gt-board { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: #071019; box-shadow: inset 0 0 18px #000; touch-action: none; cursor: pointer; }
+.gt-tile { position: absolute; left: 0; top: 0; width: calc(100% / var(--n)); height: calc(100% / var(--n)); padding: 1px; border: 0; background: none; cursor: pointer; touch-action: none; transform: translate(calc(var(--x) * 100% + var(--dx, 0px)), calc(var(--y) * 100% + var(--dy, 0px))); transition: transform 130ms ease-out; }
+.deal .gt-tile { transition: transform 560ms cubic-bezier(.45, 0, .2, 1); }
+.gt-tile i { position: relative; display: block; width: 100%; height: 100%; border-radius: 5px; background-size: calc(var(--n) * 100%) calc(var(--n) * 100%); }
+.gt-tile i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 0 0 1px rgba(255, 240, 200, 0.14), inset 0 -2px 3px rgba(0, 0, 0, 0.45); }
+.gt-tile:focus-visible { outline: 2px solid #fff2b8; outline-offset: -3px; z-index: 1; }
+.gt-tile b { display: none; position: absolute; left: 4px; top: 4px; min-width: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 6px; background: rgba(4, 10, 16, 0.62); color: #fbe9a8; font-size: 0.7rem; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.gt-board.nums .gt-tile b { display: block; }
+.gt-whole { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
+.gt-whole.on { opacity: 1; pointer-events: auto; }
+.done .gt-whole { transition: opacity 700ms ease 160ms; }
+.done .gt-frame { animation: gt-glow 1100ms ease-out both; }
+@keyframes gt-glow { 35% { transform: scale(1.025); } }
+.done .gt-frame { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 34px color-mix(in srgb, var(--el) 60%, transparent); }
+.gt-shine { position: absolute; inset: -20% 0; width: 45%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 250, 225, 0.6), transparent); animation: gt-shine 1000ms 420ms ease-in-out both; }
+@keyframes gt-shine { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+/* the tools and the result take the same room, so the picture does not jump when it is finished */
+.gt-foot { box-sizing: border-box; width: var(--side); min-width: min(100%, 300px); height: 184px; }
+.gt-tools { display: flex; align-items: flex-start; gap: 14px; }
+.gt-tools > div { display: grid; flex: 1; gap: 10px; }
+.gt-tools .mg-btn, .gt-result .mg-btn { background-color: rgba(8, 18, 27, 0.75); }
+.gt-result .mg-btn.hot { background-color: #e4bf55; }
+.gt-tools .mg-btn:disabled { opacity: 0.45; }
+.gt-thumb { display: grid; gap: 5px; padding: 0; border: 0; background: none; color: #e4bf55; font: inherit; cursor: pointer; }
+.gt-thumb img { width: 118px; height: 118px; border-radius: 10px; border: 1px solid rgba(228, 191, 85, 0.7); }
+.gt-thumb[aria-pressed='true'] img { box-shadow: 0 0 0 2px #fff2b8; }
+.gt-thumb small { font-size: 0.8rem; text-align: center; }
+.gt-result { text-align: center; animation: gt-in 420ms 420ms ease both; }
+@keyframes gt-in { from { opacity: 0; transform: translateY(10px); } }
+.gt-result h2 { margin: 0; font-size: 1.2rem; color: #f1d173; }
+.gt-result p { margin: 4px 0; font-variant-numeric: tabular-nums; }
+.gt-result em { font-style: normal; color: #8fe0a8; }
+.gt-result .mm-btns { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .gt-tile, .deal .gt-tile, .gt-whole, .done .gt-whole { transition: none; } .done .gt-frame, .gt-result { animation: none; } .gt-shine { display: none; } }

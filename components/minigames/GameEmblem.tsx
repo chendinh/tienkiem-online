@@ -53,3 +53,17 @@ export const CardsEmblem = () => (
     <path d="M22 18 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#fbe9a8" />
   </Medal>
 );
+// Bức tranh núi trăng cắt thành chín mảnh, thiếu một mảnh đang được đẩy vào
+export const ScrollEmblem = () => (
+  <Medal id="scroll" from="#8a4a3c" to="#2a0f16">
+    <defs><clipPath id="em-scroll-cut">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={24 + (i % 3) * 16.5} y={24 + Math.floor(i / 3) * 16.5} width="15" height="15" rx="2.5" />)}</clipPath></defs>
+    <rect x="21" y="21" width="54" height="54" rx="5" fill="#1a0a10" stroke={RIM} strokeWidth="1.8" />
+    <g clipPath="url(#em-scroll-cut)">
+      <rect x="22" y="22" width="52" height="52" fill="#fbe3b4" />
+      <circle cx="60" cy="35" r="7" fill="#e8604a" />
+      <path d="M22 62 L37 38 L47 54 L55 45 L74 66 V74 H22 Z" fill="#3c7a78" />
+      <path d="M22 70 Q34 59 48 67 T74 64 V74 H22 Z" fill="#1f4a55" />
+    </g>
+    <path d="M71 64.500 H61 M65 60.500 L61 64.500 L65 68.500" fill="none" stroke="#fbe9a8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </Medal>
+);

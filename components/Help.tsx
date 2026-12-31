@@ -15,7 +15,7 @@ import { Icon } from './ds/Icon';
 // A screen shows numbers, state and actions; the rules live here. Warnings about losing something stay on the screen, in a few words.
 const RARITY_KEY = ['Hoàng', 'Huyền', 'Địa', 'Thiên'];
 
-const capLine = () => `Ba trò giải trí cộng chung tối đa ${MP.DAY_CAP} Linh Thạch mỗi ngày.`;
+const capLine = () => `Các trò giải trí cộng chung tối đa ${MP.DAY_CAP} Linh Thạch mỗi ngày.`;
 
 export const HELP = {
   fishing: (): Guide => ({ title: 'Câu Cá Linh Thú', lines: [
@@ -26,6 +26,14 @@ export const HELP = {
   ] }),
   memory: (): Guide => ({ title: 'Lật Thẻ Linh Thú', lines: [
     ...([['de', 'Dễ'], ['vua', 'Vừa'], ['kho', 'Khó']] as const).map(([id, name]) => { const m = MP.MEMORY[id]; return `${name}: ${m.base} Linh Thạch nếu xong trong ${m.par} giây.`; }),
+    'Nhanh hơn thì được thêm, tối đa gấp đôi. Chậm hơn thì giảm dần, còn ít nhất một nửa.',
+    capLine(),
+  ] }),
+  slide: (): Guide => ({ title: 'Ghép Tranh Linh Thú', lines: [
+    'Chạm hoặc kéo một mảnh cùng hàng, cùng cột với ô trống để đẩy nó sang. Đẩy được cả dãy một lần.',
+    'Ghép xong một bức thì bức đó lên màu trong họa quyển. Đủ cả ba mức thì có khung vàng.',
+    'Bức đang ghép dở được giữ lại để ghép tiếp. Họa quyển và kỷ lục giữ trên máy này.',
+    ...([['de', 'Dễ'], ['vua', 'Vừa'], ['kho', 'Khó']] as const).map(([id, name]) => { const m = MP.SLIDE[id]; return `${name}: ${m.base} Linh Thạch nếu xong trong ${m.par / 60} phút.`; }),
     'Nhanh hơn thì được thêm, tối đa gấp đôi. Chậm hơn thì giảm dần, còn ít nhất một nửa.',
     capLine(),
   ] }),

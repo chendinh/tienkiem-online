@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import './tro-choi.css';
-import { CardsEmblem, FishEmblem, JadeEmblem } from '@/components/minigames/GameEmblem';
+import { CardsEmblem, FishEmblem, JadeEmblem, ScrollEmblem } from '@/components/minigames/GameEmblem';
 
 export const metadata = { title: 'Giải Trí · Tiên Kiếm', robots: { index: false, follow: false } };
 // The mini games: pages of their own, outside the game. The game is not loaded here, so nothing of the journey runs while one is played, and the only thing it changes in the save is the Linh Thạch paid for a result (lib/minipay.ts).
@@ -13,6 +13,7 @@ export default function MiniGames() {
         <Link href="/tro-choi/xep-ngoc" className="mg-card mg-game"><JadeEmblem /><div><b>Xếp Linh Ngọc</b><span>Xếp ngũ hành linh ngọc, phá hàng để thi triển chiêu thức, dùng pháp bảo và vượt thiên kiếp.</span><small>Chơi đến khi hết chỗ</small></div></Link>
         <Link href="/tro-choi/cau-ca" className="mg-card mg-game"><FishEmblem /><div><b>Câu Cá Linh Thú</b><span>Ném cần, chờ cá cắn, giật đúng lúc rồi kéo cá lên. Mỗi con có độ dài riêng.</span><small>1–2 phút một mẻ</small></div></Link>
         <Link href="/tro-choi/lat-the" className="mg-card mg-game"><CardsEmblem /><div><b>Lật Thẻ Linh Thú</b><span>Nhìn kỹ rồi lật từng cặp linh thú giống nhau. Ít lượt và nhanh là tốt.</span><small>1–2 phút một ván</small></div></Link>
+        <Link href="/tro-choi/ghep-tranh" className="mg-card mg-game"><ScrollEmblem /><div><b>Ghép Tranh Linh Thú</b><span>Đẩy từng mảnh qua ô trống cho tới khi bức tranh liền lại, sưu tập đủ họa quyển linh thú.</span><small>1–10 phút một bức</small></div></Link>
       </div>
     </main>
   );
