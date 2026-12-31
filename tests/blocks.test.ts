@@ -5,7 +5,7 @@ import { newStreams, next } from '../lib/rng';
 const mulberry = (seed: number) => { const s = newStreams(seed); return () => next(s, 'gen'); };
 
 const dot = 0, square3 = B.SHAPES.findIndex((s) => s.w === 3 && s.h === 3 && s.cells.length === 9);
-const state = (board: number[], tray: (B.Piece | null)[]): B.State => ({ board, tray, score: 0, combo: 0, idle: 0, lines: 0, energy: 0, realm: 0, kiep: false, gates: 0 });
+const state = (board: number[], tray: (B.Piece | null)[]): B.State => ({ board, tray, score: 0, combo: 0, idle: 0, lines: 0, energy: 0, realm: 0, kiep: false, gates: 0, gateAt: 300 });
 
 test('blocks: a piece cannot leave the board or cover another', () => {
   const b = B.emptyBoard();
@@ -131,12 +131,17 @@ test('blocks: the clock of a turn gets shorter with the realm but never below th
   assert.ok(secs[1] < secs[0]);
 });
 
-test('blocks: an emptied board breaks through to the next world, by a piece or by the sword', () => {
+test('blocks: with the gate open an emptied board breaks through to the next world, by a piece or by the sword', () => {
   const b = B.emptyBoard();
   for (let i = 0; i < 7; i++) b[i] = 2;
-  const st = state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]);
+  const st = { ...state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), score: 400, realm: 1 };
   const m = B.play(st, 0, 7, 0)!;
-  assert.ok(m.wiped);
+  assert.ok(m.wiped && m.broke);
+  assert.equal(m.state.gateAt, 1600, 'the next gate is a realm well ahead');
+  assert.ok(!B.gateOpen(m.state));
+  const shut = B.play({ ...st, gateAt: 5000 }, 0, 7, 0)!;
+  assert.ok(shut.wiped && !shut.broke);
+  assert.deepEqual([shut.state.gates, shut.state.gateAt, shut.gain], [0, 5000, m.gain]);
   assert.equal(m.state.gates, 1);
   assert.equal(B.play(st, 0, 7, 1)!.state.gates, 0);
   const cut = B.sword({ ...st, energy: B.ENERGY_MAX }, 0)!;
@@ -145,8 +150,9 @@ test('blocks: an emptied board breaks through to the next world, by a piece or b
 });
 
 test('blocks: a game kept before the worlds came is still read', () => {
-  const { gates, ...old } = B.newGame(mulberry(5));
-  assert.equal(gates, 0);
+  const { gates, gateAt, ...old } = B.newGame(mulberry(5));
+  assert.deepEqual([gates, gateAt], [0, 300]);
+  assert.equal(B.restore({ ...old, gates: 2, score: 900 })!.gateAt, 1600);
   assert.equal(B.restore(old)!.gates, 0);
   assert.equal(B.restore({ ...old, gates: 4 })!.gates, 4);
   assert.equal(B.restore({ ...old, gates: -1 })!.gates, 0);
@@ -160,7 +166,7 @@ test('blocks: a lucky set really can empty the board', () => {
   assert.ok(!B.wipeable(B.emptyBoard(), [dot, dot, dot]));
   let seen = 0;
   for (let k = 1; k <= 20; k++) {
-    const set = B.deal(b, mulberry(k)).map((p) => p.s);
+    const set = B.deal(b, mulberry(k), true).map((p) => p.s);
     assert.equal(set.length, 3);
     if (B.wipeable(b, set)) seen++;
   }
