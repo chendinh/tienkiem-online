@@ -201,6 +201,7 @@ export function miniPay(st: GameState, b: any, now: number): Res {
   if (g === 'blocks' && int(b.score, 1_000_000)) amt = MP.blocksPay(b.score);
   else if (g === 'memory' && typeof b.level === 'string' && int(b.sec, 86400)) amt = MP.memoryPay(b.level, b.sec);
   else if (g === 'slide' && typeof b.level === 'string' && int(b.sec, 86400)) amt = MP.slidePay(b.level, b.sec);
+  else if (g === 'link' && int(b.level, 1000) && int(b.sec, 86400)) amt = MP.linkPay(b.level, b.sec);
   else if (g === 'fish' && typeof b.sp === 'string' && int(b.cm, 100_000)) {
     const water = C.SPECIES.filter((s) => s.el.includes('Thủy')), sp = water.find((s) => s.id === b.sp);
     if (!sp || b.cm > Math.ceil(sp.cm * 1.3)) return fail('E_BAD_REQUEST');

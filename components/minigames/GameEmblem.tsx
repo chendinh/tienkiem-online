@@ -24,6 +24,20 @@ export const JadeEmblem = () => (
     <path d="M27 72 H69" stroke={RIM} strokeWidth="2" strokeLinecap="round" />
   </Medal>
 );
+// Hai ô ngọc mang dấu chân linh thú, nối với nhau bằng một đường sáng gấp khúc
+const pawTile = (x: number, y: number) => (
+  <g transform={`translate(${x} ${y})`}>
+    <rect y="3" width="27" height="29" rx="6" fill="#5f8f5a" /><rect width="27" height="29" rx="6" fill="#fdf6df" stroke={RIM} strokeWidth="1.4" />
+    <g fill="#c2542f"><ellipse cx="13.5" cy="19" rx="5.600" ry="4.600" /><circle cx="6.800" cy="13" r="2.300" /><circle cx="11" cy="9" r="2.300" /><circle cx="16" cy="9" r="2.300" /><circle cx="20.200" cy="13" r="2.300" /></g>
+  </g>
+);
+export const LinkEmblem = () => (
+  <Medal id="link" from="#2f7f86" to="#0a1f2c">
+    <path d="M30 36 V20 H72 V58" fill="none" stroke="#ffd95e" strokeWidth="7" strokeOpacity="0.35" strokeLinejoin="round" />
+    <path d="M30 36 V20 H72 V58" fill="none" stroke="#fff6cf" strokeWidth="2.6" strokeLinejoin="round" />
+    {pawTile(16, 34)}{pawTile(54, 47)}
+  </Medal>
+);
 // Cá linh vọt lên khỏi sóng dưới trăng
 export const FishEmblem = () => (
   <Medal id="fish" from="#2c5d8f" to="#0a1730">

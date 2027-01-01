@@ -29,6 +29,16 @@ export const HELP = {
     'Nhanh hơn thì được thêm, tối đa gấp đôi. Chậm hơn thì giảm dần, còn ít nhất một nửa.',
     capLine(),
   ] }),
+  link: (): Guide => ({ title: 'Nối Linh Thú', lines: [
+    'Chạm hai linh thú giống nhau. Nối được khi đường đi không bị ô nào chắn và rẽ nhiều nhất hai lần. Đường đi được vòng ra ngoài bàn.',
+    'Mỗi ải có một thế trận: nối xong một cặp thì các ô trôi theo hướng ghi trên thanh giờ.',
+    'Ô viền vàng là Dị Biến. Nối được cặp này thì linh thú nối giúp thêm một cặp. Nối liền tay năm cặp cũng được giúp.',
+    'Ô đóng băng chưa chọn được. Nối một cặp ở sát bên thì băng vỡ.',
+    'Hết đường nối thì bàn tự đảo lại, không mất gì.',
+    `Xong trong 60% thời gian được 3 sao. Ải 1 khoảng ${MP.linkBase(1)} Linh Thạch, ải 12 khoảng ${MP.linkBase(12)}. Nhanh hơn thì được thêm, tối đa gấp đôi.`,
+    'Chế độ Thư thả không giới hạn giờ. Ván đang chơi, sao và Thú Phổ giữ trên máy này.',
+    capLine(),
+  ] }),
   slide: (): Guide => ({ title: 'Ghép Tranh Linh Thú', lines: [
     'Chạm hoặc kéo một mảnh cùng hàng, cùng cột với ô trống để đẩy nó sang. Đẩy được cả dãy một lần.',
     'Ghép xong một bức thì bức đó lên màu trong họa quyển. Đủ cả ba mức thì có khung vàng.',

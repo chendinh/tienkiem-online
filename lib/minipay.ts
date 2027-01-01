@@ -1,8 +1,10 @@
+import { LV_MAX, pairsOf, secondsOf } from './link';
+
 // Linh Thạch paid by the mini games (/tro-choi). The games run in the browser, so the server cannot see them being played: what it trusts is bounded.
 // Each claim is clamped, claims of one game cannot come closer together than a real game takes, and all the games share one daily ceiling.
 export const DAY_CAP = 50000;
-export type MiniGame = 'blocks' | 'fish' | 'memory' | 'slide';
-export const GAP_SEC: Record<MiniGame, number> = { blocks: 10, fish: 5, memory: 8, slide: 8 };
+export type MiniGame = 'blocks' | 'fish' | 'memory' | 'slide' | 'link';
+export const GAP_SEC: Record<MiniGame, number> = { blocks: 10, fish: 5, memory: 8, slide: 8, link: 15 };
 
 // Xếp Linh Ngọc: the score of a finished (or abandoned) game
 export const BLOCK_POINTS = 2;        // points for one Linh Thạch
@@ -32,3 +34,11 @@ function timedPay(table: Timed, level: string, sec: number): number {
 }
 export const memoryPay = (level: string, sec: number) => timedPay(MEMORY, level, sec);
 export const slidePay = (level: string, sec: number) => timedPay(SLIDE, level, sec);
+
+// Nối Linh Thú: later boards have more tiles and pay more; paid at 60% of the clock of the board (three stars)
+export const MINI_LINK_MIN = 0.7;   // seconds a pair: nobody plays a whole board faster
+export const linkBase = (lv: number) => 100 + 30 * Math.min(lv, 24);
+export function linkPay(lv: number, sec: number): number {
+  if (!Number.isInteger(lv) || lv < 1 || lv > LV_MAX) return 0;
+  return timedPay({ x: { base: linkBase(lv), par: Math.round(secondsOf(lv) * 0.6), min: Math.floor(pairsOf(lv) * MINI_LINK_MIN) } }, 'x', sec);
+}
