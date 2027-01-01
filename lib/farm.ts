@@ -14,6 +14,8 @@ export function hash(...n: number[]): number {
   for (const v of n) { h ^= v | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; }
   return (h >>> 0) / 4294967296;
 }
+// A quiet sit by the water or under the old tree brings strength back.
+export const calm = (s: Farm, sec: number, spot: boolean) => { s.en = Math.min(maxEn(s), s.en + sec * (spot ? 6 : 2.5)); };
 export const rainy = (day: number) => day > 2 && seasonOf(day) !== 3 && hash(day, 77) < 0.22;
 
 // ---------- spirit herbs. season -1: any season; the order is that of public/art/pixel/herbs.png
@@ -62,7 +64,7 @@ export type Farm = {
   v: 1; sex: 'm' | 'f'; day: number; min: number; gold: number; en: number; hp: number; lv: number; xp: number;
   plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>; seed: string;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
-  herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
+  fit: number; sky: 1; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
 };
 // the land that can be tilled, in tiles of the farm map
 export const FIELD = { x: 4, y: 12, w: 12, h: 9 };
@@ -72,7 +74,7 @@ export const key = (x: number, y: number) => `${x},${y}`;
 export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
     v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { 's:thanhlinh': 6, 's:camlo': 3, phu0: 5, dan: 2 }, chest: {}, seed: 's:thanhlinh',
-    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, herbs: {}, seen: {}, quest: 0, done: {},
+    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, herbs: {}, seen: {}, quest: 0, done: {},
   };
   // a corner the last owner left: three ripe herbs, and some almost there
   for (const x of [6, 7, 8]) { st.plots[key(x, 13)] = { h: 'thanhlinh', g: 2 }; st.plots[key(x, 14)] = { h: x === 7 ? 'camlo' : 'thanhlinh', g: 1 }; st.plots[key(x, 15)] = {}; }
@@ -101,7 +103,8 @@ export function readFarm(v: unknown): Farm | null {
   const ids = new Set(SPECIES.map((s) => s.id));
   st.beasts = (Array.isArray(o.beasts) ? o.beasts : []).filter((b) => b && ids.has(b.sp)).map((b, i) => ({ id: i + 1, sp: b.sp, ...(b.mut ? { mut: 1 as const } : {}), lv: Math.floor(num(b.lv, 1, 99, 1)), xp: num(b.xp, 0, 1e9, 0), love: num(b.love, 0, 100, 0), ...(b.pet ? { pet: 1 as const } : {}) }));
   const was = (o.beasts || []).findIndex?.((b) => b?.id === o.mate); st.nextId = st.beasts.length + 1; st.mate = was >= 0 && st.beasts[was] ? st.beasts[was].id : 0;
-  st.deep = Math.floor(num(o.deep, 0, 9999, 0)); st.quest = Math.floor(num(o.quest, 0, QUESTS.length, 0));
+  st.deep = Math.floor(num(o.deep, 0, 9999, 0)); if (!o.sky) st.deep = Math.floor(st.deep / 5) * ROOMS;   // the first version had five floors to a region
+  st.fit = Math.floor(num(o.fit, 0, 3, 0)); st.quest = Math.floor(num(o.quest, 0, QUESTS.length, 0));
   for (const [k, n] of Object.entries(o.herbs || {})) if (HERBS.some((h) => h.id === k)) st.herbs[k] = Math.floor(num(n, 0, 1e9, 0));
   for (const [k, n] of Object.entries(o.seen || {})) if (ids.has(k.replace('_mut', ''))) st.seen[k] = n === 2 ? 2 : 1;
   for (const [k, n] of Object.entries(o.done || {})) st.done[k] = num(n, 0, 1e9, 0);
@@ -203,28 +206,53 @@ export function buy(s: Farm, id: string, n = 1): boolean {
   s.gold -= c; give(s.bag, id, n); mark(s, 'buy'); if (id[0] === 's') s.seed = id; return true;
 }
 
-// ---------- Yêu Lâm: the forest, floor by floor. Five floors to a region, the fifth holds its lord; after the last region it starts over, stronger
+// ---------- Vân Đài: terraces of stone over the clouds. Ten rooms to a region: the fifth is a place to rest, the tenth holds its lord.
+// A run is one way up: what is learned on the way is forgotten at the end, what was picked up is kept. After the last region it starts over, stronger.
+export const ROOMS = 10, REST = 5;
 export type Region = { key: string; name: string; els: string[]; lords: string[]; dark: number };
 export const REGIONS: Region[] = [
-  { key: 'thanhvan', name: 'Thanh Vân Lâm', els: ['Mộc', 'Thổ'], lords: ['hung', 'thiencay', 'baha'], dark: 0 },
-  { key: 'hannguyet', name: 'Hàn Nguyệt Cốc', els: ['Thủy', 'Âm'], lords: ['hacbao', 'sa', 'thaothiet'], dark: 0.34 },
-  { key: 'xichviem', name: 'Xích Viêm Địa', els: ['Hỏa', 'Kim'], lords: ['bachho', 'chuclong', 'kimlong'], dark: 0.1 },
+  { key: 'thanhvan', name: 'Thanh Vân Đài', els: ['Mộc', 'Thổ'], lords: ['hung', 'thiencay', 'baha'], dark: 0 },
+  { key: 'hannguyet', name: 'Hàn Nguyệt Đài', els: ['Thủy', 'Âm'], lords: ['hacbao', 'sa', 'thaothiet'], dark: 0.34 },
+  { key: 'xichviem', name: 'Xích Viêm Đài', els: ['Hỏa', 'Kim'], lords: ['bachho', 'chuclong', 'kimlong'], dark: 0.1 },
   { key: 'loivan', name: 'Lôi Vân Đài', els: ['Lôi', 'Dương'], lords: ['loi', 'thienloi', 'bachtrach'], dark: 0.26 },
-  { key: 'thankhu', name: 'Vạn Cổ Thần Khư', els: ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Âm', 'Dương'], lords: ['tyhuu', 'tatphuong', 'kimlong'], dark: 0.06 },
+  { key: 'thankhu', name: 'Thần Khư Đài', els: ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Lôi', 'Âm', 'Dương'], lords: ['tyhuu', 'tatphuong', 'kimlong'], dark: 0.06 },
 ];
-export const regionOf = (f: number) => REGIONS[Math.floor((f - 1) / 5) % REGIONS.length];
-export const isLord = (f: number) => f % 5 === 0;
+export const regionOf = (f: number) => REGIONS[Math.floor((f - 1) / ROOMS) % REGIONS.length];
+export const isLord = (f: number) => f % ROOMS === 0;
+export const isRest = (f: number) => f % ROOMS === REST;
 export const spOf = (id: string): Species => SPECIES.find((s) => s.id === id)!;
 /** Who lives on a floor: the tamer kinds first, wilder ones deeper in the region and on later rounds. */
 export function dwellers(f: number): Species[] {
-  const r = regionOf(f), round = Math.floor((f - 1) / 25), all = SPECIES.filter((s) => r.els.includes(s.el[0]) && !r.lords.includes(s.id)).sort((a, b) => b.tame - a.tame);
-  const step = (f - 1) % 5, from = Math.min(all.length - 4, Math.floor(all.length * step * 0.14)), to = Math.min(all.length, Math.ceil(all.length * (0.38 + step * 0.16 + round * 0.3)));
+  const r = regionOf(f), round = Math.floor((f - 1) / (ROOMS * REGIONS.length)), all = SPECIES.filter((s) => r.els.includes(s.el[0]) && !r.lords.includes(s.id)).sort((a, b) => b.tame - a.tame);
+  const step = ((f - 1) % ROOMS) / 2, from = Math.min(all.length - 4, Math.floor(all.length * step * 0.14)), to = Math.min(all.length, Math.ceil(all.length * (0.38 + step * 0.16 + round * 0.3)));
   return all.slice(Math.max(0, from), Math.max(from + 4, to));
 }
-export const lordOf = (f: number) => { const r = regionOf(f); return r.lords[Math.floor((f - 1) / 25) % r.lords.length]; };
-export const foeStats = (sp: Species, f: number, lord = false) => ({ hp: Math.round((26 + f * 11 + f * f * 0.2) * sp.f[0] * (lord ? 8 : 1)), atk: Math.round((8 + f * 2.1) * sp.f[2] * (lord ? 1.35 : 1)), spd: 26 + 12 * sp.f[4] + Math.min(14, f * 0.3) });
-export const foeXp = (f: number, lord = false) => Math.round((4 + f * 1.3) * (lord ? 6 : 1));
-export const foeGold = (f: number, lord = false) => Math.round((4 + f * 1.5) * (lord ? 8 : 1));
+export const lordOf = (f: number) => { const r = regionOf(f); return r.lords[Math.floor((f - 1) / (ROOMS * REGIONS.length)) % r.lords.length]; };
+export const foeStats = (sp: Species, f: number, lord = false) => ({ hp: Math.round((26 + f * 6 + f * f * 0.13) * sp.f[0] * (lord ? 12 : 1)), atk: Math.round((5 + f * 0.62) * sp.f[2] * (lord ? 1.25 : 1)), spd: 26 + 12 * sp.f[4] + Math.min(14, f * 0.3) });
+export const foeXp = (f: number, lord = false) => Math.round((3 + f * 0.6) * (lord ? 8 : 1));
+export const foeGold = (f: number, lord = false) => Math.round((4 + f * 0.8) * (lord ? 10 : 1));
+// ---------- what is learned on the way up: one of three at each step
+export type Skill = { id: string; name: string; text: string; max: number };
+export const SKILLS: Skill[] = [
+  { id: 'song', name: 'Song Kiếm', text: 'Mỗi lượt bắn thêm một kiếm nối sau', max: 2 }, { id: 'phan', name: 'Phân Quang Kiếm', text: 'Thêm một kiếm bay song song', max: 2 },
+  { id: 'tan', name: 'Tán Hoa Kiếm', text: 'Thêm hai kiếm bay chéo', max: 2 }, { id: 'hau', name: 'Hồi Mã Kiếm', text: 'Thêm một kiếm bay ra sau', max: 1 },
+  { id: 'xuyen', name: 'Xuyên Vân', text: 'Kiếm xuyên qua yêu thú', max: 1 }, { id: 'doi', name: 'Đạn Chỉ', text: 'Kiếm bật lại khi chạm mép đài', max: 2 },
+  { id: 'lien', name: 'Truy Hồn', text: 'Kiếm nảy sang yêu thú gần đó', max: 2 }, { id: 'hoa', name: 'Hỏa Linh', text: 'Kiếm thiêu đốt yêu thú trong 3 giây', max: 2 },
+  { id: 'bang', name: 'Băng Linh', text: 'Kiếm làm yêu thú chậm lại', max: 1 }, { id: 'loi', name: 'Lôi Linh', text: 'Sét lan sang hai yêu thú gần đó', max: 2 },
+  { id: 'vong', name: 'Hộ Thân Kiếm', text: 'Kiếm bay vòng quanh người', max: 3 }, { id: 'tran', name: 'Vạn Kiếm Trận', text: 'Vài giây một lần, kiếm rơi từ trời xuống', max: 2 },
+  { id: 'cong', name: 'Kiếm Ý', text: 'Công tăng 25%', max: 5 }, { id: 'toc', name: 'Tật Phong', text: 'Xuất kiếm nhanh hơn 20%', max: 4 },
+  { id: 'bao', name: 'Phá Quân', text: 'Thêm 15% cơ hội bạo kích', max: 3 }, { id: 'mau', name: 'Kim Cương Thể', text: 'Sinh lực tối đa tăng 25%, hồi ngay phần tăng', max: 4 },
+  { id: 'hut', name: 'Hồi Xuân Quyết', text: 'Hạ một yêu thú hồi 3% sinh lực', max: 2 }, { id: 'than', name: 'Đạp Vân Bộ', text: 'Đi nhanh hơn, có 12% né đòn', max: 2 },
+  { id: 'giap', name: 'Kim Chung Tráo', text: 'Đầu mỗi đài có khiên đỡ một đòn', max: 2 }, { id: 'thu', name: 'Linh Thú Tâm Ấn', text: 'Linh thú đánh mạnh hơn 60%', max: 3 },
+];
+export const SKILL = (id: string) => SKILLS.find((x) => x.id === id)!;
+export type Learned = Record<string, number>;
+export function offer(have: Learned, mate: boolean, n = 3, rnd: () => number = Math.random): string[] {
+  const pool = SKILLS.filter((x) => (have[x.id] || 0) < x.max && (mate || x.id !== 'thu')).map((x) => x.id), out: string[] = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  return out;
+}
+export const runNeed = (lv: number) => 3 + lv;   // creatures to the next lesson of a run; a lord counts for several
 export const MUT_ODDS = 0.05;
 /** Chance that a talisman holds: the weaker the creature and the better the paper, the surer. The first one ever always holds. */
 export function tameOdds(s: Farm, sp: Species, left: number, mul: number, mut = false, lord = false): number {
@@ -249,16 +277,16 @@ export const QUESTS: Quest[] = [
   { text: 'Gieo hạt vào ô đất trống', k: 'sow', n: 3, gold: 20 },
   { text: 'Tưới nước cho linh thảo', k: 'water', n: 6, gold: 30 },
   { text: 'Bỏ linh thảo vào Hòm Giao cạnh nhà', k: 'ship', n: 3, gold: 30, item: ['phu0', 2] },
-  { text: 'Qua cổng phía nam vào Yêu Lâm, hạ yêu thú', k: 'kill', n: 3, gold: 50 },
-  { text: 'Đánh yếu một con rồi ném phù thu phục', k: 'tame', n: 1, gold: 60, item: ['phu0', 3] },
+  { text: 'Qua cổng phía nam lên Vân Đài, hạ yêu thú', k: 'kill', n: 3, gold: 50 },
+  { text: 'Lại gần yêu thú quy phục để thu phục nó', k: 'tame', n: 1, gold: 60, item: ['phu0', 3] },
   { text: 'Về nhà ngủ tới sáng', k: 'sleep', n: 1, gold: 40 },
   { text: 'Vuốt ve linh thú trong chuồng', k: 'pet', n: 1, gold: 40, item: ['dan', 2] },
   { text: 'Mua hạt giống ở Tiệm', k: 'buy', n: 1, gold: 30, item: ['s:camlo', 3] },
-  { text: 'Hạ chúa tể tầng 5 của Yêu Lâm', k: 'lord', n: 1, gold: 300, item: ['s:tuvan', 3] },
+  { text: 'Hạ chúa tể Thanh Vân Đài', k: 'lord', n: 1, gold: 300, item: ['s:tuvan', 3] },
   { text: 'Nâng cấp một món ở Tiệm', k: 'up', n: 1, gold: 200, item: ['phu1', 2] },
   { text: 'Thu hoạch 40 linh thảo', k: 'pick', n: 40, gold: 500, item: ['s:uminh', 3] },
   { text: 'Thu phục 10 linh thú', k: 'tame', n: 10, gold: 1000, item: ['phu2', 2] },
-  { text: 'Hạ 5 chúa tể của Yêu Lâm', k: 'lord', n: 5, gold: 3000, item: ['phu2', 3] },
+  { text: 'Hạ 5 chúa tể Vân Đài', k: 'lord', n: 5, gold: 3000, item: ['phu2', 3] },
 ];
 export function questDone(s: Farm): Quest | null {
   const q = QUESTS[s.quest]; if (!q || (s.done[q.k] || 0) < q.n) return null;

@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from 'react';
 import * as F from '@/lib/farm';
 import { SPECIES } from '@/lib/content';
-import { BEAST, SCENE } from './art';
-import { FarmGame, type Hud } from './game';
+import { BEAST, SCENE, V } from './art';
+import { FarmGame, type Hud, type RunEnd } from './game';
 
-// Nông Trại Tu Tiên: buttons, panels and the save. The land and the fights are one canvas (game.ts). The save stays in this browser.
+// Nông Trại Tu Tiên: buttons, panels and the save. The land (game.ts) and the terraces over the clouds (sky.ts) are one canvas. The save stays in this browser.
 const SAVE = 'tutien-nt-save';
-type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | null;
+type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | 'pause' | null;
 type Caught = { sp: string; mut: boolean; how: 'new' | 'same' | 'full' };
 export type FarmProps = { base?: string; back?: ReactNode; sound?: (n: string) => void; wake?: () => void };
 const read = (): F.Farm | null => { try { return F.readFarm(JSON.parse(localStorage.getItem(SAVE) || 'null')); } catch { return null; } };
@@ -18,6 +18,7 @@ const clock = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padSta
 export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
   const [st, setSt] = useState<F.Farm | null>(null), [ready, setReady] = useState(false), [, redraw] = useState(0);
   const [hud, setHud] = useState<Hud | null>(null), [panel, setPanel] = useState<Panel>(null), [say, setSay] = useState<{ id: number; text: string; icon?: string } | null>(null);
+  const [learn, setLearn] = useState<{ ids: string[]; rest: boolean } | null>(null), [over, setOver] = useState<RunEnd | null>(null);
   const [caught, setCaught] = useState<Caught | null>(null), [morning, setMorning] = useState<F.Morning | null>(null);
   const cv = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), game = useRef<FarmGame | null>(null), nub = useRef<HTMLDivElement>(null), pad = useRef<{ id: number; x: number; y: number } | null>(null), seq = useRef(0), snd = useRef(sound);
   snd.current = sound;
@@ -28,15 +29,14 @@ export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
     if (!st || !cv.current) return;
     let late = 0; const save = () => { if (!late) late = window.setTimeout(() => { late = 0; write(st); }, 800); };
     const tell = (text: string, icon?: string) => { const id = ++seq.current; setSay({ id, text, icon }); setTimeout(() => setSay((s) => s?.id === id ? null : s), 2600); };
-    const night = (faint: boolean) => { const m = F.sleep(st, faint); write(st); setMorning(m); };
-    const g = new FarmGame(cv.current, st, base, { hud: setHud, panel: (p) => setPanel(p), say: tell, caught: (sp, mut, how) => setCaught({ sp, mut, how }), faint: () => { g.paused = true; night(true); }, save, sound: (n) => snd.current?.(n) });
+    const g = new FarmGame(cv.current, st, base, { hud: setHud, panel: (p) => setPanel(p), say: tell, caught: (sp, mut, how) => setCaught({ sp, mut, how }), learn: (ids, rest) => setLearn({ ids, rest }), over: (o) => setOver(o), save, sound: (n) => snd.current?.(n) });
     game.current = g; (window as unknown as { __farm?: FarmGame }).__farm = g; g.start().then(() => { g.paused = false; });
     const fit = () => g.fit(), flush = () => write(st), hide = () => { if (document.hidden) { g.clearInput(); write(st); } };
     addEventListener('resize', fit); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', hide);
     return () => { g.stop(); clearTimeout(late); write(st); removeEventListener('resize', fit); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hide); };
   }, [st, base]);
 
-  const open = !!(panel || caught || morning);
+  const open = !!(panel || caught || morning || learn || over);
   useEffect(() => { const g = game.current; if (!g || !hud) return; g.paused = open; if (open) { g.clearInput(); if (nub.current) nub.current.style.opacity = '0'; pad.current = null; } }, [open, hud]);
   const show = (p: Panel) => { game.current?.clearInput(); setPanel(p); };
   const close = () => { game.current?.refreshPals(); game.current?.check(); setPanel(null); };
@@ -53,7 +53,7 @@ export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
     const on = (e: KeyboardEvent) => {
       const g = game.current; if (!g) return; const isDown = e.type === 'keydown';
       if (open) { if (isDown && e.code === 'Escape' && panel) close(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake?.(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyK') g.skill(); if (e.code === 'KeyL' || e.code === 'ShiftLeft') g.dash(); if (e.code === 'KeyI') g.throwPhu(); if (e.code === 'KeyB') show('bag'); }
+      if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake?.(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyB') show('bag'); }
     };
     addEventListener('keydown', on); addEventListener('keyup', on); return () => { removeEventListener('keydown', on); removeEventListener('keyup', on); };
   });
@@ -64,12 +64,12 @@ export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
   if (!ready) return <main className="nt" />;
   if (!st) return (
     <main className="nt nt-first"><div className="nt-back">{back}</div>
-      <h1>Nông Trại<br />Tu Tiên</h1><p>Trồng linh thảo, nuôi linh thú, vào rừng diệt yêu.</p>
-      <div className="nt-pair">{(['m', 'f'] as const).map((s) => <button key={s} type="button" onClick={() => begin(s)}><Hero base={base} row={s === 'm' ? 0 : 1} /><b>{s === 'm' ? 'Nam tu' : 'Nữ tu'}</b></button>)}</div>
+      <h1>Nông Trại<br />Tu Tiên</h1><p>Trồng linh thảo, nuôi linh thú, lên Vân Đài luyện kiếm.</p>
+      <div className="nt-pair">{(['m', 'f'] as const).map((s) => <button key={s} type="button" onClick={() => begin(s)}><Hero base={base} who={`${s}0`} /><b>{s === 'm' ? 'Nam tu' : 'Nữ tu'}</b></button>)}</div>
       <div className="nt-parade" aria-hidden="true">{['tho', 'ho', 'loc', 'bachho', 'thienloi', 'phuong', 'quy'].map((s) => <Beast key={s} base={base} name={s} go />)}</div>
     </main>
   );
-  const h = hud, q = F.QUESTS[st.quest], wild = h?.mode === 'wild';
+  const h = hud, q = F.QUESTS[st.quest], wild = h?.mode === 'sky';
   return (
     <main className={`nt${wild ? ' wild' : ''}`}>
       <div ref={stage} className="nt-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><canvas ref={cv} /></div>
@@ -77,32 +77,31 @@ export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
       {h && <>
         <header className="nt-top">
           <div className="nt-line"><div className="nt-back">{back}</div>
-            {wild ? <span className="nt-chip">{F.regionOf(h.floor).name} · Tầng {h.floor}</span> : <span className="nt-chip">{F.SEASONS[F.seasonOf(h.day)]} {F.dayOf(h.day)} · {clock(h.min)}{h.rain ? ' · Mưa' : ''}</span>}
+            {wild ? <span className="nt-chip">{F.regionOf(h.floor).name} {h.room}/{F.ROOMS}</span> : <span className="nt-chip">{F.SEASONS[F.seasonOf(h.day)]} {F.dayOf(h.day)} · {clock(h.min)}{h.rain ? ' · Mưa' : ''}</span>}
             <span className="nt-chip gold"><Icon base={base} id="vang" s={1} />{fmt(h.gold)}</span></div>
-          <div className="nt-bars"><b>Lv{h.lv}</b><Bar c="#ff5a6a" v={h.hp} m={h.maxHp} t="Sinh lực" />{!wild && <Bar c="#8ce07a" v={h.en} m={h.maxEn} t="Thể lực" />}<Bar c="#ffd35e" v={h.xp} m={100} t="Kinh nghiệm" bare /></div>
+          {wild ? <div className="nt-bars"><b>Ngộ {h.step}</b><Bar c="#a4e4ff" v={h.stepPct} m={100} t="Cảm ngộ" bare /></div> : <div className="nt-bars"><b>Lv{h.lv}</b><Bar c="#8ce07a" v={h.en} m={h.maxEn} t="Thể lực" /><Bar c="#ffd35e" v={h.xp} m={100} t="Kinh nghiệm" bare /></div>}
           {h.lord ? <div className="nt-lord"><b>{h.lord.name}</b><span><i style={{ transform: `scaleX(${h.lord.hp})` }} /></span></div>
-            : wild ? <p className="nt-quest">{h.open ? 'Cổng đã mở ở phía bắc' : `Còn ${h.left} yêu thú`}</p> : q && <p className="nt-quest">{q.text} <b>{Math.min(q.n, st.done[q.k] || 0)}/{q.n}</b></p>}
+            : wild ? <p className="nt-quest">{h.open ? h.room === F.REST ? 'Nghỉ chân bên lư hương' : 'Cổng đã mở' : `Còn ${h.left} yêu thú`}</p> : q && <p className="nt-quest">{q.text} <b>{Math.min(q.n, st.done[q.k] || 0)}/{q.n}</b></p>}
         </header>
         <nav className="nt-side">
-          <button type="button" aria-label="Túi đồ" onClick={() => show('bag')}><Icon base={base} id="hat" /><small>Túi</small></button>
-          <button type="button" aria-label="Linh thú" onClick={() => show('beasts')}><Icon base={base} id="tim" /><small>Thú</small></button>
-          {wild ? <button type="button" aria-label="Về nông trại" onClick={() => game.current?.home()}><Icon base={base} id="build:house" /><small>Về</small></button> : <button type="button" aria-label="Hướng dẫn" onClick={() => show('help')}><em>?</em><small>Giúp</small></button>}
+          {wild ? <><button type="button" aria-label="Tạm dừng" onClick={() => show('pause')}><em>II</em><small>Dừng</small></button>
+            {!!st.bag.dan && h.hp < h.maxHp && <button type="button" aria-label="Dùng Hồi Nguyên Đan" onClick={() => game.current?.sky.potion()}><Icon base={base} id="dan" /><small>{st.bag.dan}</small></button>}</>
+            : <><button type="button" aria-label="Túi đồ" onClick={() => show('bag')}><Icon base={base} id="hat" /><small>Túi</small></button>
+              <button type="button" aria-label="Linh thú" onClick={() => show('beasts')}><Icon base={base} id="tim" /><small>Thú</small></button>
+              <button type="button" aria-label="Hướng dẫn" onClick={() => show('help')}><em>?</em><small>Giúp</small></button></>}
         </nav>
-        <div className="nt-pad">
-          {wild && <>
-            <button type="button" className="nt-b k1" aria-label="Kiếm khí" disabled={h.cdSkill > 0} onPointerDown={tap(() => game.current?.skill())}><Fx base={base} n="blade_wave" /><small>{h.cdSkill > 0 ? Math.ceil(h.cdSkill) : 'Kiếm khí'}</small></button>
-            <button type="button" className="nt-b k2" aria-label="Lướt" disabled={h.cdDash > 0} onPointerDown={tap(() => game.current?.dash())}><Fx base={base} n="swirl" /><small>Lướt</small></button>
-            <button type="button" className={`nt-b k3${h.odds && h.phu ? ' hot' : ''}`} aria-label="Ném phù thu phục" onPointerDown={tap(() => game.current?.throwPhu())}><Icon base={base} id={[...F.PHU].reverse().find((f) => st.bag[f.id])?.id || 'phu0'} /><small>{h.odds && h.phu ? `${h.odds}%` : `Phù ${h.phu}`}</small></button>
-            {!!st.bag.dan && h.hp < h.maxHp && <button type="button" className="nt-b k4" aria-label="Dùng Hồi Nguyên Đan" onPointerDown={tap(() => game.current?.heal())}><Icon base={base} id="dan" /><small>{st.bag.dan}</small></button>}
-          </>}
-          {!wild && h.act.kind === 'sow' && <button type="button" className="nt-b k3" aria-label="Chọn hạt giống" onClick={() => show('bag')}><Icon base={base} id={`h:${(F.readySeed(st) || st.seed).slice(2)}`} /><small>Đổi hạt</small></button>}
-          <button type="button" className={`nt-b big${h.act.kind ? '' : ' off'}`} aria-label={h.act.label || 'Hành động'} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}>{h.act.icon && <Icon base={base} id={h.act.icon === 'nha' ? 'build:house' : h.act.icon === 'hom' ? 'build:chest' : h.act.icon} s={2} />}<b>{h.act.label || 'Đi dạo'}</b></button>
-        </div>
+        {!wild && <div className="nt-pad">
+          {h.act.kind === 'sow' && <button type="button" className="nt-b k3" aria-label="Chọn hạt giống" onClick={() => show('bag')}><Icon base={base} id={`h:${(F.readySeed(st) || st.seed).slice(2)}`} /><small>Đổi hạt</small></button>}
+          <button type="button" className={`nt-b big${h.act.kind === 'sit' || h.act.kind === 'up' || !h.act.kind ? ' off' : ''}`} aria-label={h.act.label || 'Hành động'} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}>{h.act.icon === 'sit' ? <Sit base={base} who={`${st.sex}${st.fit}`} /> : h.act.icon && <Icon base={base} id={h.act.icon === 'nha' ? 'build:house' : h.act.icon === 'hom' ? 'build:chest' : h.act.icon} s={2} />}<b>{h.act.label || 'Đi dạo'}</b></button>
+        </div>}
       </>}
       {say && <div key={say.id} className="nt-say" role="status">{say.icon && <Icon base={base} id={say.icon} s={1} />}<span>{say.text}</span></div>}
       {panel === 'bag' && <Bag {...ctx} wild={wild} />}{panel === 'chest' && <Chest {...ctx} />}{panel === 'shop' && <Shop {...ctx} />}{panel === 'beasts' && <Beasts {...ctx} />}{panel === 'help' && <Help {...ctx} onNew={() => { game.current?.stop(); try { localStorage.removeItem(SAVE); } catch {} setPanel(null); setHud(null); setSt(null); }} />}
-      {panel === 'bed' && <Box title="Nhà tranh" close={close}><p>Ngủ tới sáng mai. Thể lực và sinh lực hồi đầy, linh thảo đã tưới lớn thêm một ngày.</p>{F.chestValue(st) > 0 && <p>Hòm Giao đang có <b>{fmt(F.chestValue(st))}</b> vàng, sáng mai nhận.</p>}<button type="button" className="nt-btn hot" onClick={sleep}>Đi ngủ</button></Box>}
-      {panel === 'gate' && <Box title="Yêu Lâm" close={close}><p>Hạ hết yêu thú thì cổng mở sang tầng sau. Cứ 5 tầng có một chúa tể.</p><div className="nt-floors">{Array.from({ length: Math.floor(st.deep / 5) + 1 }, (_, i) => i * 5 + 1).reverse().map((f) => <button key={f} type="button" className="nt-btn" onClick={() => { setPanel(null); game.current?.enter(f); }}><b>Tầng {f}</b><small>{F.regionOf(f).name}</small></button>)}</div></Box>}
+      {panel === 'bed' && <Box title="Nhà tranh" close={close}><p>Ngủ tới sáng mai. Thể lực và sinh lực hồi đầy, linh thảo đã tưới lớn thêm một ngày.</p>{F.chestValue(st) > 0 && <p>Hòm Giao đang có <b>{fmt(F.chestValue(st))}</b> vàng, sáng mai nhận.</p>}<button type="button" className="nt-btn hot" onClick={sleep}>Đi ngủ</button><h3>Thay áo</h3><div className="nt-fits">{[0, 1, 2, 3].map((k) => <button key={k} type="button" aria-pressed={st.fit === k} aria-label={`Bộ áo ${k + 1}`} onClick={() => { st.fit = k; game.current?.dress(); touch(); }}><Hero base={base} who={`${st.sex}${k}`} s={2} /></button>)}</div></Box>}
+      {panel === 'gate' && <Box title="Vân Đài" close={close}><p>Mười đài đá trên mây. Kéo để đi và né, <b>đứng yên thì phi kiếm tự bắn</b>. Mỗi chuyến học thần thông mới, nhặt được gì đều mang về.</p><div className="nt-floors">{F.REGIONS.map((r, i) => { const top = Math.floor(st.deep / F.ROOMS), k = top < F.REGIONS.length ? (i <= top ? i : -1) : Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i <= top ? Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i : (Math.floor(top / F.REGIONS.length) - 1) * F.REGIONS.length + i; return <button key={r.key} type="button" disabled={k < 0} style={{ backgroundImage: `url(${base}/sky_${r.key}.png${V})` }} onClick={() => { setPanel(null); game.current?.enter(k * F.ROOMS + 1); }}><b>{k < 0 ? 'Chưa mở' : r.name}</b>{k >= 0 && <small>{k < top ? 'Đã vượt' : 'Đang tới'}{k >= F.REGIONS.length ? ` · vòng ${Math.floor(k / F.REGIONS.length) + 1}` : ''}</small>}</button>; })}</div></Box>}
+      {panel === 'pause' && game.current && <Box title="Tạm dừng" close={close}><Lessons base={base} have={game.current.sky.have} /><div className="nt-two"><button type="button" className="nt-btn hot" onClick={close}>Đi tiếp</button><button type="button" className="nt-btn" onClick={() => { setPanel(null); game.current?.sky.leave(); }}>Về nhà</button></div></Box>}
+      {learn && <div className="nt-veil learn" role="dialog" aria-modal="true" aria-label="Chọn thần thông"><h2>{learn.rest ? 'Nghỉ chân' : 'Cảm ngộ'}</h2><p>{learn.rest ? 'Hồi sức, hay học thêm một điều' : 'Chọn một thần thông'}</p><div className="nt-cards">{learn.ids.map((id) => { const k = id === 'heal' ? null : F.SKILL(id), n = game.current?.sky.have[id] || 0; return <button key={id} type="button" onClick={() => { setLearn(null); game.current?.sky.pick(id); }}><span>{k ? <Learn base={base} id={id} s={2.5} /> : <Icon base={base} id="dan" s={3.4} />}</span><div><b>{k ? k.name : 'Hồi sức'}</b><small>{k ? k.text : 'Hồi nửa sinh lực'}</small>{k && k.max > 1 && <i className="nt-pips">{Array.from({ length: k.max }, (_, i) => <em key={i} className={i < n ? 'on' : i === n ? 'next' : ''} />)}</i>}</div></button>; })}</div></div>}
+      {over && <Over base={base} st={st} o={over} have={game.current?.sky.have || {}} go={() => { setOver(null); if (game.current) { game.current.paused = false; game.current.home(); } }} />}
       {caught && <CaughtCard {...ctx} c={caught} done={() => { setCaught(null); game.current?.refreshPals(); }} />}
       {morning && <Dawn base={base} st={st} m={morning} go={wakeUp} />}
     </main>
@@ -110,29 +109,31 @@ export function Farm({ base = '/art/pixel', back, sound, wake }: FarmProps) {
 }
 
 // ---------- small pictures cut from the sheets
+const Learn = ({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) => <i className="nt-px" style={cell(`${base}/skills.png${V}`, SCENE.skills.indexOf(id) * 28, 0, 28, 28, SCENE.skills.length * 28, 28, s)} />;
+const Lessons = ({ base, have }: { base: string; have: F.Learned }) => { const k = Object.keys(have); return k.length ? <div className="nt-lessons">{k.map((id) => <div key={id}><Learn base={base} id={id} /><b>{F.SKILL(id).name}{have[id] > 1 ? ` ×${have[id]}` : ''}</b></div>)}</div> : <p className="nt-none">Chưa học thần thông nào</p>; };
 type Ctx = { base: string; st: F.Farm; touch: () => void; close: () => void; game: React.RefObject<FarmGame | null> };
 const cell = (url: string, x: number, y: number, w: number, h: number, W: number, H: number, s: number): CSSProperties => ({ width: w * s, height: h * s, backgroundImage: `url(${url})`, backgroundPosition: `${-x * s}px ${-y * s}px`, backgroundSize: `${W * s}px ${H * s}px` });
 function Icon({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) {
-  const [k, v] = id.split(':'); if (k === 'build') { const r = SCENE.build[v], z = v === 'house' ? .28 * s : s; return <i className="nt-px" style={cell(`${base}/build.png`, r[0], r[1], r[2], r[3], 240, 104, z)} />; }
-  if (k === 'h' || k === 'H') return <i className={`nt-px${k === 'H' ? ' rare' : ''}`} style={cell(`${base}/herbs.png`, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, 72, 260, s * .85)} />;
-  return <i className="nt-px" style={cell(`${base}/items.png`, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' ? v : id) * 20, 0, 20, 20, SCENE.items.length * 20, 20, s)} />;
+  const [k, v] = id.split(':'); if (k === 'build') { const r = SCENE.build[v], z = v === 'house' ? .17 * s : v === 'chest' ? .7 * s : s; return <i className="nt-px" style={cell(`${base}/build.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.build[0], SCENE.size.build[1], z)} />; }
+  if (k === 'h' || k === 'H') return <i className={`nt-px${k === 'H' ? ' rare' : ''}`} style={cell(`${base}/herbs.png${V}`, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, 72, 260, s * .85)} />;
+  return <i className="nt-px" style={cell(`${base}/items.png${V}`, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' ? v : id) * 20, 0, 20, 20, SCENE.items.length * 20, 20, s)} />;
 }
 // A seed is its bag with the herb it grows into
 const Seed = ({ base, id }: { base: string; id: string }) => <span className="nt-seed"><Icon base={base} id={id} s={2} /><Icon base={base} id={`h:${id.slice(2)}`} s={1} /></span>;
-function Fx({ base, n }: { base: string; n: string }) { const u = `url(${base}/fx.png)`, at = `${-SCENE.fx.indexOf(n) * 36}px 0`, size = `${SCENE.fx.length * 36}px 36px`; return <i className="nt-px fx" style={{ width: 36, height: 36, WebkitMaskImage: u, maskImage: u, WebkitMaskPosition: at, maskPosition: at, WebkitMaskSize: size, maskSize: size, maskMode: 'luminance' } as CSSProperties} />; }
-function Hero({ base, row }: { base: string; row: number }) { return <i className="nt-px nt-hero" style={{ backgroundImage: `url(${base}/hero.png)`, backgroundPositionY: -row * 104, '--w': '72px' } as CSSProperties} />; }
-function Beast({ base, name, go, s = 2, dim }: { base: string; name: string; go?: boolean; s?: number; dim?: boolean }) { const m = BEAST[name]; return <i className={`nt-px nt-beast${go ? ' go' : ''}${dim ? ' dim' : ''}`} style={{ width: m[0] * s, height: m[1] * s, backgroundImage: `url(${base}/beasts/${name}.png)`, backgroundSize: `${m[0] * 8 * s}px ${m[1] * s}px`, '--f': `${-m[0] * s}px` } as CSSProperties} />; }
+function Hero({ base, who, s = 3 }: { base: string; who: string; s?: number }) { return <i className="nt-px nt-hero" style={{ width: 32 * s, height: 40 * s, backgroundImage: `url(${base}/hero_${who}.png${V})`, backgroundSize: `${512 * s}px ${160 * s}px`, '--w': `${-32 * s}px` } as CSSProperties} />; }
+const Sit = ({ base, who }: { base: string; who: string }) => <i className="nt-px" style={cell(`${base}/hero_${who}.png${V}`, 0, 122, 32, 38, 512, 160, 1.3)} />;
+function Beast({ base, name, go, s = 2, dim }: { base: string; name: string; go?: boolean; s?: number; dim?: boolean }) { const m = BEAST[name]; return <i className={`nt-px nt-beast${go ? ' go' : ''}${dim ? ' dim' : ''}`} style={{ width: m[0] * s, height: m[1] * s, backgroundImage: `url(${base}/beasts/${name}.png${V})`, backgroundSize: `${m[0] * 8 * s}px ${m[1] * s}px`, '--f': `${-m[0] * s}px` } as CSSProperties} />; }
 const Bar = ({ c, v, m, t, bare }: { c: string; v: number; m: number; t: string; bare?: boolean }) => <span className={`nt-bar${bare ? ' bare' : ''}`} role="img" aria-label={`${t} ${v}/${m}`}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, v / m))})`, background: c }} />{!bare && <small>{v}</small>}</span>;
 function Box({ title, close, children, wide }: { title: string; close?: () => void; children: ReactNode; wide?: boolean }) {
   return <div className="nt-veil" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) close?.(); }}><section className={`nt-box${wide ? ' wide' : ''}`}><header><h2>{title}</h2>{close && <button type="button" aria-label="Đóng" onClick={close}>×</button>}</header><div className="nt-body">{children}</div></section></div>;
 }
 const order = ['h', 'H', 's', 'e']; const sorted = (m: Record<string, number>) => Object.keys(m).sort((a, b) => (order.indexOf(a.split(':')[0]) + 9) % 9 - (order.indexOf(b.split(':')[0]) + 9) % 9 || a.localeCompare(b));
 
-function Bag({ base, st, touch, close, game, wild }: Ctx & { wild: boolean }) {
+function Bag({ base, st, touch, close, wild }: Ctx & { wild: boolean }) {
   const season = F.seasonOf(st.day), seeds = sorted(st.bag).filter((k) => k[0] === 's'), rest = sorted(st.bag).filter((k) => !k.startsWith('s:'));
   return <Box title="Túi đồ" close={close} wide>
     <h3>Hạt giống</h3>{seeds.length ? <div className="nt-grid">{seeds.map((k) => { const h = F.herbOf(k.slice(2)), ok = F.grows(h, season); return <button key={k} type="button" className="nt-cell" aria-pressed={st.seed === k} disabled={!ok} onClick={() => { st.seed = k; touch(); if (!wild) close(); }}><Seed base={base} id={k} /><b>{h.name}</b><small>{ok ? `${h.days} ngày` : `Mùa ${F.SEASONS[h.season]}`}</small><em>{st.bag[k]}</em></button>; })}</div> : <p className="nt-none">Chưa có hạt nào</p>}
-    <h3>Vật phẩm</h3>{rest.length ? <div className="nt-grid">{rest.map((k) => <button key={k} type="button" className="nt-cell" disabled={k !== 'dan' || st.hp >= F.maxHp(st)} onClick={() => { game.current?.heal(); touch(); }}><Icon base={base} id={k} s={2} /><b>{F.itemName(k)}</b>{k === 'dan' && <small>Chạm để dùng</small>}<em>{st.bag[k]}</em></button>)}</div> : <p className="nt-none">Trống</p>}
+    <h3>Vật phẩm</h3>{rest.length ? <div className="nt-grid">{rest.map((k) => <button key={k} type="button" className="nt-cell" disabled onClick={() => {}}><Icon base={base} id={k} s={2} /><b>{F.itemName(k)}</b>{k === 'dan' && <small>Dùng trên Vân Đài</small>}<em>{st.bag[k]}</em></button>)}</div> : <p className="nt-none">Trống</p>}
   </Box>;
 }
 function Chest({ base, st, touch, close }: Ctx) {
@@ -159,15 +160,15 @@ function Beasts({ base, st, touch, close }: Ctx) {
       <div className="nt-info"><b>{F.spOf(b.sp).name}{b.mut ? ' Dị Biến' : ''}</b><small>Cấp {b.lv} · {F.spOf(b.sp).el.join(', ')} · Công {F.beastAtk(b)}</small><small className="nt-love"><Icon base={base} id="tim" s={.8} /><Bar c="#f0506a" v={b.love} m={100} t="Thân thiết" bare /></small></div>
       <div className="nt-two"><button type="button" className="nt-btn hot" onClick={() => { st.mate = st.mate === b.id ? 0 : b.id; touch(); }}>{st.mate === b.id ? 'Cho về chuồng' : 'Cho đi theo'}</button><button type="button" className="nt-btn" onClick={() => { if (!sure) { setSure(true); return; } F.release(st, b.id); setSure(false); setPick(st.beasts[0]?.id || 0); touch(); }}>{sure ? 'Thả thật?' : 'Thả đi'}</button></div>
       <div className="nt-grid small">{st.beasts.map((x) => <button key={x.id} type="button" className="nt-cell" aria-pressed={x.id === pick} aria-label={F.spOf(x.sp).name} onClick={() => { setPick(x.id); setSure(false); }}><Beast base={base} name={x.sp + (x.mut ? '_mut' : '')} s={1} />{st.mate === x.id && <em>Theo</em>}</button>)}</div></>
-      : <p className="nt-none">Chưa có con nào. Vào Yêu Lâm, đánh yếu một con rồi ném phù.</p>)}
+      : <p className="nt-none">Chưa có con nào. Lên Vân Đài, lại gần con quy phục và đứng yên một nhịp.</p>)}
     {tab === 1 && <><div className="nt-two"><p className="nt-sum">Đã thu phục <b>{got}/{SPECIES.length}</b></p><button type="button" className="nt-btn" aria-pressed={mut} onClick={() => setMut(!mut)}>{mut ? 'Xem bản thường' : 'Xem Dị Biến'}</button></div><div className="nt-grid small">{SPECIES.map((s) => { const n = s.id + (mut ? '_mut' : ''), k = st.seen[n]; return <div key={n} className={`nt-cell${k === 2 ? ' got' : ''}`}><Beast base={base} name={n} s={1} dim={k !== 2} /><small>{k ? s.name : '???'}</small></div>; })}</div></>}
   </Box>;
 }
 function Help({ close, onNew }: Ctx & { onNew: () => void }) {
   const [sure, setSure] = useState(false);
   return <Box title="Cách chơi" close={close}><ul>
-    <li><b>Đi lại:</b> kéo ngón tay ở bất cứ đâu trên màn hình.</li><li><b>Nút lớn:</b> tự đổi theo chỗ đứng: cuốc, gieo, tưới, hái. Giữ nút và đi để làm liền tay.</li><li><b>Linh thảo</b> lớn khi được tưới trong ngày rồi ngủ qua đêm. Hết mùa thì cây trái mùa sẽ tàn.</li>
-    <li><b>Yêu Lâm:</b> khi yêu thú hiện dấu ! là sắp đánh, hãy Lướt. Còn dưới nửa máu thì ném phù được.</li><li><b>Linh thú</b> đi theo sẽ đánh cùng. Con ở chuồng được vuốt ve thì sáng mai tặng Tinh.</li><li>Nửa đêm chưa ngủ thì ngất, hôm sau chỉ còn nửa thể lực.</li><li>Máy tính: WASD để đi, J đánh, K kiếm khí, L lướt, I ném phù.</li></ul>
+    <li><b>Đi lại:</b> kéo ngón tay ở bất cứ đâu trên màn hình.</li><li><b>Nút lớn:</b> tự đổi theo chỗ đứng. Giữ nút để làm liền tay.</li><li><b>Linh thảo</b> lớn khi được tưới rồi ngủ qua đêm. Hết mùa thì cây trái mùa sẽ tàn.</li>
+    <li><b>Tọa thiền</b> hồi thể lực, nhanh nhất ở cầu gỗ bên thác và dưới gốc đào già. Đêm không thúc ai, ngủ lúc nào cũng được.</li><li><b>Vân Đài:</b> đứng yên thì phi kiếm tự bắn, đi lại để né. Vệt đỏ trên mặt đá là chỗ sắp bị đánh.</li><li><b>Thu phục:</b> yêu thú quy phục hiện trái tim. Đứng trong vòng sáng một nhịp, tốn một lá phù.</li><li><b>Linh thú</b> đi theo sẽ đánh cùng. Con ở chuồng được vuốt ve thì sáng mai tặng Tinh.</li><li>Máy tính: WASD để đi, phím cách để làm việc.</li></ul>
     <button type="button" className="nt-btn" onClick={() => sure ? onNew() : setSure(true)}>{sure ? 'Xóa hết và chơi lại?' : 'Chơi lại từ đầu'}</button></Box>;
 }
 function CaughtCard({ base, st, c, done }: Ctx & { c: Caught; done: () => void }) {
@@ -175,7 +176,13 @@ function CaughtCard({ base, st, c, done }: Ctx & { c: Caught; done: () => void }
 }
 function Dawn({ base, st, m, go }: { base: string; st: F.Farm; m: F.Morning; go: () => void }) {
   const gifts = [...new Set(m.gifts)]; return <div className="nt-veil dawn" role="dialog" aria-modal="true" aria-label="Sáng mới"><section className="nt-box"><header><h2>{F.SEASONS[F.seasonOf(st.day)]}, ngày {F.dayOf(st.day)}</h2></header><div className="nt-body">
-    {m.faint && <p>Bạn kiệt sức và được đưa về nhà. Hôm nay chỉ còn nửa thể lực.</p>}{m.season && <p>Đã sang mùa {F.SEASONS[F.seasonOf(st.day)]}.{m.died ? ` ${m.died} cây trái mùa đã tàn.` : ''}</p>}{m.rain && <p>Trời mưa, khỏi phải tưới.</p>}
+    {m.season && <p>Đã sang mùa {F.SEASONS[F.seasonOf(st.day)]}.{m.died ? ` ${m.died} cây trái mùa đã tàn.` : ''}</p>}{m.rain && <p>Trời mưa, khỏi phải tưới.</p>}
     <ul className="nt-dawn">{m.gold > 0 && <li><Icon base={base} id="vang" /><span>Hòm Giao</span><b>+{fmt(m.gold)}</b></li>}{m.ripe > 0 && <li><Icon base={base} id="h:thanhlinh" /><span>Cây chờ hái</span><b>{m.ripe}</b></li>}{gifts.map((g) => <li key={g}><Icon base={base} id={g} /><span>Linh thú tặng {F.itemName(g)}</span><b>×{m.gifts.filter((x) => x === g).length}</b></li>)}</ul>
     <button type="button" className="nt-btn hot" onClick={go}>Ra ruộng</button></div></section></div>;
+}
+function Over({ base, st, o, have, go }: { base: string; st: F.Farm; o: RunEnd; have: F.Learned; go: () => void }) {
+  const loot = Object.keys(o.loot); return <div className="nt-veil" role="dialog" aria-modal="true" aria-label="Kết thúc chuyến đi"><section className="nt-box wide"><header><h2>{o.won ? `Vượt ${F.regionOf(o.floor).name}` : 'Về núi nghỉ ngơi'}</h2></header><div className="nt-body">
+    <div className="nt-stand trip" style={{ backgroundImage: `url(${base}/sky_${F.regionOf(o.floor).key}.png${V})` }}>{o.won ? <i className="nt-px nt-cheer" style={{ width: 96, height: 120, backgroundImage: `url(${base}/hero_${st.sex}${st.fit}.png${V})`, backgroundSize: '1536px 480px' }} /> : <i className="nt-px" style={{ width: 96, height: 120, backgroundImage: `url(${base}/hero_${st.sex}${st.fit}.png${V})`, backgroundSize: '1536px 480px', backgroundPosition: '0 -360px' }} />}{o.tamed.map((n, i) => <Beast key={n + i} base={base} name={n} go />)}</div>
+    <p>{o.rooms} đài, hạ {o.kills} yêu thú.{o.won ? ' Cổng sang vùng mới đã mở.' : ''}</p>{loot.length > 0 && <div className="nt-loot">{loot.map((k) => <span key={k}><Icon base={base} id={k} />{fmt(o.loot[k])}</span>)}</div>}
+    <Lessons base={base} have={have} /><button type="button" className="nt-btn hot" onClick={go}>Về nông trại</button></div></section></div>;
 }

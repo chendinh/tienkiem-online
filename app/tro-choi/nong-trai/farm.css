@@ -14,7 +14,6 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt-stage { position: absolute; inset: 0; touch-action: none; cursor: default; }
 .nt-stage canvas { display: block; image-rendering: pixelated; }
 .nt-px { display: inline-block; flex: none; background-repeat: no-repeat; image-rendering: pixelated; }
-.nt-px.fx { background: #e4f8ff; }
 .nt-px.rare { filter: drop-shadow(0 0 4px #ffe066) brightness(1.12); }
 
 .nt-stick { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; opacity: 0; transition: opacity 120ms; pointer-events: none; }
@@ -58,11 +57,9 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt-b.big:active::before { background: #e06a50; box-shadow: inset 0 0 0 3px #ffc0a0; }
 .nt-b.big.off::before { background: #5a4668; box-shadow: inset 0 4px 0 #77639a, inset 0 -6px 0 #46365a; }
 .nt-b.big b { font-size: 20px; line-height: 18px; white-space: nowrap; }
-.nt-b.k1 { right: 114px; bottom: calc(20px + var(--bot)); } .nt-b.k2 { right: 100px; bottom: calc(90px + var(--bot)); } .nt-b.k3 { right: 29px; bottom: calc(118px + var(--bot)); } .nt-b.k4 { right: 100px; bottom: calc(160px + var(--bot)); }
-.nt-b.k3.hot::before { background: #e0a02c; box-shadow: inset 0 3px 0 #ffe08a, inset 0 -5px 0 #a86a1c; animation: nt-blink 700ms steps(2) infinite; }
-@keyframes nt-blink { 50% { filter: brightness(1.3); } }
+.nt-b.k3 { right: 29px; bottom: calc(118px + var(--bot)); }
 
-.nt-say { position: absolute; z-index: 5; left: 50%; bottom: calc(246px + var(--bot)); display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(88vw, 380px); padding: 7px 12px 9px; background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 2px var(--gold); transform: translateX(-50%); animation: nt-pop 180ms steps(4); pointer-events: none; }
+.nt-say { position: absolute; z-index: 5; left: 50%; bottom: calc(128px + var(--bot)); display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(88vw, 380px); padding: 7px 12px 9px; background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 2px var(--gold); transform: translateX(-50%); animation: nt-pop 180ms steps(4); pointer-events: none; }
 @keyframes nt-pop { from { transform: translate(-50%, 14px); } }
 
 .nt-veil { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: calc(14px + var(--top)) 14px calc(14px + var(--bot)); background: rgba(18, 12, 30, .62); touch-action: pan-y; }
@@ -84,8 +81,16 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt .nt-btn.hot { background: #c8503f; color: #fff; box-shadow: 0 0 0 2px var(--ink), inset 0 3px 0 #f08a6a, inset 0 -4px 0 #93302f; }
 .nt .nt-btn:disabled { opacity: .5; cursor: default; }
 .nt-two { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
-.nt-floors { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
-.nt-floors .nt-btn { flex-direction: column; gap: 0; min-height: 56px; } .nt-floors small { font-size: 17px; color: #7a5f5c; }
+.nt-floors { display: grid; gap: 10px; }
+.nt .nt-floors button { display: grid; align-content: center; justify-items: start; gap: 2px; min-height: 62px; padding: 6px 14px; color: #fff; background-size: 100% auto; background-position: 50% 52%; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--ink), inset 0 -4px 0 rgba(20, 12, 40, .35); text-shadow: 2px 2px 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink); } .nt-floors b { font-size: 26px; line-height: 24px; } .nt .nt-floors button:disabled { filter: grayscale(1) brightness(.55); cursor: default; } .nt .nt-floors button:active:not(:disabled) { transform: translateY(2px); }
+.nt-fits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .nt .nt-fits button { display: grid; place-items: end center; min-height: 92px; padding-bottom: 4px; background: #fff6dc; box-shadow: 0 0 0 2px var(--wood); } .nt .nt-fits button[aria-pressed='true'] { background: #ffe9a0; box-shadow: 0 0 0 3px #c8503f; }
+.nt-veil.learn { align-content: center; gap: 10px; color: #fff; text-align: center; background: rgba(20, 14, 44, .74); } .learn h2 { font-size: 46px; line-height: 1; color: #ffe9a0; text-shadow: 3px 3px 0 var(--ink); } .learn > p { font-size: 22px; }
+.nt-cards { display: grid; gap: 12px; width: min(100%, 350px); margin-top: 8px; } .nt .nt-cards button { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 12px; padding: 10px; text-align: left; color: var(--ink); background: var(--paper); box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--gold), 0 0 0 9px var(--ink), inset 0 -5px 0 var(--paper2); animation: nt-card 300ms steps(6) backwards; } .nt-cards button:nth-child(2) { animation-delay: 70ms; } .nt-cards button:nth-child(3) { animation-delay: 140ms; } .nt .nt-cards button:active { background: #ffe9a0; }
+.nt-cards span { display: grid; place-items: center; width: 88px; height: 84px; background: #2e2450; box-shadow: inset 0 0 0 3px #5a4a88; } .nt-cards div { display: grid; gap: 4px; } .nt-cards b { font-size: 26px; line-height: 23px; color: #93302f; } .nt .nt-cards small { font-size: 19px; line-height: 18px; } .nt-pips { display: flex; gap: 4px; } .nt-pips em { width: 10px; height: 10px; background: var(--paper2); box-shadow: inset 0 0 0 2px #b08a58; } .nt-pips .on { background: #c8503f; } .nt-pips .next { background: var(--gold); }
+@keyframes nt-card { from { transform: translateY(40px); opacity: 0; } }
+.nt-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; } .nt-lessons div { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; background: #2e2450; color: #fff; text-align: center; } .nt-lessons b { font-size: 17px; line-height: 15px; }
+.nt-loot { display: flex; flex-wrap: wrap; gap: 6px 14px; } .nt-loot span { display: inline-flex; align-items: center; gap: 4px; }
+.nt-stand.trip { display: flex; align-items: flex-end; justify-content: center; gap: 10px; min-height: 160px; padding-bottom: 10px; background-size: cover; background-position: 50% 70%; image-rendering: pixelated; } .nt-cheer { background-position: -576px -360px; animation: nt-cheer 700ms steps(1) infinite; } @keyframes nt-cheer { 50% { background-position: -672px -360px; } }
 .nt-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; box-shadow: 0 0 0 2px var(--ink); }
 .nt .nt-tabs button { min-height: 42px; background: var(--paper2); white-space: nowrap; } .nt .nt-tabs button[aria-selected='true'] { background: var(--wood); color: #fff; }
 .nt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
@@ -102,7 +107,7 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt-row .nt-btn { min-width: 86px; } .nt-cost { display: flex; flex-wrap: wrap; gap: 0 10px; } .nt-cost .no { color: #b3262e; }
 .nt-stand { display: grid; place-items: end center; min-height: 150px; padding: 0 0 20px; overflow: hidden; background: linear-gradient(#bfe8f4 0 52%, #8cc76a 52% 60%, #6fb555 60%); box-shadow: 0 0 0 2px var(--wood); }
 .nt-info { display: grid; gap: 4px; } .nt-info b { font-size: 24px; } .nt-info small { font-size: 19px; color: #7a5f5c; } .nt-love { display: flex; align-items: center; gap: 8px; } .nt-love .nt-bar { width: 150px; }
-.nt-beast { --f: 0px; background-position: 0 0; animation: nt-idle 1100ms steps(1) infinite; } .nt-beast.go { animation: nt-walk 520ms steps(1) infinite; } .nt-beast.dim { filter: brightness(0) opacity(.28); animation: none; }
+.nt-beast { --f: 0px; background-position: 0 0; animation: nt-idle 1800ms steps(1) infinite; } .nt-beast.go { animation: nt-walk 820ms steps(1) infinite; } .nt-beast.dim { filter: brightness(0) opacity(.28); animation: none; }
 @keyframes nt-idle { 50% { background-position-x: var(--f); } }
 @keyframes nt-walk { 0% { background-position-x: calc(var(--f) * 2); } 25% { background-position-x: calc(var(--f) * 3); } 50% { background-position-x: calc(var(--f) * 4); } 75% { background-position-x: calc(var(--f) * 5); } }
 .nt-caught { padding: 16px; display: grid; gap: 12px; text-align: center; } .nt-caught > * { position: relative; } .nt-caught .nt-stand { min-height: 230px; background: none; box-shadow: none; }
@@ -114,7 +119,7 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt-first::before { content: ''; position: absolute; right: 64px; top: calc(74px + var(--top)); width: 48px; height: 48px; background: #ffeeb0; clip-path: polygon(16px 0, 32px 0, 32px 4px, 40px 4px, 40px 8px, 44px 8px, 44px 16px, 48px 16px, 48px 32px, 44px 32px, 44px 40px, 40px 40px, 40px 44px, 32px 44px, 32px 48px, 16px 48px, 16px 44px, 8px 44px, 8px 40px, 4px 40px, 4px 32px, 0 32px, 0 16px, 4px 16px, 4px 8px, 8px 8px, 8px 4px, 16px 4px); }
 .nt-first::after { content: ''; position: absolute; left: 24px; top: calc(70px + var(--top)); width: 4px; height: 4px; background: #fff; box-shadow: 46px 34px #ffe9a0, 92px -8px #fff, 138px 52px #ffd0e0, 176px 10px #fff, 30px 82px #ffd0e0, 220px 84px #fff, 300px 78px #ffe9a0, 320px -14px #fff; }
 .nt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .nt-pair button { display: grid; justify-items: center; gap: 8px; width: 132px; padding: 14px 0 12px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 4px var(--ink), inset 0 -6px 0 var(--paper2); font-size: 26px; } .nt-pair button:active { transform: translateY(3px); }
-.nt-hero { width: 72px; height: 104px; background-size: 864px 312px; animation: nt-step 640ms steps(1) infinite; } @keyframes nt-step { 0% { background-position-x: -72px; } 25% { background-position-x: 0; } 50% { background-position-x: -144px; } 75% { background-position-x: 0; } }
+.nt-hero { animation: nt-step 900ms steps(1) infinite; } @keyframes nt-step { 0% { background-position-x: calc(var(--w) * 4); } 17% { background-position-x: calc(var(--w) * 5); } 33% { background-position-x: calc(var(--w) * 6); } 50% { background-position-x: calc(var(--w) * 7); } 67% { background-position-x: calc(var(--w) * 8); } 83% { background-position-x: calc(var(--w) * 9); } }
 .nt-parade { position: absolute; left: 0; right: 0; bottom: calc(26px + var(--bot)); display: flex; align-items: flex-end; justify-content: center; gap: 12px; overflow: hidden; }
 @media (max-height: 560px) { .nt-side { grid-auto-flow: column; top: calc(54px + var(--top)); } .nt-say { bottom: 20px; } .nt-first h1 { font-size: 44px; } .nt-parade { display: none; } .nt-lord { margin-right: 190px; } }
-@media (prefers-reduced-motion: reduce) { .nt-box, .nt-say, .nt-b.k3.hot::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nt-box, .nt-say, .nt-cards button { animation: none; } }

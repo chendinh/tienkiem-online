@@ -33,8 +33,8 @@ test('farm: upgrades take exactly their price', () => {
 });
 test('farm: every floor has creatures, lords exist, and it only gets harder', () => {
   let hp = 0;
-  for (let f = 1; f <= 120; f++) { const d = F.dwellers(f); assert.ok(d.length >= 4, `floor ${f}`); assert.ok(d.every(Boolean)); assert.ok(F.spOf(F.lordOf(f))); const h = F.foeStats(SPECIES[0], f).hp; assert.ok(h > hp); hp = h; }
-  const met = new Set<string>(); for (let f = 1; f <= 400; f++) { F.dwellers(f).forEach((x) => met.add(x.id)); if (F.isLord(f)) met.add(F.lordOf(f)); }
+  for (let f = 1; f <= 150; f++) { const d = F.dwellers(f); assert.ok(d.length >= 4, `floor ${f}`); assert.ok(d.every(Boolean)); assert.ok(F.spOf(F.lordOf(f))); const h = F.foeStats(SPECIES[0], f).hp; assert.ok(h > hp); hp = h; }
+  const met = new Set<string>(); for (let f = 1; f <= 800; f++) { F.dwellers(f).forEach((x) => met.add(x.id)); if (F.isLord(f)) met.add(F.lordOf(f)); }
   assert.equal(met.size, SPECIES.length);   // the album can be filled
 });
 test('farm: the first talisman always holds; a pen has limits; the same kind is not kept twice', () => {
@@ -48,6 +48,7 @@ test('farm: a save survives the round trip, a damaged one does not break the gam
   const s = fresh(); F.keep(s, 'ho', false); F.keep(s, 'loc', false); s.mate = s.beasts[1].id; assert.deepEqual(F.readFarm(JSON.parse(JSON.stringify(s))), s);
   for (const v of [null, 3, {}, { v: 1 }, { v: 2, sex: 'm' }]) assert.equal(F.readFarm(v), null);
   const bad = F.readFarm({ v: 1, sex: 'm', gold: 'x', bag: { zz: 1, 'h:camlo': -2, go: 3 }, plots: { '99,99': {}, '5,13': { h: 'nope' } }, beasts: [{ sp: 'nope' }, null], quest: 999 })!;
+  assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20);   // a save of the first version keeps its regions
   assert.deepEqual([bad.gold, bad.bag, bad.plots, bad.beasts, bad.quest], [0, { go: 3 }, { '5,13': {} }, [], F.QUESTS.length]);
 });
 test('farm: the pixel sheets have every creature, herb and item the rules name', () => {
@@ -55,4 +56,11 @@ test('farm: the pixel sheets have every creature, herb and item the rules name',
   for (const sp of SPECIES) for (const n of [sp.id, `${sp.id}_mut`]) { assert.ok(beasts[n], n); assert.ok(fs.existsSync(path.join(dir, 'beasts', `${n}.png`)), n); }
   assert.deepEqual(scene.herbs, F.HERBS.map((h) => h.id)); for (const k of [...Object.keys(F.ESSENCE), ...F.PHU.map((p) => p.id), 'dan', 'go', 'da']) assert.ok(scene.items.includes(k), k);
   for (const k of [...F.SEASON_KEY, ...F.REGIONS.map((r) => r.key)]) assert.ok(fs.existsSync(path.join(dir, `ground_${k}.png`)) && fs.existsSync(path.join(dir, `things_${k}.png`)), k);
+  for (const r of F.REGIONS) for (const k of ['sky', 'floor', 'cloud']) assert.ok(fs.existsSync(path.join(dir, `${k}_${r.key}.png`)), r.key);
+});
+test('farm: lessons offered are different, never past their limit, and run out quietly', () => {
+  const have: F.Learned = {}; let n = 0;
+  for (;;) { const o = F.offer(have, true); assert.equal(new Set(o).size, o.length); if (!o.length) break; for (const k of o) assert.ok((have[k] || 0) < F.SKILL(k).max); have[o[0]] = (have[o[0]] || 0) + 1; n++; }
+  assert.equal(n, F.SKILLS.reduce((a, s) => a + s.max, 0)); for (let i = 0; i < 50; i++) assert.ok(!F.offer({}, false).includes('thu'));
+  const scene = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/art/pixel/scene.json'), 'utf8')); assert.deepEqual([...scene.skills].sort(), F.SKILLS.map((s) => s.id).sort());
 });

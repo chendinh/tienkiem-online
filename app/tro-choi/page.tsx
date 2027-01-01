@@ -14,7 +14,7 @@ export default function MiniGames() {
         <Link href="/tro-choi/cau-ca" className="mg-card mg-game"><FishEmblem /><div><b>Câu Cá Linh Thú</b><span>Ném cần, chờ cá cắn, giật đúng lúc rồi kéo cá lên. Mỗi con có độ dài riêng.</span><small>1–2 phút một mẻ</small></div></Link>
         <Link href="/tro-choi/lat-the" className="mg-card mg-game"><CardsEmblem /><div><b>Lật Thẻ Linh Thú</b><span>Nhìn kỹ rồi lật từng cặp linh thú giống nhau. Ít lượt và nhanh là tốt.</span><small>1–2 phút một ván</small></div></Link>
         <Link href="/tro-choi/ghep-tranh" className="mg-card mg-game"><ScrollEmblem /><div><b>Ghép Tranh Linh Thú</b><span>Đẩy từng mảnh qua ô trống cho tới khi bức tranh liền lại, sưu tập đủ họa quyển linh thú.</span><small>1–10 phút một bức</small></div></Link>
-        <Link href="/tro-choi/nong-trai" className="mg-card mg-game"><FarmEmblem /><div><b>Nông Trại Tu Tiên</b><span>Trồng linh thảo bốn mùa, vào Yêu Lâm đánh yêu thú, thu phục cả 72 loài linh thú dạng pixel.</span><small>Chơi lâu dài, có vàng riêng, không đổi ra Linh Thạch</small></div></Link>
+        <Link href="/tro-choi/nong-trai" className="mg-card mg-game"><FarmEmblem /><div><b>Nông Trại Tu Tiên</b><span>Trồng linh thảo bốn mùa, nuôi linh thú, lên Vân Đài luyện phi kiếm giữa biển mây.</span><small>Chơi lâu dài, có vàng riêng, không đổi ra Linh Thạch</small></div></Link>
       </div>
     </main>
   );
