@@ -160,9 +160,6 @@
 .bp-hint > span { font-size: 0.76rem; color: var(--halo, #e4bf55); }
 .bp-hint.luck { color: #fff2b8; text-shadow: 0 0 10px #ffd86a; animation: bp-luck 900ms ease-in-out infinite alternate; }
 @keyframes bp-luck { from { opacity: 0.72; } }
-/* the gate of the world is open: its circle shines on the board until it is broken through */
-.bp-array { transition: opacity 900ms; }
-.bp-board.gated .bp-array { opacity: 0.6; }
 .bp-board.opens { box-shadow: 0 0 0 2px #fff2b8, 0 0 34px 4px var(--halo, #e4bf55); }
 /* Phá Giới: the next world flies in as a round gate over the board, with its five gems around the words */
 .bp-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; overflow: hidden; border-radius: 6px; pointer-events: none; container-type: size; }

@@ -131,17 +131,18 @@ test('blocks: the clock of a turn gets shorter with the realm but never below th
   assert.ok(secs[1] < secs[0]);
 });
 
-test('blocks: with the gate open an emptied board breaks through to the next world, by a piece or by the sword', () => {
+test('blocks: a mark of score or an emptied board breaks through to the next world, by a piece or by the sword', () => {
   const b = B.emptyBoard();
   for (let i = 0; i < 7; i++) b[i] = 2;
-  const st = { ...state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), score: 400, realm: 1 };
+  const st = { ...state(b, [{ s: dot, c: 1 }, { s: dot, c: 1 }, null]), score: 100 };
   const m = B.play(st, 0, 7, 0)!;
   assert.ok(m.wiped && m.broke);
-  assert.equal(m.state.gateAt, 1600, 'the next gate is a realm well ahead');
-  assert.ok(!B.gateOpen(m.state));
-  const shut = B.play({ ...st, gateAt: 5000 }, 0, 7, 0)!;
-  assert.ok(shut.wiped && !shut.broke);
-  assert.deepEqual([shut.state.gates, shut.state.gateAt, shut.gain], [0, 5000, m.gain]);
+  assert.equal(m.state.gateAt, B.nextGate(100 + m.gain));
+  const full = { ...st, board: st.board.map((v, i) => (i === 63 ? 1 : v)) };   // one cell stays: only the score can do it
+  assert.ok(!B.play(full, 0, 7, 0)!.broke);
+  const mark = B.play({ ...full, score: 299 }, 0, 7, 0)!;
+  assert.ok(!mark.wiped && mark.broke);
+  assert.deepEqual([mark.state.gates, mark.state.gateAt], [1, 800]);
   assert.equal(m.state.gates, 1);
   assert.equal(B.play(st, 0, 7, 1)!.state.gates, 0);
   const cut = B.sword({ ...st, energy: B.ENERGY_MAX }, 0)!;

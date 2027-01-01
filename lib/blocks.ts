@@ -1,7 +1,7 @@
 // Xếp Linh Ngọc (/tro-choi/xep-ngoc): the rules of the block puzzle, with no screen in them. An 8x8 board, three pieces at a time; a full row or column breaks.
 // Gems carry one of the five elements; a broken line that holds all five pays double (Ngũ Hành Tương Sinh). Breaking lines fills Linh Lực, which pays for the
 // three treasures (turn a piece, new pieces, break a row). Every new realm of score calls a tribulation: stones struck onto the board, to be broken in lines.
-// Phá Giới: when the score reaches `gateAt` the gate of the world opens, and from then on a board left completely empty breaks through to the next one; `gates` counts them. How each world looks is in lib/blockworlds.ts.
+// Phá Giới: the game breaks through to the next world when the score reaches `gateAt`, or sooner when the board is left completely empty; `gates` counts them. How each world looks is in lib/blockworlds.ts.
 // The game is over when none of the pieces left fits anywhere and no treasure can help.
 export const N = 8;
 export const COLORS = 5;         // 1..5: the elements
@@ -24,10 +24,11 @@ export const REALMS: { name: string; at: number }[] = [
 ];
 export const KIEP_BONUS = 100;   // times the realm, for breaking the last stone
 export const KIEP_ENERGY = 3;
-// the score that opens the gate after a break at `score`: that of a realm still to come, and never close by, so two worlds cannot be broken one after the other
-export const GATE_GAP = 600, GATE_STEP = 4000;   // GATE_STEP: past the last realm
+// the mark of the next world after a break at `score`: that of a realm still to come, and never close by, so two worlds do not go by one after the other
+export const GATE_GAP = 300, GATE_STEP = 4000;   // GATE_STEP: past the last realm
 export const nextGate = (score: number): number => REALMS.find((r) => r.at > score + GATE_GAP)?.at ?? score + GATE_STEP;
-export const gateOpen = (st: { score: number; gateAt: number }): boolean => st.score >= st.gateAt;
+// linh cơ comes only on the last stretch to the mark: an emptied board is then a way to get there early, and not a second break right after the first
+export const gateNear = (score: number, gateAt: number): boolean => score >= gateAt * 0.6;
 export const realmOf = (score: number): number => REALMS.reduce((r, x, i) => (score >= x.at ? i : r), 0);
 export const stonesFor = (realm: number): number => Math.min(4, 2 + Math.floor((realm - 1) / 3));
 
@@ -199,38 +200,12 @@ export function luckySet(board: number[], rnd: () => number = Math.random): numb
   }
   return null;
 }
-// how many cells are left when these pieces go down one after the other, each where it leaves the board emptiest and tidiest (999: one of them does not fit)
-function leaves(board: number[], shapes: number[]): number {
-  let b = board;
-  for (const s of shapes) {
-    let best: number[] | null = null, low = Infinity;
-    for (let y = 0; y <= N - SHAPES[s].h; y++) for (let x = 0; x <= N - SHAPES[s].w; x++) {
-      if (!canPlace(b, s, x, y)) continue;
-      const after = put(b, { s, c: 1 }, x, y).board;
-      let v = filled(after) * 2;
-      for (let i = 0; i < after.length; i++) { if (i % N < N - 1 && !after[i] !== !after[i + 1]) v++; if (i < N * (N - 1) && !after[i] !== !after[i + N]) v++; }
-      if (v < low) { low = v; best = after; }
-    }
-    if (!best) return 999;
-    b = best;
-  }
-  return filled(b);
-}
 // three new pieces. A set that can all be put down is looked for; when the board is so full that none turns up, the last set drawn is given as it is.
-// While the gate is open (`open`), a set that can empty the board (linh cơ) is looked for on a nearly empty one; on a fuller one, the best of a few sets for clearing it.
-const TIDY_TRIES = 12;
-export function deal(board: number[], rnd: () => number = Math.random, open = false): Piece[] {
+// With `luck`, a set that can empty the board (linh cơ) is looked for first when it is nearly empty.
+export function deal(board: number[], rnd: () => number = Math.random, luck = false): Piece[] {
   let set: number[] = [];
-  const lucky = open ? luckySet(board, rnd) : null;
+  const lucky = luck ? luckySet(board, rnd) : null;
   if (lucky) return lucky.map((s) => ({ s, c: 1 + Math.floor(rnd() * COLORS) }));
-  if (open && filled(board)) {
-    let low = 999;
-    for (let t = 0; t < TIDY_TRIES; t++) {
-      const one = [pickShape(rnd), pickShape(rnd), pickShape(rnd)], n = leaves(board, one);
-      if (n < low) { low = n; set = one; }
-    }
-    if (low < 999) return set.map((s) => ({ s, c: 1 + Math.floor(rnd() * COLORS) }));
-  }
   for (let t = 0; t < 24; t++) {
     set = [pickShape(rnd), pickShape(rnd), pickShape(rnd)];
     if (solvable(board, set)) break;
@@ -298,9 +273,8 @@ function settle(st: State, rnd: () => number): { state: State; trib: Trib } {
   return { state: { ...st, board, score, energy, kiep, realm }, trib: { passed, realmUp, strikes } };
 }
 
-export interface Move { state: State; placed: Placed; casts: Cast[]; gain: number; wiped: boolean; broke: boolean; trib: Trib }   // broke: the emptied board broke through to the next world
-// what an emptied board does to the count of worlds
-const breakGate = (st: State, score: number, wiped: boolean) => (wiped && score >= st.gateAt ? { gates: st.gates + 1, gateAt: nextGate(score) } : { gates: st.gates, gateAt: st.gateAt });
+export interface Move { state: State; placed: Placed; casts: Cast[]; gain: number; wiped: boolean; broke: boolean; trib: Trib }   // broke: the move broke through to the next world
+const breakGate = (st: State, score: number, wiped: boolean) => (wiped || score >= st.gateAt ? { gates: st.gates + 1, gateAt: nextGate(score) } : { gates: st.gates, gateAt: st.gateAt });
 // one placement, or null when the piece cannot go there
 export function play(st: State, slot: number, x: number, y: number, rnd: () => number = Math.random): Move | null {
   const p = st.tray[slot];
@@ -316,7 +290,7 @@ export function play(st: State, slot: number, x: number, y: number, rnd: () => n
   const wiped = n > 0 && placed.board.every((v) => !v);
   if (wiped) gain += WIPE_BONUS;
   let tray: (Piece | null)[] = st.tray.map((q, i) => (i === slot ? null : q));
-  if (tray.every((q) => !q)) tray = deal(placed.board, rnd, st.score + gain >= st.gateAt);
+  if (tray.every((q) => !q)) tray = deal(placed.board, rnd, gateNear(st.score + gain, st.gateAt));
   const energy = Math.min(ENERGY_MAX, st.energy + n + sinh);
   const g = breakGate(st, st.score + gain, wiped);
   const done = settle({ ...st, board: placed.board, tray, score: st.score + gain, combo, idle, lines: st.lines + n, energy, ...g }, rnd);
@@ -332,7 +306,7 @@ export function turn(st: State, slot: number): State | null {
 // Càn Khôn Đỉnh: the pieces left are traded for three new ones
 export function redeal(st: State, rnd: () => number = Math.random): State | null {
   if (st.energy < COST.redeal) return null;
-  return { ...st, energy: st.energy - COST.redeal, tray: deal(st.board, rnd, gateOpen(st)) };
+  return { ...st, energy: st.energy - COST.redeal, tray: deal(st.board, rnd, gateNear(st.score, st.gateAt)) };
 }
 // Phi Kiếm: one row is cut away, full or not
 export function sword(st: State, row: number, rnd: () => number = Math.random): { state: State; cleared: number[]; cast: Cast; gain: number; wiped: boolean; broke: boolean; trib: Trib } | null {
@@ -355,7 +329,7 @@ export function restore(raw: unknown): State | null {
   if (!Array.isArray(s.tray) || s.tray.length !== 3 || !s.tray.every((p) => p === null || (!!p && int(p.s, 0, SHAPES.length - 1) && int(p.c, 1, COLORS))) || s.tray.every((p) => !p)) return null;
   if (![s.score, s.combo, s.idle, s.lines].every((v) => int(v, 0, Number.MAX_SAFE_INTEGER))) return null;
   if (!int(s.energy, 0, ENERGY_MAX) || !int(s.realm, 0, REALMS.length - 1) || typeof s.kiep !== 'boolean') return null;
-  // games kept before the worlds (or their gates) came have no count and no gate
+  // games kept before the worlds (or their marks) came have no count and no mark
   const gates = int(s.gates, 0, Number.MAX_SAFE_INTEGER) ? s.gates : 0;
   return { ...s, gates, gateAt: int(s.gateAt, 0, Number.MAX_SAFE_INTEGER) ? s.gateAt : gates ? nextGate(s.score) : REALMS[1].at };
 }

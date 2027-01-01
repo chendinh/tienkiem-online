@@ -15,7 +15,7 @@ import { PayLine, PayText, usePay } from './pay';
 // Xếp Linh Ngọc: the block puzzle. Plain DOM; the rules are in lib/blocks.ts. The piece under the finger is moved by its transform only (no React render per move);
 // React draws again only when the cell it would land on changes. The free game in progress and the best scores are kept in this browser only.
 // Time mode: the clock of the turn lives in refs and is drawn by the animation frame straight into the bar (no React render per frame); React only hears when the red fire starts or the time is out.
-// Once the score has opened the gate, a board left empty breaks through to the next world (lib/blockworlds.ts): `look` is the world on the screen, which follows the count in the game after the gate has opened.
+// At each mark of score, or sooner with an emptied board, the game breaks through to the next world (lib/blockworlds.ts): `look` is the world on the screen, which follows the count in the game after the gate has opened.
 const KEY = 'tutien-bp2', FAR = 'tutien-bp-gates', BEST = 'tutien-bp-best', BEST_T = 'tutien-bp-best-t';   // 2: gems became the five elements, with Linh Lực and tribulations
 const MARK = [...B.ELS, 'Kiếp'];
 // the techniques a broken line casts, by element: name and the picture (public/art/fx) that crosses the line
@@ -59,7 +59,7 @@ function Worlds({ far, now, onClose }: { far: number; now: number; onClose: () =
     <div className="mm-end bp-worlds" role="dialog" aria-modal="true" aria-label="Vạn Giới" onClick={onClose}>
       <div className="mm-endbox" onClick={(e) => e.stopPropagation()}>
         <h2>Vạn Giới {open}/{WORLDS.length}</h2>
-        <p>Đủ điểm thì Giới Môn mở, khi đó dọn sạch bàn để sang giới kế tiếp.</p>
+        <p>Đạt mốc điểm là sang giới kế tiếp. Dọn sạch bàn thì sang sớm hơn.</p>
         <ul>
           {WORLDS.map((w, i) => {
             const seen = i < open;
@@ -132,16 +132,9 @@ export function BlockPuzzle() {
     return () => clearTimeout(t);
   }, [game, mode]);
 
-  // linh cơ: the pieces waiting can empty the board. The picture of the next world is fetched as soon as the board gets low, so the gate opens on it.
-  const open = !!game && B.gateOpen(game), wasOpen = useRef<boolean | null>(null);
-  const luck = useMemo(() => !!game && B.gateOpen(game) && B.wipeable(game.board, game.tray.flatMap((p) => (p ? [p.s] : []))), [game]);
-  useEffect(() => {   // the gate opens: said once, when the score gets there
-    if (!game) return;
-    if (open && wasOpen.current === false) { fx.ring({ ...spot(4, 4), color: worldOf(game.gates).glow, size: 260 }); sfx('gong'); }
-    wasOpen.current = open;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, game]);
-  const near = open && !!game && B.filled(game.board) <= B.WIPE_MAX, upcoming = worldOf((game?.gates || 0) + 1);
+  // linh cơ: the pieces waiting can empty the board. The picture of the next world is fetched on the last stretch to the mark, so the gate opens on it.
+  const luck = useMemo(() => !!game && B.gateNear(game.score, game.gateAt) && B.wipeable(game.board, game.tray.flatMap((p) => (p ? [p.s] : []))), [game]);
+  const near = !!game && B.gateNear(game.score, game.gateAt), upcoming = worldOf((game?.gates || 0) + 1);
   useEffect(() => { if (near) new Image().src = worldPic(upcoming, matchMedia('(min-aspect-ratio: 1/1)').matches); }, [near, upcoming]);
 
   // the clock of the turn
@@ -210,7 +203,7 @@ export function BlockPuzzle() {
       if (casts.length > 1 || casts.some((x) => x.sinh)) { fx.ring({ ...mid, color: elColor(c.el), size: 180 }); shake(casts.length > 2); }
       sfx('whoosh'); sfx(casts.length > 2 || casts.some((x) => x.sinh) || trib.passed ? 'rare' : casts.length > 1 ? 'tame' : 'chime');
     }
-    if (gates !== null) {   // the board was emptied: the gate to the next world opens over it
+    if (gates !== null) {   // a mark was reached or the board emptied: the gate to the next world opens over it
       const k = ++seq.current, fresh = gates > far && gates < WORLDS.length;
       if (gates > far) setFar(gates);
       later(GATE.open, () => { setGate({ key: k, w: worldOf(gates), no: gates, fresh }); fx.ring({ ...spot(4, 4), color: worldOf(gates).glow, size: 320 }); shake(true); sfx('gong'); });
@@ -302,14 +295,14 @@ export function BlockPuzzle() {
     for (const [x, y] of B.SHAPES[held.s].cells) ghost.add((target.y + y) * B.N + target.x + x);
     const after = B.put(game.board, held, target.x, target.y);
     for (const i of after.cleared) will.add(i);
-    opens = open && after.board.every((v) => !v);
+    opens = after.board.every((v) => !v);
   }
   const realm = game?.realm || 0, here = B.REALMS[realm], next = B.REALMS[realm + 1];
   const progress = next ? Math.min(1, Math.max(0, ((game?.score || 0) - here.at) / (next.at - here.at))) : 1;
   const energy = game?.energy || 0;
   const stuck = !!game && !B.canPlaceAny(game) && !B.isOver(game);
   const hint = tool === 'sword' ? 'Chạm vào hàng muốn chém' : tool === 'turn' ? 'Chạm vào khối muốn xoay' : stuck ? 'Hết chỗ đặt, hãy dùng pháp bảo!' : opens ? 'Thả tay để Phá Giới!' : luck ? 'Linh cơ: các khối này dọn sạch được bàn' : game?.kiep ? 'Đang độ kiếp: phá hết Kiếp Thạch' : game && game.combo > 1 ? `Kiếm Ý ×${game.combo}` : '';
-  const world = worldOf(look), tier = open ? 'Giới Môn đã mở: dọn sạch bàn!' : `${world.name} · Giới Môn: ${game?.gateAt ?? B.REALMS[1].at} điểm`;
+  const world = worldOf(look), tier = `${world.name} · Giới kế tiếp: ${game?.gateAt ?? B.REALMS[1].at} điểm`;
   const TOOLS = [
     { id: 'turn', name: 'Định Thân Phù', cost: B.COST.turn, run: () => setTool(tool === 'turn' ? null : 'turn') },
     { id: 'redeal', name: 'Càn Khôn Đỉnh', cost: B.COST.redeal, run: useRedeal },
@@ -348,7 +341,7 @@ export function BlockPuzzle() {
           {hint || (!over && note && <PayText note={note} />) || (mode === 'time' ? <span>{tier}</span> : <button type="button" className="bp-tier" onClick={() => setAlbum(true)}>{tier} ›</button>)}
         </div>
 
-        <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${mode === 'time' && low && !over ? ' low' : ''}${tool === 'sword' ? ' aim' : ''}${open ? ' gated' : ''}${opens ? ' opens' : ''}`} onPointerDown={cut}>
+        <div ref={board} className={`bp-board${game?.kiep ? ' kiep' : ''}${mode === 'time' && low && !over ? ' low' : ''}${tool === 'sword' ? ' aim' : ''}${opens ? ' opens' : ''}`} onPointerDown={cut}>
           {mode === 'time' && <span className={`bp-clock${low && !over ? ' low' : ''}`} role="timer" aria-label="Thời gian của lượt"><i ref={clockBar} /></span>}
           {rune && <span className="bp-array" style={{ backgroundImage: `url(${rune})` }} aria-hidden="true" />}
           {(game?.board || B.emptyBoard()).map((v, i) => {
