@@ -356,7 +356,31 @@ def build():
     P['crystal'] = rim(a)
     a = blank(34, 40); BR = [hx(c) for c in ('#5c3a24', '#8f6230', '#c8943e', '#f6d676')]; yy, xx = np.mgrid[0:40, 0:34] + .5; d = ((xx - 17) / 12) ** 2 + ((yy - 24) / 8.6) ** 2; a[d < 1] = (*BR[1], 255); a[(d < 1) & (xx < 17)] = (*BR[2], 255); a[(d < .7) & (xx < 12)] = (*BR[3], 255); rect(a, 5, 15, 29, 18, BR[2]); rect(a, 5, 15, 29, 16, BR[3]); rect(a, 3, 10, 6, 17, BR[1]); rect(a, 28, 10, 31, 17, BR[1]); rect(a, 8, 32, 12, 38, BR[1]); rect(a, 22, 32, 26, 38, BR[0]); rect(a, 9, 13, 25, 15, hx('#7a7488'))
     for x in (13, 17, 21): rect(a, x, 4, x + 1, 13, hx('#d84c48')); a[4, x] = (*hx('#ffe08a'), 255)
-    P['urn'] = rim(a); pack('build', P, 256)
+    P['urn'] = rim(a)
+    yy, xx = np.mgrid[0:40, 0:36] + .5; PK = six([hx(v) for v in ('#a84e7e', '#cf7098', '#ec98b4', '#fabccd', '#ffe8ee')]); GN = six([hx(v) for v in ('#1d4a3e', '#2c6b48', '#459150', '#6fb85a', '#a9dc70')])
+    a = blank(36, 40); rect(a, 6, 28, 30, 36, hx('#3f7c9a')); rect(a, 6, 28, 30, 30, hx('#8cc8dc')); rect(a, 6, 34, 30, 36, hx('#2c5a78')); rect(a, 9, 36, 12, 38, hx('#2c5a78')); rect(a, 24, 36, 27, 38, hx('#2c5a78')); rect(a, 13, 31, 23, 33, hx('#e8f4f8')); bole(a, [(17, 29), (13, 23), (21, 17), (16, 11)], 2.4, 1.2); paste(a, foliage(36, 40, [(11, 20, 7, 4), (25, 15, 7, 4.4), (15, 9, 8, 5)], GN, 41, (2, 3)), 0, 0); P['bonsai'] = rim(a)
+    a = blank(44, 34); rect(a, 6, 17, 38, 21, hx('#c98f5c')); rect(a, 6, 17, 38, 18, hx('#f0c090')); rect(a, 6, 21, 38, 23, hx('#7a4630')); rect(a, 9, 23, 12, 31, hx('#8a5638')); rect(a, 32, 23, 35, 31, hx('#6b4234'))
+    yy, xx = np.mgrid[0:34, 0:44] + .5; q = np.hypot((xx - 20) / 1.25, yy - 12); a[q < 5] = (*hx('#e8eef4'), 255); a[(q < 5) & (xx < 18)] = (255, 255, 255, 255); a[(q < 5) & (xx > 23)] = (*hx('#9cb4cc'), 255); rect(a, 18, 5, 22, 7, hx('#4a93c8')); rect(a, 17, 11, 23, 13, hx('#4a93c8')); rect(a, 26, 10, 30, 12, hx('#e8eef4')); 
+    for x in (10, 31): rect(a, x, 13, x + 5, 17, hx('#ffffff')); rect(a, x, 13, x + 5, 14, hx('#8ad08a')); rect(a, x + 4, 14, x + 5, 17, hx('#9cb4cc'))
+    P['tea'] = rim(a)
+    a = blank(36, 30); yy, xx = np.mgrid[0:30, 0:36] + .5; d = ((xx - 18) / 15) ** 2 + ((yy - 17) / 10.5) ** 2; a[(d < 1) & (yy > 9)] = (*hx('#4a7ca8'), 255); a[(d < 1) & (yy > 9) & (xx < 11)] = (*hx('#8cbcdc'), 255); a[(d < 1) & (yy > 9) & (xx > 26)] = (*hx('#2f5a84'), 255); rect(a, 9, 17, 27, 19, hx('#dcecf8'))
+    e = ((xx - 18) / 14) ** 2 + ((yy - 9) / 5.4) ** 2; a[e < 1] = (*hx('#b8d8ec'), 255); a[(((xx - 18) / 12) ** 2 + ((yy - 9) / 4) ** 2) < 1] = (*hx('#3a88c4'), 255); rect(a, 11, 8, 17, 10, hx('#ff7a3c')); rect(a, 9, 7, 11, 11, hx('#ffb070')); rect(a, 15, 8, 17, 9, hx('#fff4e4')); rect(a, 22, 9, 26, 11, hx('#ffc84c')); rect(a, 22, 6, 25, 7, hx('#e8fbff')); P['koi'] = rim(a)
+    a = blank(40, 48); rect(a, 5, 10, 8, 46, hx('#a8663f')); rect(a, 5, 10, 6, 46, hx('#d89a68')); rect(a, 32, 10, 35, 46, hx('#a8663f')); rect(a, 32, 10, 33, 46, hx('#d89a68')); rect(a, 2, 7, 38, 11, hx('#8a5638')); rect(a, 2, 7, 38, 8, hx('#d89a68')); rect(a, 4, 4, 36, 7, hx('#2e6c86')); rect(a, 4, 4, 36, 5, hx('#57a5ae'))
+    for x, y, c in ((11, 15, '#8ce0d8'), (18, 19, '#ffc0d4'), (25, 14, '#ffe08a')): rect(a, x + 2, 11, x + 3, y, hx('#5c2d2a')); rect(a, x, y, x + 5, y + 5, hx(c)); rect(a, x, y, x + 2, y + 3, (255, 255, 255)); rect(a, x + 2, y + 5, x + 3, y + 9, hx('#5c2d2a')); rect(a, x + 1, y + 9, x + 4, y + 15, hx('#fbeed2')); rect(a, x + 2, y + 11, x + 3, y + 13, hx('#c8503f'))
+    P['chime'] = rim(a)
+    a = blank(64, 66); yy, xx = np.mgrid[0:66, 0:64] + .5
+    for x in (9, 51): rect(a, x, 24, x + 4, 64, hx('#e8dcc4')); rect(a, x + 3, 24, x + 4, 64, hx('#b8a080'))
+    bl = []
+    for k in range(13): t = math.pi * k / 12; bl.append((32 - math.cos(t) * 21, 26 - math.sin(t) * 17, 5.4, 4.6))
+    bl += [(11, 34, 4.5, 6), (53, 34, 4.5, 6), (11, 46, 3.6, 5), (53, 46, 3.6, 5)]; paste(a, foliage(64, 66, bl, GN, 51, (2, 3.2)), 0, 0); R = rng(52)
+    for _ in range(46):
+        x, y, *_r = bl[R.integers(0, len(bl))]; x, y = int(x + R.integers(-4, 5)), int(y + R.integers(-4, 4)); c = [hx('#ff8fb4'), hx('#ffffff'), hx('#ffc0d8')][R.integers(0, 3)]; a[y:y + 2, x:x + 2] = (*c, 255); a[y, x] = (255, 244, 200, 255)
+    P['arch'] = rim(a)
+    a = blank(38, 34); yy, xx = np.mgrid[0:34, 0:38] + .5; J = [hx(v) for v in ('#2c6a5c', '#4a9a84', '#7cc8ac', '#c4f0dc')]
+    for px, py, rx, ry in ((19, 20, 14, 8.5), (19, 13, 10, 6.5), (11, 8, 3.6, 3.8), (27, 8, 3.6, 3.8)):
+        d = ((xx - px) / rx) ** 2 + ((yy - py) / ry) ** 2; u = (xx - px) / rx * .5 + (yy - py) / ry; m = d < 1; a[m] = (*J[1], 255); a[m & (u < -.25)] = (*J[2], 255); a[m & (u < -.8)] = (*J[3], 255); a[m & (u > .5)] = (*J[0], 255)
+    for x in (10, 26): rect(a, x, 7, x + 3, 10, hx('#f2c860')); rect(a, x + 1, 8, x + 2, 10, INK)
+    rect(a, 12, 17, 26, 18, J[0]); q = np.hypot(xx - 19, yy - 20); a[q < 3.4] = (*hx('#f2b632'), 255); a[(q < 3.4) & (xx < 18)] = (*hx('#fff0a0'), 255); rect(a, 18, 19, 20, 21, hx('#8a5414')); rect(a, 5, 28, 33, 32, hx('#8a889c')); rect(a, 5, 28, 33, 29, hx('#d4d2e0')); P['toad'] = rim(a); pack('build', P, 256)
 
 # ---------- the sky terraces: five regions, each a floor of carved stone afloat over clouds
 TERR = {   # stone dark to light, line of inlay, sky from the top down, far hills near to far, cloud

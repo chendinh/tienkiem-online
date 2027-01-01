@@ -2,18 +2,29 @@
 
 Trò nông trại pixel thong thả, kèm những chuyến lên Vân Đài luyện phi kiếm. Hình, bản đồ và luật đều là của Tiên Kiếm. Chơi một mình, lưu trong trình duyệt (`tutien-nt-save`). Vàng ở đây là tiền riêng, **không đổi ra Linh Thạch** và không đụng tới lưu của game chính.
 
-## Nông trại: chậm và yên
-Một ngày từ 6:00 tới 24:00 dài 9 phút. Tới nửa đêm trăng đứng yên, không ngất, không phạt: ngủ lúc nào cũng được. Mỗi việc là một động tác trọn vẹn 0,74 giây, kết quả hiện lúc dụng cụ chạm đất. Đứng yên 7 giây (hoặc bấm Tọa thiền) thì nhân vật ngồi thiền, hồi thể lực; nhanh nhất ở cầu gỗ bên thác và dưới gốc đào già. Mỗi mùa 7 ngày; cây trái mùa sẽ tàn. 7% cây chín thành bản Dị Biến, bán gấp 5. Trong nhà thay được 4 bộ áo.
+## Nông trại: thả lỏng, không cày
+Nguyên tắc: **đã mắt, đã tai, không bắt chờ, không bắt làm lại**. Không có thể lực, không phải cuốc hay tưới.
+- **Đi lại một tay:** kéo để đi, hoặc chạm vào chỗ muốn tới (tự tìm đường; chạm nhà, hòm, tiệm, cổng thì tới nơi tự mở).
+- **Trồng:** chọn hạt trong Túi rồi đi trên ruộng. Đi qua là hái cây chín, gieo và tưới luôn một lần. Hết hạt thì tự mua bằng vàng. Không có cây nào tàn vì hết mùa.
+- **Cây lớn theo thời gian thật:** một bước lớn (`STEP`) là 2 phút chơi. Ngủ, tọa thiền (một ngày trôi trong nửa phút), dọn xong một đài hay lúc đóng máy (nửa giờ một bước, tối đa một ngày) đều tính vào. Nửa đêm tự sang ngày mới.
+- **Bán:** đi ngang Hòm Giao là linh thảo tự bay vào, vàng về ngay.
+- **Bày trí:** nút Bày, 19 món, tối đa 60 món trên vườn. Mỗi món cộng linh khí, 1 điểm làm cây lớn nhanh hơn 1% (tối đa 50%), thêm bướm và hạc. Dời hay cất không mất tiền. Ba món mở khi vượt vùng của Vân Đài.
+- **Linh thú** ở nhà luôn trong chuồng, đi ngang là được vuốt ve. Con được chọn chỉ đi theo khi lên Vân Đài.
+- Mỗi mùa 7 ngày. Trong nhà thay được 4 bộ áo.
+
+## Âm thanh (`sound.ts`)
+Tổng hợp bằng Web Audio, không có tệp: đàn tranh (Karplus-Strong) cho mỗi cây hái được, hái liền tay thì giai điệu leo dần; tiếng nước, thác theo khoảng cách, chim ban ngày, dế ban đêm, mưa. Tất cả theo thang ngũ cung Rê trưởng như nhạc của game. Theo công tắc âm thanh chung, và có nút riêng trong Giúp.
 
 ## Vân Đài: một ngón tay
-Kéo để đi, **đứng yên thì phi kiếm tự bắn** con gần nhất không bị đá che. Năm vùng, mỗi vùng 10 đài: đài 5 nghỉ chân, đài 10 có chúa tể. Hết năm vùng thì quay lại, mạnh hơn.
+Nhìn xa gấp đôi ở nhà (người và thú nhỏ bằng một nửa), đài rộng 22 × 26 đến 38 ô. Kéo để đi, **phi kiếm tự bắn cả khi đang đi**, đứng yên thì nhanh hơn khoảng 30%. Năm vùng, mỗi vùng 10 đài: đài 5 nghỉ chân, đài 10 có chúa tể. Hết năm vùng thì quay lại, mạnh hơn.
+- Mỗi đài 11 đến 42 yêu thú, ra thành 2 đến 3 đợt.
 - Lên đường được chọn một thần thông (vùng sau được chọn sẵn 2 đến 4); dọn đài thì tích cảm ngộ, đủ thì chọn 1 trong 3. 20 thần thông, quên khi hết chuyến. Đồ nhặt được luôn giữ lại.
-- Kiểu thân quyết định cách đánh: bốn chân lao thẳng, chim bắn nhắm, rồng rắn bắn lượn, nhiều chân bắn quạt, cá bơi dội vách, loài nhảy thì nhảy tới. Đòn nặng luôn có vệt đỏ báo trước.
-- Thu phục: 16% yêu thú hạ xong thì quỳ lại (60% khi chưa có con nào). Đứng trong vòng sáng một giây, tốn một lá phù. Con đầu tiên luôn thành công.
-- Cân bằng bằng máy tự chơi: nhân vật mới qua được vùng đầu khoảng một nửa số lần, mỗi vùng mất 2 đến 4 phút.
+- Kiểu thân quyết định cách đánh: bốn chân lao thẳng, chim bắn nhắm, rồng rắn bắn lượn, nhiều chân bắn quạt, cá bơi dội vách, loài nhảy thì nhảy tới. Đòn nặng có vệt đỏ báo trước.
+- Thu phục: 7% yêu thú hạ xong thì quỳ lại (60% khi chưa có con nào, chúa tể 50%). Đứng trong vòng sáng một nhịp, tốn một lá phù. Con đầu tiên luôn thành công.
+- Cân bằng bằng máy tự chơi có phản xạ 0,25 đến 0,5 giây: nhân vật mới hay gục ở đài 8 đến 10 vùng đầu; vùng sau cần nâng kiếm và cấp mới qua được. Mỗi vùng khoảng 4 đến 6 phút.
 
 ## Mã
-- `lib/farm.ts`: luật, không có màn hình. `tests/farm.test.ts`. Lưu bản đầu (5 tầng một vùng) được đổi sang 10 đài khi đọc, xem `sky` trong `readFarm`.
+- `lib/farm.ts`: luật, không có màn hình. `tests/farm.test.ts`. Lưu cũ được đổi khi đọc (`readFarm`): `sky` đổi 5 tầng thành 10 đài, `map` dời cây sang ruộng nhỏ hơn, cây không đủ chỗ trả lại thành hạt.
 - `components/minigames/farm/game.ts`: canvas, nông trại, vẽ chung. `sky.ts`: Vân Đài. `Farm.tsx`: nút và bảng. `art.ts`: cắt hình; **vẽ lại hình thì tăng số `V`** vì trình duyệt giữ ảnh một tuần.
 - Dừng hẳn khi mở bảng hoặc ẩn trang.
 

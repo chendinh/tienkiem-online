@@ -2,7 +2,7 @@
 import beasts from '@/public/art/pixel/beasts.json';
 import scene from '@/public/art/pixel/scene.json';
 
-export const V = '?v=2';   // the sheets are kept a week by browsers: a redrawn set needs a new number
+export const V = '?v=3';   // the sheets are kept a week by browsers: a redrawn set needs a new number
 export type Ctx = CanvasRenderingContext2D;
 export type Kind = 'walk' | 'fly' | 'wave' | 'swim' | 'crawl' | 'hop';
 export const BEAST = beasts as unknown as Record<string, [number, number, number, Kind]>;   // width, height, ground line, way of moving
@@ -63,8 +63,8 @@ export class Art {
   }
 }
 // Numbers over a fight: 3 x 5 pixels each, with a dark line around them.
-const DIG: Record<string, number[]> = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '+': [0, 2, 7, 2, 0], '-': [0, 0, 7, 0, 0], '!': [2, 2, 2, 0, 2], '%': [5, 1, 2, 4, 5] };
-export function digits(g: Ctx, s: string, x: number, y: number, color: string) {
-  let X = Math.round(x - s.length * 2); y = Math.round(y);
-  for (const pass of [0, 1]) { let px = X; g.fillStyle = pass ? color : '#22162e'; for (const ch of s) { (DIG[ch] || []).forEach((row, j) => { for (let i = 0; i < 3; i++) if (row & (4 >> i)) { if (pass) g.fillRect(px + i, y + j, 1, 1); else g.fillRect(px + i - 1, y + j - 1, 3, 3); } }); px += 4; } }
+const DIG: Record<string, number[]> = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '+': [0, 2, 7, 2, 0], '-': [0, 0, 7, 0, 0], '!': [2, 2, 2, 0, 2], '%': [5, 1, 2, 4, 5], x: [0, 5, 2, 5, 0] };
+export function digits(g: Ctx, s: string, x: number, y: number, color: string, z = 1) {
+  const X = Math.round(x - s.length * 2 * z); y = Math.round(y);
+  for (const pass of [0, 1]) { let px = X; g.fillStyle = pass ? color : '#22162e'; for (const ch of s) { (DIG[ch] || []).forEach((row, j) => { for (let i = 0; i < 3; i++) if (row & (4 >> i)) { if (pass) g.fillRect(px + i * z, y + j * z, z, z); else g.fillRect(px + i * z - 1, y + j * z - 1, z + 2, z + 2); } }); px += 4 * z; } }
 }

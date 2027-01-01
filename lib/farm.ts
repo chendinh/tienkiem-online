@@ -4,7 +4,9 @@ import { SPECIES, type Species } from './content';
 
 export const SEASONS = ['Xuân', 'Hạ', 'Thu', 'Đông'] as const;
 export const SEASON_KEY = ['xuan', 'ha', 'thu', 'dong'] as const;
-export const SEASON_DAYS = 7, DAY_START = 360, DAY_END = 1440, WET_MAX = 1;
+export const SEASON_DAYS = 7, DAY_START = 360, DAY_END = 1440;
+/** A herb's `days` are steps of growth; one step is this much time on the farm's clock: two minutes of play, or an instant of meditation. */
+export const STEP = 240;
 export const seasonOf = (day: number) => Math.floor((day - 1) / SEASON_DAYS) % 4;
 export const dayOf = (day: number) => (day - 1) % SEASON_DAYS + 1;
 
@@ -14,8 +16,6 @@ export function hash(...n: number[]): number {
   for (const v of n) { h ^= v | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; }
   return (h >>> 0) / 4294967296;
 }
-// A quiet sit by the water or under the old tree brings strength back.
-export const calm = (s: Farm, sec: number, spot: boolean) => { s.en = Math.min(maxEn(s), s.en + sec * (spot ? 6 : 2.5)); };
 export const rainy = (day: number) => day > 2 && seasonOf(day) !== 3 && hash(day, 77) < 0.22;
 
 // ---------- spirit herbs. season -1: any season; the order is that of public/art/pixel/herbs.png
@@ -56,7 +56,7 @@ export function sellPrice(id: string): number {
 }
 
 // ---------- the save
-export type Plot = { w?: 1; h?: string; g?: number; rare?: 1 };
+export type Plot = { h?: string; g?: number; rare?: 1 };
 export type Junk = 'rock' | 'stump' | 'weed';
 export type Beast = { id: number; sp: string; mut?: 1; lv: number; xp: number; love: number; pet?: 1 };
 export type Tool = 'cuoc' | 'binh' | 'kiem' | 'chuong';
@@ -64,25 +64,22 @@ export type Farm = {
   v: 1; sex: 'm' | 'f'; day: number; min: number; gold: number; en: number; hp: number; lv: number; xp: number;
   plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>; seed: string;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
-  fit: number; sky: 1; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
+  fit: number; sky: 1; map: 3; at: number; decor: Decor[]; store: Record<string, number>; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
 };
 // the land that can be tilled, in tiles of the farm map
-export const FIELD = { x: 4, y: 12, w: 12, h: 9 };
+export const FIELD = { x: 3, y: 12, w: 11, h: 7 };
 export const inField = (x: number, y: number) => x >= FIELD.x && y >= FIELD.y && x < FIELD.x + FIELD.w && y < FIELD.y + FIELD.h;
 export const key = (x: number, y: number) => `${x},${y}`;
 
 export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
     v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { 's:thanhlinh': 6, 's:camlo': 3, phu0: 5, dan: 2 }, chest: {}, seed: 's:thanhlinh',
-    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, herbs: {}, seen: {}, quest: 0, done: {},
+    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
   };
   // a corner the last owner left: three ripe herbs, and some almost there
-  for (const x of [6, 7, 8]) { st.plots[key(x, 13)] = { h: 'thanhlinh', g: 2 }; st.plots[key(x, 14)] = { h: x === 7 ? 'camlo' : 'thanhlinh', g: 1 }; st.plots[key(x, 15)] = {}; }
-  const kinds: Junk[] = ['weed', 'weed', 'rock', 'weed', 'stump', 'rock'];
-  for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) {
-    const near = x >= 5 && x <= 10 && y <= 16;
-    if (!near && hash(x, y, 5) < 0.3) st.junk[key(x, y)] = kinds[Math.floor(hash(x, y, 9) * kinds.length)];
-  }
+  for (const x of [5, 6, 7, 8]) { st.plots[key(x, 13)] = { h: 'thanhlinh', g: 2 }; st.plots[key(x, 14)] = { h: x % 2 ? 'camlo' : 'thanhlinh', g: x % 2 ? 2.4 : 1.5 }; }
+  const kinds: Junk[] = ['weed', 'weed', 'rock', 'weed', 'stump'];
+  for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) if (y > 15 && hash(x, y, 5) < 0.16) st.junk[key(x, y)] = kinds[Math.floor(hash(x, y, 9) * kinds.length)];
   st.en = maxEn(st); st.hp = maxHp(st);
   return st;
 }
@@ -96,10 +93,18 @@ export function readFarm(v: unknown): Farm | null {
   for (const t of Object.keys(st.tools) as Tool[]) st.tools[t] = Math.floor(num(o.tools?.[t], 1, UPGRADES[t].max, 1));
   const okItem = (id: string) => { const [k, s] = id.split(':'); return ['h', 'H', 's'].includes(k) ? HERBS.some((h) => h.id === s) : k === 'e' ? s in ESSENCE : ['go', 'da', 'dan', 'phu0', 'phu1', 'phu2'].includes(id); };
   const count = (m: unknown) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, n]) => okItem(k) && Number.isInteger(n) && (n as number) > 0)) as Record<string, number>;
-  st.bag = count(o.bag); st.chest = count(o.chest); st.seed = typeof o.seed === 'string' && okItem(o.seed) && o.seed[0] === 's' ? o.seed : 's:thanhlinh';
+  st.bag = count(o.bag); st.chest = count(o.chest); st.seed = o.seed === '' ? '' : typeof o.seed === 'string' && okItem(o.seed) && o.seed[0] === 's' ? o.seed : 's:thanhlinh';
   const at = (k: string) => { const [x, y] = k.split(',').map(Number); return inField(x, y); };
-  for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = { ...(p.w ? { w: 1 as const } : {}), ...(HERBS.some((h) => h.id === p.h) ? { h: p.h, g: num(p.g, 0, 99, 0), ...(p.rare ? { rare: 1 as const } : {}) } : {}) };
-  for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
+  const plot = (p: Plot): Plot => HERBS.some((h) => h.id === p.h) ? { h: p.h, g: num(p.g, 0, 99, 0), ...(p.rare ? { rare: 1 as const } : {}) } : {};
+  if (o.map !== 3) {   // the land was larger once: what grew there moves in row by row, and what has no room comes back as seed
+    const all = Object.values(o.plots || {}).filter((p) => p && HERBS.some((h) => h.id === p.h)); all.forEach((p, i) => { const x = FIELD.x + i % FIELD.w, y = FIELD.y + Math.floor(i / FIELD.w); if (inField(x, y)) st.plots[key(x, y)] = plot(p); else give(st.bag, `s:${p.h}`); });
+  } else {
+    for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = plot(p);
+    for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
+    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y }));
+    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0));
+  }
+  st.at = num(o.at, 0, 1e14, 0);
   const ids = new Set(SPECIES.map((s) => s.id));
   st.beasts = (Array.isArray(o.beasts) ? o.beasts : []).filter((b) => b && ids.has(b.sp)).map((b, i) => ({ id: i + 1, sp: b.sp, ...(b.mut ? { mut: 1 as const } : {}), lv: Math.floor(num(b.lv, 1, 99, 1)), xp: num(b.xp, 0, 1e9, 0), love: num(b.love, 0, 100, 0), ...(b.pet ? { pet: 1 as const } : {}) }));
   const was = (o.beasts || []).findIndex?.((b) => b?.id === o.mate); st.nextId = st.beasts.length + 1; st.mate = was >= 0 && st.beasts[was] ? st.beasts[was].id : 0;
@@ -126,67 +131,80 @@ export function addXp(s: Farm, n: number): number {
 export const give = (m: Record<string, number>, id: string, n = 1) => { m[id] = (m[id] || 0) + n; if (m[id] <= 0) delete m[id]; };
 export const mark = (s: Farm, k: string, n = 1) => { s.done[k] = (s.done[k] || 0) + n; };
 
-// ---------- work on the land. Every function says what it did, so the screen knows what to show
-export const COST = { till: 2, water: 1, rock: 3, stump: 3, weed: 1 } as const;
-export function till(s: Farm, x: number, y: number): boolean {
-  const k = key(x, y); if (!inField(x, y) || s.plots[k] || s.junk[k] || s.en < COST.till) return false;
-  s.plots[k] = rainy(s.day) ? { w: 1 } : {}; s.en -= COST.till; mark(s, 'till'); return true;
-}
+// ---------- work on the land. Walking over it is all it takes: ripe herbs come along, bare ground is sown and watered in one go
 export function clear(s: Farm, x: number, y: number): { junk: Junk; got?: string } | null {
-  const k = key(x, y), j = s.junk[k]; if (!j || s.en < COST[j]) return null;
-  delete s.junk[k]; s.en -= COST[j]; const got = j === 'rock' ? 'da' : j === 'stump' ? 'go' : undefined;
+  const k = key(x, y), j = s.junk[k]; if (!j) return null;
+  delete s.junk[k]; const got = j === 'rock' ? 'da' : j === 'stump' ? 'go' : undefined;
   if (got) give(s.bag, got, 2); mark(s, 'clear'); return { junk: j, got };
 }
-export function sow(s: Farm, x: number, y: number): boolean {
-  const p = s.plots[key(x, y)], h = herbOf(s.seed.slice(2)); if (!p || p.h || !s.bag[s.seed] || !grows(h, seasonOf(s.day))) return false;
-  p.h = h.id; p.g = 0; give(s.bag, s.seed, -1); mark(s, 'sow'); return true;
+/** The seed that would be sown now: the chosen one, from the bag or straight from the shop. None chosen, out of season or out of gold: null. */
+export function readySeed(s: Farm): Herb | null {
+  const h = s.seed ? herbOf(s.seed.slice(2)) : undefined; if (!h || !grows(h, seasonOf(s.day))) return null;
+  return s.bag[s.seed] || (h.seed > 0 && s.lv >= h.lv && s.gold >= h.seed) ? h : null;
 }
-export function water(s: Farm, x: number, y: number): boolean {
-  const p = s.plots[key(x, y)]; if (!p || p.w || s.en < COST.water) return false;
-  p.w = 1; s.en -= COST.water; mark(s, 'water'); return true;
+export function sow(s: Farm, x: number, y: number): Herb | null {
+  const k = key(x, y), h = readySeed(s); if (!h || !inField(x, y) || s.junk[k] || s.plots[k]?.h) return null;
+  if (s.bag[s.seed]) give(s.bag, s.seed, -1); else s.gold -= h.seed;
+  s.plots[k] = { h: h.id, g: 0 }; mark(s, 'sow'); return h;
 }
 export const ripe = (p?: Plot) => !!p?.h && (p.g || 0) >= herbOf(p.h).days;
 export function pick(s: Farm, x: number, y: number): { id: string; herb: Herb } | null {
   const k = key(x, y), p = s.plots[k]; if (!p || !ripe(p)) return null;
   const h = herbOf(p.h!), id = `${p.rare ? 'H' : 'h'}:${h.id}`;
-  give(s.bag, id); s.herbs[h.id] = (s.herbs[h.id] || 0) + 1; mark(s, 'pick'); addXp(s, 2 + h.days);
-  delete p.rare;
-  if (h.again && grows(h, seasonOf(s.day))) p.g = h.days - h.again; else { delete p.h; delete p.g; }
+  give(s.bag, id); s.herbs[h.id] = (s.herbs[h.id] || 0) + 1; mark(s, 'pick'); addXp(s, Math.ceil(h.days / 3));
+  if (h.again && grows(h, seasonOf(s.day))) { p.g = h.days - h.again; delete p.rare; } else s.plots[k] = {};
   return { id, herb: h };
 }
-/** The seed to sow here: the one chosen, or any other that grows now when it ran out. */
-export function readySeed(s: Farm): string | null {
-  const ok = (id: string) => id[0] === 's' && s.bag[id] > 0 && grows(herbOf(id.slice(2)), seasonOf(s.day));
-  return ok(s.seed) ? s.seed : Object.keys(s.bag).find(ok) || null;
+/** How fast the land grows: the spring under it, the beauty around it, and rain. */
+export const aura = (s: Farm) => s.decor.reduce((a, d) => a + (DECOR.find((x) => x.id === d.k)?.aura || 0), 0);
+export const vigor = (s: Farm) => 1 + 0.25 * (s.tools.binh - 1) + Math.min(0.5, aura(s) * 0.01) + (rainy(s.day) ? 0.25 : 0);
+/** Time passes over the field. Says which plots came ripe. */
+export function grow(s: Farm, min: number, rnd: () => number = Math.random): string[] {
+  const out: string[] = [], d = min / STEP * vigor(s);
+  for (const [k, p] of Object.entries(s.plots)) if (p.h && !ripe(p)) { p.g = Math.min(herbOf(p.h).days, (p.g || 0) + d); if (ripe(p)) { if (rnd() < RARE_HERB) p.rare = 1; out.push(k); } }
+  return out;
+}
+/** The farm goes on while nobody looks: one step of growth for each half hour away. */
+export function away(s: Farm, now: number): number { const ms = s.at ? Math.max(0, now - s.at) : 0; s.at = now; return ms < 60_000 ? 0 : grow(s, Math.min(ms / 60_000, 24 * 60) * 8).length; }
+
+// ---------- selling, and the night
+export const isHerb = (id: string) => id[1] === ':' && (id[0] === 'h' || id[0] === 'H');
+export function sell(s: Farm, id: string, n: number): number { const k = Math.min(n, s.bag[id] || 0), g = sellPrice(id) * k; if (g <= 0) return 0; give(s.bag, id, -k); s.gold += g; mark(s, 'ship', k); mark(s, 'earn', g); return g; }
+export type Morning = { gold: number; ripe: number; gifts: string[]; rain: boolean; season: boolean };
+export function sleep(s: Farm): Morning {
+  let gold = 0; for (const [id, n] of Object.entries(s.chest)) gold += sellPrice(id) * n; s.gold += gold; s.chest = {};   // what an older save had left in the chest
+  grow(s, DAY_END - s.min); const before = seasonOf(s.day); s.day++; s.min = DAY_START; mark(s, 'sleep'); const gifts: string[] = [];
+  for (const b of s.beasts) { if (b.pet) { const e = `e:${essenceOf(SPECIES.find((x) => x.id === b.sp)!.el[0])}`; gifts.push(e); give(s.bag, e, b.mut || b.love >= 60 ? 2 : 1); } delete b.pet; }
+  for (let i = 0; i < 2; i++) { const x = FIELD.x + Math.floor(hash(s.day, i, 1) * FIELD.w), y = FIELD.y + Math.floor(hash(s.day, i, 2) * FIELD.h), k = key(x, y); if (!s.plots[k]?.h && Object.keys(s.junk).length < 8) { delete s.plots[k]; s.junk[k] = (['weed', 'rock', 'stump'] as const)[Math.floor(hash(s.day, i, 3) * 3)]; } }   // a little wood and stone to find each day
+  return { gold, ripe: Object.values(s.plots).filter(ripe).length, gifts, rain: rainy(s.day), season: seasonOf(s.day) !== before };
 }
 
-// ---------- the chest and the night
-export const toChest = (s: Farm, id: string, n: number) => { const k = Math.min(n, s.bag[id] || 0); if (k > 0 && sellPrice(id)) { give(s.bag, id, -k); give(s.chest, id, k); mark(s, 'ship', k); } };
-export const chestValue = (s: Farm) => Object.entries(s.chest).reduce((a, [id, n]) => a + sellPrice(id) * n, 0);
-export type Morning = { gold: number; grown: number; ripe: number; died: number; gifts: string[]; rain: boolean; season: boolean; faint: boolean };
-export function sleep(s: Farm, faint = false): Morning {
-  const gold = chestValue(s), before = seasonOf(s.day); s.gold += gold; s.chest = {}; mark(s, 'earn', gold); mark(s, 'sleep');
-  let grown = 0, ready = 0, died = 0; s.day++; const now = seasonOf(s.day), rain = rainy(s.day);
-  for (const [k, p] of Object.entries(s.plots)) {
-    if (p.h) {
-      const h = herbOf(p.h), was = ripe(p);
-      if (!grows(h, now)) { died++; delete p.h; delete p.g; delete p.rare; }
-      else if (p.w && !was) { p.g = (p.g || 0) + 1; grown++; if (ripe(p) && Math.random() < RARE_HERB) p.rare = 1; }
-      if (ripe(p)) ready++;
-    } else if (!p.w && hash(s.day, k.length, k.charCodeAt(0), k.charCodeAt(k.length - 1)) < 0.12) { delete s.plots[k]; continue; }   // empty dry soil goes back to grass now and then
-    if (rain) p.w = 1; else delete p.w;
-  }
-  const gifts: string[] = [];
-  for (const b of s.beasts) { if (b.pet) { const e = `e:${essenceOf(SPECIES.find((x) => x.id === b.sp)!.el[0])}`; gifts.push(e); give(s.bag, e, b.mut || b.love >= 60 ? 2 : 1); } delete b.pet; }
-  s.min = DAY_START; s.hp = maxHp(s); s.en = faint ? Math.round(maxEn(s) * 0.5) : maxEn(s);
-  return { gold, grown, ripe: ready, died, gifts, rain, season: now !== before, faint };
+// ---------- making the place beautiful. Each piece adds to the air of the land (linh khí), and herbs grow faster in good air
+export type Decor = { k: string; x: number; y: number };
+export type DecorKind = { id: string; name: string; price: number; aura: number; solid?: 1; build?: 1; after?: number };   // after: regions of Vân Đài passed
+export const DECOR: DecorKind[] = [
+  { id: 'flowers', name: 'Khóm hoa dại', price: 60, aura: 1 }, { id: 'flowers2', name: 'Khóm hoa lam', price: 60, aura: 1 }, { id: 'fern', name: 'Dương xỉ', price: 40, aura: 1 }, { id: 'bush', name: 'Bụi hoa', price: 120, aura: 1, solid: 1 },
+  { id: 'rock', name: 'Đá cảnh', price: 90, aura: 1, solid: 1 }, { id: 'tree2', name: 'Cây non', price: 320, aura: 2, solid: 1 }, { id: 'tree', name: 'Đại thụ', price: 560, aura: 3, solid: 1 }, { id: 'pine', name: 'Tùng xanh', price: 560, aura: 3, solid: 1 }, { id: 'bamboo', name: 'Khóm trúc', price: 480, aura: 3, solid: 1 },
+  { id: 'lantern', name: 'Đèn đá', price: 400, aura: 2, solid: 1, build: 1 }, { id: 'bonsai', name: 'Bồn cảnh', price: 700, aura: 3, solid: 1, build: 1 }, { id: 'chime', name: 'Giá phong linh', price: 1000, aura: 4, solid: 1, build: 1 }, { id: 'tea', name: 'Bàn trà', price: 1300, aura: 4, solid: 1, build: 1 },
+  { id: 'koi', name: 'Chum cá vàng', price: 1600, aura: 5, solid: 1, build: 1 }, { id: 'arch', name: 'Cổng hoa', price: 1900, aura: 5, build: 1 }, { id: 'toad', name: 'Thiềm thừ đá', price: 2400, aura: 6, solid: 1, build: 1 },
+  { id: 'urn', name: 'Lư hương', price: 1800, aura: 5, solid: 1, build: 1, after: 1 }, { id: 'crystal', name: 'Linh tinh trụ', price: 3000, aura: 7, solid: 1, build: 1, after: 2 }, { id: 'pillar', name: 'Cột rồng', price: 4200, aura: 8, solid: 1, after: 3 },
+];
+export const DECOR_MAX = 60;
+export const decorOf = (id: string) => DECOR.find((d) => d.id === id)!;
+export const decorOpen = (s: Farm, id: string) => s.deep >= (decorOf(id).after || 0) * ROOMS;
+/** Puts a piece down: from the store if there is one, else bought now. */
+export function place(s: Farm, k: string, x: number, y: number): boolean {
+  const d = decorOf(k); if (!d || s.decor.length >= DECOR_MAX || s.decor.some((q) => q.x === x && q.y === y)) return false;
+  if (s.store[k]) give(s.store, k, -1); else { if (!decorOpen(s, k) || s.gold < d.price) return false; s.gold -= d.price; }
+  s.decor.push({ k, x, y }); mark(s, 'decor'); return true;
 }
+export function lift(s: Farm, x: number, y: number): string | null { const i = s.decor.findIndex((d) => d.x === x && d.y === y); if (i < 0) return null; const [d] = s.decor.splice(i, 1); give(s.store, d.k); return d.k; }
 
 // ---------- the shop
 export type Up = { name: string; max: number; note: string[]; cost: { gold: number; go?: number; da?: number; e?: number }[] };
 export const UPGRADES: Record<Tool, Up> = {
-  cuoc: { name: 'Cuốc', max: 3, note: ['Cuốc 1 ô', 'Cuốc 3 ô một hàng', 'Cuốc 9 ô'], cost: [{ gold: 400, go: 10 }, { gold: 2400, go: 24, e: 4 }] },
-  binh: { name: 'Bình tưới', max: 3, note: ['Tưới 1 ô', 'Tưới 3 ô một hàng', 'Tưới 9 ô'], cost: [{ gold: 500, da: 10 }, { gold: 2800, da: 24, e: 4 }] },
+  cuoc: { name: 'Tay vườn', max: 3, note: ['Hái và gieo quanh chân', 'Với rộng hơn một ô', 'Với rộng hơn hai ô'], cost: [{ gold: 400, go: 10 }, { gold: 2400, go: 24, e: 4 }] },
+  binh: { name: 'Linh tuyền', max: 3, note: ['Cây lớn bình thường', 'Cây lớn nhanh hơn 25%', 'Cây lớn nhanh hơn 50%'], cost: [{ gold: 500, da: 10 }, { gold: 2800, da: 24, e: 4 }] },
   kiem: { name: 'Linh kiếm', max: 6, note: ['Công +0', 'Công +7', 'Công +14', 'Công +21', 'Công +28', 'Công +35'], cost: [{ gold: 350, da: 6 }, { gold: 1100, da: 14, e: 3 }, { gold: 3200, da: 24, e: 8 }, { gold: 8000, da: 40, e: 16 }, { gold: 20000, da: 60, e: 30 }] },
   chuong: { name: 'Chuồng linh thú', max: 5, note: ['Nuôi 6 con', 'Nuôi 10 con', 'Nuôi 14 con', 'Nuôi 20 con', 'Nuôi 30 con'], cost: [{ gold: 600, go: 14 }, { gold: 2200, go: 30, e: 4 }, { gold: 6500, go: 50, e: 10 }, { gold: 16000, go: 80, e: 20 }] },
 };
@@ -228,9 +246,9 @@ export function dwellers(f: number): Species[] {
   return all.slice(Math.max(0, from), Math.max(from + 4, to));
 }
 export const lordOf = (f: number) => { const r = regionOf(f); return r.lords[Math.floor((f - 1) / (ROOMS * REGIONS.length)) % r.lords.length]; };
-export const foeStats = (sp: Species, f: number, lord = false) => ({ hp: Math.round((26 + f * 6 + f * f * 0.13) * sp.f[0] * (lord ? 12 : 1)), atk: Math.round((5 + f * 0.62) * sp.f[2] * (lord ? 1.25 : 1)), spd: 26 + 12 * sp.f[4] + Math.min(14, f * 0.3) });
-export const foeXp = (f: number, lord = false) => Math.round((3 + f * 0.6) * (lord ? 8 : 1));
-export const foeGold = (f: number, lord = false) => Math.round((4 + f * 0.8) * (lord ? 10 : 1));
+export const foeStats = (sp: Species, f: number, lord = false) => ({ hp: Math.round((24 + f * 6.5 + f * f * 0.17) * sp.f[0] * (lord ? 26 : 1)), atk: Math.round((9 + f * 1.25) * sp.f[2] * (lord ? 1.3 : 1)), spd: 26 + 12 * sp.f[4] + Math.min(14, f * 0.3) });
+export const foeXp = (f: number, lord = false) => Math.round((2 + f * 0.34) * (lord ? 14 : 1));
+export const foeGold = (f: number, lord = false) => Math.round((2.4 + f * 0.45) * (lord ? 18 : 1));
 // ---------- what is learned on the way up: one of three at each step
 export type Skill = { id: string; name: string; text: string; max: number };
 export const SKILLS: Skill[] = [
@@ -252,7 +270,7 @@ export function offer(have: Learned, mate: boolean, n = 3, rnd: () => number = M
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
   return out;
 }
-export const runNeed = (lv: number) => 3 + lv;   // creatures to the next lesson of a run; a lord counts for several
+export const runNeed = (lv: number) => 8 + lv * 3;   // creatures to the next lesson of a run; a lord counts for several
 export const MUT_ODDS = 0.05;
 /** Chance that a talisman holds: the weaker the creature and the better the paper, the surer. The first one ever always holds. */
 export function tameOdds(s: Farm, sp: Species, left: number, mul: number, mut = false, lord = false): number {
@@ -274,14 +292,14 @@ export function release(s: Farm, id: number) { s.beasts = s.beasts.filter((b) =>
 export type Quest = { text: string; k: string; n: number; gold: number; item?: [string, number] };
 export const QUESTS: Quest[] = [
   { text: 'Hái linh thảo đã chín', k: 'pick', n: 3, gold: 20 },
-  { text: 'Gieo hạt vào ô đất trống', k: 'sow', n: 3, gold: 20 },
-  { text: 'Tưới nước cho linh thảo', k: 'water', n: 6, gold: 30 },
-  { text: 'Bỏ linh thảo vào Hòm Giao cạnh nhà', k: 'ship', n: 3, gold: 30, item: ['phu0', 2] },
+  { text: 'Đi trên ruộng để gieo hạt', k: 'sow', n: 8, gold: 30 },
+  { text: 'Tọa thiền ngắm vườn lớn lên', k: 'sit', n: 1, gold: 40 },
+  { text: 'Ghé Hòm Giao cạnh nhà để bán', k: 'ship', n: 3, gold: 30, item: ['phu0', 2] },
   { text: 'Qua cổng phía nam lên Vân Đài, hạ yêu thú', k: 'kill', n: 3, gold: 50 },
   { text: 'Lại gần yêu thú quy phục để thu phục nó', k: 'tame', n: 1, gold: 60, item: ['phu0', 3] },
-  { text: 'Về nhà ngủ tới sáng', k: 'sleep', n: 1, gold: 40 },
-  { text: 'Vuốt ve linh thú trong chuồng', k: 'pet', n: 1, gold: 40, item: ['dan', 2] },
-  { text: 'Mua hạt giống ở Tiệm', k: 'buy', n: 1, gold: 30, item: ['s:camlo', 3] },
+  { text: 'Qua một đêm ở nông trại', k: 'sleep', n: 1, gold: 40 },
+  { text: 'Ghé chuồng vuốt ve linh thú', k: 'pet', n: 1, gold: 40, item: ['dan', 2] },
+  { text: 'Trang trí nông trại một món', k: 'decor', n: 1, gold: 80, item: ['s:tuvan', 2] },
   { text: 'Hạ chúa tể Thanh Vân Đài', k: 'lord', n: 1, gold: 300, item: ['s:tuvan', 3] },
   { text: 'Nâng cấp một món ở Tiệm', k: 'up', n: 1, gold: 200, item: ['phu1', 2] },
   { text: 'Thu hoạch 40 linh thảo', k: 'pick', n: 40, gold: 500, item: ['s:uminh', 3] },

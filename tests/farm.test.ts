@@ -5,27 +5,25 @@ import path from 'node:path';
 import * as F from '../lib/farm';
 import { SPECIES } from '../lib/content';
 
-const fresh = () => F.newFarm('f');
-const dry = (s: F.Farm) => { while (F.rainy(s.day + 1)) s.day++; };
-test('farm: till, sow, water, sleep until ripe, pick, ship, be paid in the morning', () => {
-  const s = fresh(), x = 9, y = 13; delete s.junk[F.key(x, y)];
-  assert.ok(F.till(s, x, y) && !F.till(s, x, y));
-  s.seed = 's:thanhlinh'; assert.ok(F.sow(s, x, y)); assert.equal(s.bag['s:thanhlinh'], 5);
-  assert.ok(F.water(s, x, y)); assert.ok(!F.water(s, x, y)); F.sleep(s);
-  assert.equal(s.plots[F.key(x, y)].g, 1); assert.equal(F.pick(s, x, y), null);
-  s.plots[F.key(x, y)].w = 1; F.sleep(s);
-  const got = F.pick(s, x, y)!; assert.equal(got.herb.id, 'thanhlinh'); assert.equal(s.plots[F.key(x, y)].h, undefined);
-  const gold = s.gold, price = F.sellPrice(got.id); F.toChest(s, got.id, 9); assert.equal(F.chestValue(s), price);
-  F.sleep(s); assert.equal(s.gold, gold + price); assert.equal(F.chestValue(s), 0);
+const fresh = () => F.newFarm('f'), never = () => 1;
+test('farm: one walk sows and waters, time ripens, a second walk picks, the chest pays at once', () => {
+  const s = fresh(), x = 10, y = 13; s.seed = 's:thanhlinh'; assert.equal(F.sow(s, x, y)?.id, 'thanhlinh'); assert.equal(F.sow(s, x, y), null); assert.equal(s.bag['s:thanhlinh'], 5);
+  s.day = 1; assert.deepEqual(F.grow(s, F.STEP, never).includes(F.key(x, y)), false); assert.ok(F.grow(s, F.STEP, never).includes(F.key(x, y)));
+  const got = F.pick(s, x, y)!; assert.equal(got.id, 'h:thanhlinh'); assert.deepEqual(s.plots[F.key(x, y)], {}); assert.equal(F.pick(s, x, y), null);
+  const g = s.gold; assert.equal(F.sell(s, got.id, 9), 26); assert.equal(s.gold, g + 26); assert.equal(F.sell(s, got.id, 1), 0);
 });
-test('farm: a dry herb does not grow, a wrong season ends it, a fruit bush bears again', () => {
-  const s = fresh(); dry(s); const k = F.key(6, 14); delete s.plots[k].w; const g = s.plots[k].g; F.sleep(s); assert.equal(s.plots[k].g, g);
-  s.day = 7; s.plots[k] = { h: 'camlo', g: 1, w: 1 }; const m = F.sleep(s); assert.ok(m.season); assert.equal(s.plots[k].h, undefined); assert.ok(m.died >= 1);
+test('farm: an empty bag buys the seed by itself, and only what may be bought', () => {
+  const s = fresh(); s.bag = {}; s.gold = 24; s.seed = 's:camlo'; assert.ok(F.sow(s, 10, 13)); assert.equal(s.gold, 0); assert.equal(F.sow(s, 11, 13), null);
+  s.gold = 999; s.seed = 's:tuvan'; assert.equal(F.readySeed(s), null); s.seed = 's:linhchi'; assert.equal(F.readySeed(s), null); s.seed = ''; assert.equal(F.readySeed(s), null); assert.equal(F.sow(s, 1, 1), null);
+});
+test('farm: nothing dies with the season, a fruit bush bears again, the field also grows while away', () => {
+  const s = fresh(), k = F.key(6, 14); s.day = 7; s.plots[k] = { h: 'camlo', g: 1 }; assert.ok(F.sleep(s).season); assert.equal(s.plots[k].h, 'camlo');
   s.plots[k] = { h: 'xichviem', g: 4 }; F.pick(s, 6, 14); assert.deepEqual([s.plots[k].h, s.plots[k].g], ['xichviem', 2]);
+  s.plots = { [k]: { h: 'thanhlinh', g: 0 } }; s.at = 0; assert.equal(F.away(s, 5e9), 0); assert.equal(F.away(s, 5e9 + 30_000), 0); assert.equal(F.away(s, 5e9 + 70 * 60_000), 1);
 });
-test('farm: no work without strength, nothing outside the field', () => {
-  const s = fresh(); assert.ok(!F.till(s, 1, 1)); s.en = 0; assert.ok(!F.till(s, 9, 13)); assert.ok(!F.water(s, 6, 15));
-  const [k] = Object.keys(s.junk), [x, y] = k.split(',').map(Number); assert.equal(F.clear(s, x, y), null);
+test('farm: beauty is paid once, can be moved for free, and makes herbs grow faster', () => {
+  const s = fresh(); s.store = {}; s.gold = 700; const v = F.vigor(s); assert.ok(F.place(s, 'bonsai', 5, 25)); assert.equal(s.gold, 0); assert.ok(F.vigor(s) > v); assert.ok(!F.place(s, 'fern', 5, 25)); assert.equal(F.lift(s, 5, 25), 'bonsai'); assert.ok(F.place(s, 'bonsai', 6, 25)); assert.equal(s.gold, 0);
+  s.gold = 9999; assert.ok(!F.place(s, 'pillar', 7, 25)); s.deep = 30; assert.ok(F.place(s, 'pillar', 7, 25)); assert.deepEqual(F.readFarm(JSON.parse(JSON.stringify(s)))!.decor, s.decor);
 });
 test('farm: upgrades take exactly their price', () => {
   const s = fresh(); assert.ok(!F.upgrade(s, 'kiem')); s.gold = 1450; s.bag.da = 20; s.bag['e:hoa'] = 2; s.bag['e:kim'] = 1;
@@ -47,8 +45,8 @@ test('farm: the first talisman always holds; a pen has limits; the same kind is 
 test('farm: a save survives the round trip, a damaged one does not break the game', () => {
   const s = fresh(); F.keep(s, 'ho', false); F.keep(s, 'loc', false); s.mate = s.beasts[1].id; assert.deepEqual(F.readFarm(JSON.parse(JSON.stringify(s))), s);
   for (const v of [null, 3, {}, { v: 1 }, { v: 2, sex: 'm' }]) assert.equal(F.readFarm(v), null);
-  const bad = F.readFarm({ v: 1, sex: 'm', gold: 'x', bag: { zz: 1, 'h:camlo': -2, go: 3 }, plots: { '99,99': {}, '5,13': { h: 'nope' } }, beasts: [{ sp: 'nope' }, null], quest: 999 })!;
-  assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20);   // a save of the first version keeps its regions
+  const bad = F.readFarm({ v: 1, sex: 'm', gold: 'x', bag: { zz: 1, 'h:camlo': -2, go: 3 }, map: 3, plots: { '99,99': {}, '5,13': { h: 'nope' } }, beasts: [{ sp: 'nope' }, null], quest: 999 })!;
+  assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20); { const old = F.readFarm({ v: 1, sex: 'm', plots: Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`${i},20`, { h: 'camlo', g: 1 }])) })!; assert.equal(Object.keys(old.plots).length, 77); assert.equal(old.bag['s:camlo'], 3); }   // a save of the first version keeps its regions
   assert.deepEqual([bad.gold, bad.bag, bad.plots, bad.beasts, bad.quest], [0, { go: 3 }, { '5,13': {} }, [], F.QUESTS.length]);
 });
 test('farm: the pixel sheets have every creature, herb and item the rules name', () => {
@@ -56,6 +54,7 @@ test('farm: the pixel sheets have every creature, herb and item the rules name',
   for (const sp of SPECIES) for (const n of [sp.id, `${sp.id}_mut`]) { assert.ok(beasts[n], n); assert.ok(fs.existsSync(path.join(dir, 'beasts', `${n}.png`)), n); }
   assert.deepEqual(scene.herbs, F.HERBS.map((h) => h.id)); for (const k of [...Object.keys(F.ESSENCE), ...F.PHU.map((p) => p.id), 'dan', 'go', 'da']) assert.ok(scene.items.includes(k), k);
   for (const k of [...F.SEASON_KEY, ...F.REGIONS.map((r) => r.key)]) assert.ok(fs.existsSync(path.join(dir, `ground_${k}.png`)) && fs.existsSync(path.join(dir, `things_${k}.png`)), k);
+  for (const d of F.DECOR) assert.ok(d.build ? scene.build[d.id] : scene.things[d.id], d.id);
   for (const r of F.REGIONS) for (const k of ['sky', 'floor', 'cloud']) assert.ok(fs.existsSync(path.join(dir, `${k}_${r.key}.png`)), r.key);
 });
 test('farm: lessons offered are different, never past their limit, and run out quietly', () => {
