@@ -67,3 +67,11 @@ export const ScrollEmblem = () => (
     <path d="M71 64.500 H61 M65 60.500 L61 64.500 L65 68.500" fill="none" stroke="#fbe9a8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   </Medal>
 );
+// Mầm linh thảo trên luống đất, vẽ bằng ô vuông như chính trò chơi
+const SPROUT = ['.....yy.....', '....yYYy....', '.....yy.....', '.gg...g..gg.', 'gGGg..g.gGGg', '.gGGg.ggGGg.', '..gggggggg..', '......g.....', '......g.....', '.bbbbbbbbbb.', 'bBBbBBbBBbBB', 'bbbbbbbbbbbb'];
+const INKS: Record<string, string> = { y: '#f2b632', Y: '#fff2b0', g: '#3f9145', G: '#a4e07a', b: '#6b4234', B: '#a8704a' };
+export const FarmEmblem = () => (
+  <Medal id="farm" from="#4a9fc8" to="#153a4a">
+    <g shapeRendering="crispEdges">{SPROUT.flatMap((r, y) => [...r].map((c, x) => INKS[c] && <rect key={`${x}-${y}`} x={21 + x * 4.5} y={20 + y * 4.5} width="4.6" height="4.6" fill={INKS[c]} />))}</g>
+  </Medal>
+);
