@@ -195,3 +195,4 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt.deco .nt-say { bottom: auto; top: calc(78px + env(safe-area-inset-top)); } .nt-strange.open > .nt-floor { scale: 2; } .nt-strip .more .nt-px { align-self: center; }
 .nt-auto { display: flex; align-items: center; gap: 8px; padding: 0 12px; } .nt-auto > p { flex: 1; margin: 0; font-size: 18px; line-height: 17px; } .nt-auto .hot { flex: 1; } .nt .nt-auto .nt-btn { padding-left: 10px; padding-right: 10px; }
 .nt-tray.deco.drop { background: #ffe9a0; } .nt-tray.deco .nt-drop { display: grid; place-items: center; min-height: 40px; font-size: 22px; }
+.nt .nt-tray.calm { background: none; box-shadow: none; } .nt-tray.calm .nt-btn { min-height: 46px; }

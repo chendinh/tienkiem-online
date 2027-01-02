@@ -4,7 +4,7 @@
 // The rules are in lib/farm.ts; panels and buttons are React (Farm.tsx), which talks to this class through `Hooks`.
 import * as F from '@/lib/farm';
 import { newStar, scenery, CHARM, shownOf, type View } from '@/lib/bazaar';
-import { arrange as plan } from '@/lib/arrange';
+import { alive, cornerOf, lift as raise, missing, PH, PW, settle } from '@/lib/plots';
 import { SETS, tilesOf, ware } from '@/lib/decor';
 import { Art, BEAST, canvas, DECO, digits, EL_COLOR, SCENE, type Ctx } from './art';
 import { Garden, tint } from './grove';
@@ -14,7 +14,7 @@ import { TILE, WORLD } from '@/lib/world';
 import type { FarmSound } from './sound';
 
 export type Act = { kind: string; label: string; icon: string };
-export type Hud = { mode: 'farm' | 'sky'; act: Act; gold: number; hp: number; maxHp: number; en: number; maxEn: number; lv: number; xp: number; day: number; min: number; floor: number; room: number; left: number; open: boolean; lord: { name: string; hp: number } | null; rain: boolean; step: number; stepPct: number; calm: boolean; aura: number; ghost: { k: string; ok: boolean; have: number; from: boolean; drop: boolean } | null; undo: boolean; again: boolean; view: View | null; brush: Brush | null; isle: number; away: boolean; fly: boolean; note: string };
+export type Hud = { mode: 'farm' | 'sky'; act: Act; gold: number; hp: number; maxHp: number; en: number; maxEn: number; lv: number; xp: number; day: number; min: number; floor: number; room: number; left: number; open: boolean; lord: { name: string; hp: number } | null; rain: boolean; step: number; stepPct: number; calm: boolean; aura: number; ghost: { k: string; ok: boolean; have: number; from: boolean; drop: boolean } | null; undo: boolean; hand: boolean; view: View | null; brush: Brush | null; isle: number; away: boolean; fly: boolean; note: string };
 export type RunEnd = { won: boolean; floor: number; rooms: number; kills: number; loot: Record<string, number>; tamed: string[] };
 export type Hooks = { hud: (h: Hud) => void; panel: (name: 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'field' | 'tree') => void; bloom: (id: string) => void; say: (text: string, icon?: string) => void; place: (p: { name: string; sub: string; first: boolean }) => void; talk: (id: string) => void; lore: (q: { title: string; text: string; first: boolean; dragon: boolean }) => void; caught: (sp: string, mut: boolean, how: 'new' | 'same' | 'full') => void; learn: (ids: string[], rest: boolean) => void; over: (r: RunEnd) => void; save: () => void; sound: (n: 'tick' | 'whoosh' | 'tame' | 'levelup' | 'chime' | 'fail' | 'equip' | 'rare' | 'gong') => void };
 
@@ -205,6 +205,7 @@ export class FarmGame {
     }
     for (const b of this.birds) { b.t -= dt; const near = Math.hypot(b.x - p.x, b.y - p.y) < 34; if (b.s === 0 && near) { b.s = 1; b.t = 5; } if (b.s === 1) { b.z += dt * 50; b.x += dt * (b.x < p.x ? -50 : 50); if (b.t <= 0) { b.s = 0; b.z = 0; b.x = clamp(b.x + rnd(40, -40), 40, 380); b.y = clamp(b.y + rnd(60, -60), 180, 480); b.t = rnd(5, 2); } } else if (b.t <= 0) { b.t = rnd(3, .6); const x = b.x + rnd(8, -8); if (this.free(x, b.y, 3)) b.x = x; } }
     this.crane.on -= dt; if (this.crane.on < 0) { this.crane.x += dt * 34; if (this.crane.x > this.cam.x + this.vw + 60) this.crane = { x: this.cam.x - 60, y: this.cam.y + rnd(this.vh * .8, 20), on: Math.max(8, rnd(60, 25) - F.aura(st) * .3) }; }
+    this.tidy(dt);
     for (const c of this.charms) if (this.roam.z === 0 && Math.random() < dt * (c.full ? 16 : 7)) {   // the air around a series that stands together
       const d = c.at[Math.floor(rnd(c.at.length))], x = d.x * T + 8 + rnd(44, -36), y = d.y * T + rnd(20, -50), soft = c.id === 'truc' || c.id === 'sen' || c.id === 'tuyet', up = c.id === 'hoa' || c.id === 'tra' || c.id === 'nguyet' || c.id === 'cung'; this.bits.push({ x, y, vx: soft ? rnd(-4, -16) : rnd(5, -5), vy: c.id === 'kiem' ? -60 : up ? rnd(-8, -22) : rnd(20, 10), g: 0, t: rnd(2.2, 1.1), c: Math.random() < .3 ? '#ffffff' : c.color, s: c.id === 'kiem' || Math.random() < .5 ? 1 : 2 });
     }
@@ -278,7 +279,7 @@ export class FarmGame {
   }
 
   // ---------- arranging the land
-  arrange(on: boolean) { if (!on) this.stow(); this.deco = on; this.ghost = null; this.brush = null; this.grab = null; this.calm = 0; this.leap = null; this.past = []; this.byItself = null; this.tour = []; this.clearInput(); if (on) this.trip = null; else { this.unstick(); this.roam.people(); } this.push(); }
+  arrange(on: boolean) { if (!on) this.stow(); this.deco = on; this.ghost = null; this.brush = null; this.grab = null; this.calm = 0; this.leap = null; this.past = []; this.own = false; this.tour = []; this.clearInput(); if (on) this.trip = null; else { this.unstick(); this.roam.people(); } this.push(); if (on) { this.settle(false); this.gaze(); } }
   /** Takes a thing in hand, over the nearest open ground to the middle of the view. */
   take(k: string, x?: number, y?: number) { const c = this.ghost; if (c?.from) this.back(); this.brush = null; this.tour = []; const z = this.zoom(), low = this.vh - this.sill * z; this.ghost = { k, x: x ?? Math.floor((this.cam.x + this.vw / 2) / T), y: y ?? Math.floor((this.cam.y + 30 + (low - 30) / 2) / T), ...(c?.f ? { f: 1 as const } : {}) }; this.near(7); this.snd.sow(2); this.push(); }
   private zoom() { return Math.min(3, window.devicePixelRatio || 1) / this.scale; }
@@ -286,32 +287,40 @@ export class FarmGame {
   private near(r: number): boolean { const g = this.ghost!; if (this.fits()) return true; let b: [number, number] | null = null, v = 1e9; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const e = Math.hypot(x, y); if (e < v && e <= r && this.fits({ ...g, x: g.x + x, y: g.y + y })) { v = e; b = [g.x + x, g.y + y]; } } if (!b) return false; [g.x, g.y] = b; return true; }
 
   // ---------- every step can be taken back
-  private past: { decor: F.Decor[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[] }[] = []; private byItself: { only?: string[]; at: number } | null = null; private seed = Math.floor(rnd(9999)); private tour: { x: number; y: number; to: number }[] = []; sill = 190;
-  private keep(cut: string[] = []) { const s = this.st; this.past.push({ decor: s.decor.map((d) => ({ ...d })), floor: { ...s.floor }, fence: { ...s.fence }, cut }); if (this.past.length > 40) { this.past.shift(); if (this.byItself) this.byItself.at--; } }
+  private past: { decor: F.Decor[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; more: { rest: string[]; hand: string[]; style: number } }[] = []; own = false; private tour: { x: number; y: number; to: number }[] = []; sill = 190;
+  private keep(cut: string[] = []) { const s = this.st; this.past.push({ decor: s.decor.map((d) => ({ ...d })), floor: { ...s.floor }, fence: { ...s.fence }, cut, more: { rest: [...s.rest], hand: [...s.hand], style: s.style } }); if (this.past.length > 40) { this.past.shift(); } }
   undo() {
-    if (this.ghost && !this.ghost.from) { this.stow(); return; } if (this.ghost) this.ghost = null; const e = this.past.pop(), s = this.st; if (!e) return; this.byItself = null; this.tour = []; this.brush = null; for (const d of s.decor) F.give(s.store, d.k); s.decor = []; for (const d of e.decor) if (s.store[d.k]) { F.give(s.store, d.k, -1); s.decor.push(d); } s.floor = e.floor; s.fence = e.fence; if (e.cut.length) s.cut = s.cut.filter((k) => !e.cut.includes(k)); this.redo(); this.snd.sow(1); this.after();
+    if (this.ghost && !this.ghost.from) { this.stow(); return; } if (this.ghost) this.ghost = null; const e = this.past.pop(), s = this.st; if (!e) return; this.tour = []; this.brush = null; for (const d of s.decor) F.give(s.store, d.k); s.decor = []; for (const d of e.decor) if (s.store[d.k]) { F.give(s.store, d.k, -1); s.decor.push(d); } s.floor = e.floor; s.fence = e.fence; Object.assign(s, e.more); for (const k in s.store) if (!s.rest.includes(k)) s.rest.push(k); if (e.cut.length) s.cut = s.cut.filter((k) => !e.cut.includes(k)); this.redo(); this.snd.sow(1); this.after();
   }
   /** Everything into the store, floors and fences wiped. */
-  private empty() { const s = this.st; for (const d of s.decor) F.give(s.store, d.k); s.decor = []; s.floor = {}; s.fence = {}; }
-  clearAll() { this.stow(); if (!this.st.decor.length && !Object.keys(this.st.floor).length && !Object.keys(this.st.fence).length) return; this.keep(); this.empty(); this.byItself = null; this.redo(); this.snd.sow(0); this.on.say('Đã cất hết vào kho'); this.after(); }
+  private empty() { const s = this.st; for (const d of s.decor) F.give(s.store, d.k); s.decor = []; s.floor = {}; s.fence = {}; s.hand = []; s.rest = Object.keys(s.store); }
+  clearAll() { this.stow(); if (!this.st.decor.length && !Object.keys(this.st.floor).length && !Object.keys(this.st.fence).length) return; this.keep(); this.empty(); this.redo(); this.snd.sow(0); this.on.say('Đã cất hết vào kho'); this.after(); }
   /** What a tile would be to one who arranges: paths stay free, wild trees may go. */
-  private site = (x: number, y: number): 0 | 1 | 2 => { if (!this.plain(x, y, true) || this.at(x, y) !== 0 || this.kept(x, y) || this.st.fence[F.key(x, y)] || this.st.floor[F.key(x, y)]) return 0; if ([[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => this.at(x + a, y + b) === TILE.cloud)) return 0; if (!this.solid[this.ix(x, y)]) return 1; return this.props.some((o) => !o.d && !o.z && WILD.has(o.k) && Math.floor(o.x / T) === x && Math.floor((o.y - 4) / T) === y) ? 2 : 0; };
-  /** The island arranges itself: all that is in the store, or only the things named. With an empty store it starts over with what stands. */
-  auto(only?: string[]) {
-    this.stow(); this.brush = null; const s = this.st; let items = only ? only.filter((k) => s.store[k]) : Object.entries(s.store).flatMap(([k, n]) => Array<string>(n).fill(k)); if (!items.length && (only || !s.decor.length)) { this.on.sound('fail'); return; } this.keep(); const entry = this.past[this.past.length - 1]; if (!items.length) { this.empty(); this.redo(); items = Object.entries(s.store).flatMap(([k, n]) => Array<string>(n).fill(k)); }
-    const p = plan(s, items, this.site, this.seed++), t0 = this.t + .25; for (const [x, y] of p.cut) { const k = F.key(x, y); if (!s.cut.includes(k)) { s.cut.push(k); entry.cut.push(k); } } let missed = p.left; for (const d of p.put) if (!F.place(s, d.k, d.x, d.y, d.f)) missed++; for (const [x, y, id] of p.floor) F.draw(s, 'floor', id, x, y); for (const [x, y, id] of p.fence) F.draw(s, 'fence', id, x, y); this.redo(); this.byItself = { only, at: this.past.length };
-    const step = Math.min(.13, 5 / Math.max(1, p.put.length)); let t = t0; this.tour = []; p.corners.forEach((c, n) => { if (n) t += .35; const q = { x: c.x * T, y: c.y * T, to: 0 }; for (let i = c.from; i < c.to; i++) { const d = p.put[i]; this.pops.set(`d${d.x},${d.y}`, t); this.snd.pluck(3 + [0, 2, 4, 7, 9][i % 5] + (i % 10 > 4 ? 3 : 0), .26, t - this.t); t += step; } q.to = t + .35; this.tour.push(q); });
-    if (p.corners.length > 1) this.tour.push({ x: p.corners[0].x * T, y: p.corners[0].y * T, to: t + 1.6 }); this.stars(); if (missed) this.on.say(`Còn ${missed} món chưa có chỗ, vẫn trong kho`); this.after();
+  private ground_ = (x: number, y: number): 0 | 1 | 2 => { if (!this.plain(x, y, true) || this.at(x, y) !== 0 || this.kept(x, y) || this.st.fence[F.key(x, y)]) return 0; if ([[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => this.at(x + a, y + b) === TILE.cloud)) return 0; if (!this.solid[this.ix(x, y)]) return 1; return this.props.some((o) => !o.d && !o.z && WILD.has(o.k) && Math.floor(o.x / T) === x && Math.floor((o.y - 4) / T) === y) ? 2 : 0; };
+  private known = ''; private look2 = 0;
+  /** New things find their own way: looked at twice a second while one is at home, and done only when something has changed. */
+  private tidy(dt: number) { this.look2 -= dt; if (this.look2 > 0 || this.own || this.leap || this.roam.up || this.roam.z !== 0) return; this.look2 = .5; const s = this.st, sig = JSON.stringify([s.store, s.rest, s.own.length, s.style]); if (sig === this.known) return; this.settle(true); }
+  private settle(tell: boolean): string[] {
+    const s = this.st, had = this.ghost, r = settle(s, this.ground_), t0 = this.t + .15; this.ghost = had; this.known = JSON.stringify([s.store, s.rest, s.own.length, s.style]); if (!r.changed) return r.cut; this.redo(); if (!this.deco) this.unstick(); const step = Math.min(.16, 4 / Math.max(1, r.put.length));
+    r.put.forEach((d, i) => { this.pops.set(`d${d.x},${d.y}`, t0 + i * step); if (i < 26) this.snd.pluck(3 + [0, 2, 4, 7, 9][i % 5] + (i % 10 > 4 ? 3 : 0), .24, .15 + i * step); }); if (r.put.length) F.mark(s, 'decor');
+    if (tell && r.put.length && this.t > 4) { const d = F.decorOf(r.put[0].k); this.on.say(r.put.length > 1 ? `${r.put.length} món mới đã tự về chỗ` : d.set ? `${d.name} đã về góc ${SETS.find((q) => q.id === d.set)!.name}` : `${d.name} đã tự về chỗ`, d.set ? `d:${d.id}` : 'vang'); } this.stars(); this.after(); return r.cut;
   }
-  again() { const q = this.byItself; if (!q || q.at !== this.past.length) return; this.undo(); this.auto(q.only); }
+  /** One touch, another island: everything not placed by hand is laid out in the next style. */
+  restyle() { this.stow(); this.brush = null; const s = this.st; if (!s.decor.length && !Object.values(s.store).some(Boolean)) { this.on.sound('fail'); return; } this.keep(); const e = this.past[this.past.length - 1]; raise(s); this.redo(); e.cut.push(...this.settle(false)); this.on.sound('whoosh'); this.gaze(); }
+  /** The view wanders from corner to corner by itself until one touches it. */
+  gaze(first?: string) { const s = this.st, l = alive(s).map((id) => { const c = cornerOf(s, id); return { id, x: (c.x + PW / 2) * T, y: (c.y + PH / 2 + .5) * T }; }), cx = this.cam.x + this.vw / 2, cy = this.cam.y + this.vh / 2; if (!l.length) { this.tour = []; return; } const from = first === undefined ? l.reduce((a, q) => Math.hypot(q.x - cx, q.y - cy) < Math.hypot(a.x - cx, a.y - cy) ? q : a) : l.find((q) => q.id === first) || l[0]; l.sort((a, b) => a.id === from.id ? -1 : b.id === from.id ? 1 : 0); for (let i = 1; i < l.length - 1; i++) { let b = i; for (let j = i + 1; j < l.length; j++) if (Math.hypot(l[j].x - l[i - 1].x, l[j].y - l[i - 1].y) < Math.hypot(l[b].x - l[i - 1].x, l[b].y - l[i - 1].y)) b = j; [l[i], l[b]] = [l[b], l[i]]; } this.tour = l.map((q) => ({ x: q.x, y: q.y, to: 0 })); }
+  /** From the shop to where the thing now stands. */
+  showcase(id: string) { this.settle(false); const set = F.decorOf(id)?.set; this.gaze(set ?? alive(this.st)[0]); }
+  /** Arranging with one's own hands, for those who like to. */
+  byHand(on: boolean) { this.stow(); this.brush = null; this.tour = []; this.own = on; this.push(); if (!on) this.gaze(); }
   paint(b: Brush | null) { this.stow(); this.brush = b; this.snd.sow(2); this.push(); }
   flip() { const g = this.ghost; if (!g) return; if (g.f) delete g.f; else g.f = 1; this.snd.sow(4); this.push(); }
   /** What was lifted goes back to where it stood. */
-  private back() { const d = this.ghost?.from; if (d && F.place(this.st, d.k, d.x, d.y, d.f)) { this.past.pop(); this.redo(); } }
+  private back() { const d = this.ghost?.from; if (d && F.place(this.st, d.k, d.x, d.y, d.f, d.h)) { this.past.pop(); this.redo(); } }
   /** A finger on the land while arranging: on a piece it carries it, and letting go sets it down, over the tray it goes into the store; on open ground it moves the view; with a brush it draws. */
   touch(phase: 'down' | 'move' | 'up', px: number, py: number) {
     const z = this.zoom(), x = this.cam.x + px * z, y = this.cam.y + py * z, tx = Math.floor(x / T), ty = Math.floor(y / T), g = this.ghost; this.finger = { x: px * z, y: py * z };
-    if (phase === 'down') { this.tour = []; const on = !this.brush && !g ? this.hit(x, y) : null, mine = !!g && Math.abs(x - g.x * T - 8) < Math.max(18, (F.decorOf(g.k).w || 1) * 8 + 4) && y < g.y * T + 22 && y > g.y * T - 48; this.grab = { px, py, gx: g ? g.x * T - x : 0, gy: g ? g.y * T - y : 0, cx: this.cam.x, cy: this.cam.y, far: false, on: '', hit: on, mine, did: false }; if (this.brush) { this.keep(); this.dab(tx, ty, x, y); } return; }
+    if (phase === 'down') { this.tour = []; const on = this.own && !this.brush && !g ? this.hit(x, y) : null, mine = !!g && Math.abs(x - g.x * T - 8) < Math.max(18, (F.decorOf(g.k).w || 1) * 8 + 4) && y < g.y * T + 22 && y > g.y * T - 48; this.grab = { px, py, gx: g ? g.x * T - x : 0, gy: g ? g.y * T - y : 0, cx: this.cam.x, cy: this.cam.y, far: false, on: '', hit: on, mine, did: false }; if (this.brush) { this.keep(); this.dab(tx, ty, x, y); } return; }
     const q = this.grab; if (!q) return; if (Math.hypot(px - q.px, py - q.py) > 8) q.far = true;
     if (phase === 'move') {
       if (this.brush) { this.dab(tx, ty, x, y); return; } if (!q.far) return;
@@ -329,8 +338,8 @@ export class FarmGame {
   private look_(x: number, y: number) { this.cam.x = clamp(x, -19 * T, 46 * T - this.vw); this.cam.y = clamp(y, -14 * T, 52 * T - this.vh); }
   /** Near the rim of the screen the view moves along with the finger; so it does for the arrow keys, and while the island arranges itself. */
   private edge(dt: number) {
-    const [ux, uy, m] = this.steer(), f = this.finger, q = this.grab, { vw, vh } = this, g = this.ghost, floor = vh - this.sill * this.zoom(), k = 1 - Math.exp(-dt * 3.2), seen = this.tour[0];
-    if (seen && !q) { if (this.t > seen.to) this.tour.shift(); this.look_(this.cam.x + (seen.x - vw / 2 - this.cam.x) * k, this.cam.y + (seen.y - 30 - (floor - 30) / 2 - this.cam.y) * k); return; }
+    const [ux, uy, m] = this.steer(), f = this.finger, q = this.grab, { vw, vh } = this, g = this.ghost, floor = vh - this.sill * this.zoom(), k = 1 - Math.exp(-dt * 1.7), seen = this.tour[0];
+    if (seen && !q) { if (!seen.to) seen.to = this.t + 4.2; if (this.t > seen.to) { this.tour.shift(); if (this.tour.length) this.tour.push({ ...seen, to: 0 }); } this.look_(this.cam.x + (seen.x - vw / 2 - this.cam.x) * k, this.cam.y + (seen.y - 30 - (floor - 30) / 2 - this.cam.y) * k); return; }
     let x = g ? 0 : ux * m, y = g ? 0 : uy * m; const busy = !!q && (!!this.brush || (q.far && q.mine && !!g)); if (busy) { x += f.x < 18 ? -1 : f.x > vw - 18 ? 1 : 0; y += f.y < 46 ? -1 : f.y > floor - 16 && f.y < floor ? 1 : 0; }
     if (g && !q) { const X = g.x * T + 8 - this.cam.x, Y = g.y * T - this.cam.y; x += X < 30 ? -1 : X > vw - 30 ? 1 : 0; y += Y < 70 ? -1 : Y > floor - 14 ? 1 : 0; }
     if (!x && !y) return; this.look_(this.cam.x + x * 120 * dt, this.cam.y + y * 120 * dt); if (!busy) return; if (this.brush) this.dab(Math.floor((this.cam.x + f.x) / T), Math.floor((this.cam.y + f.y) / T), this.cam.x + f.x, this.cam.y + f.y); else this.carry();
@@ -339,7 +348,7 @@ export class FarmGame {
   private dab(x: number, y: number, wx: number, wy: number) {
     const b = this.brush!, q = this.grab!, k = F.key(x, y); if (b.t === 'clear') { this.fellAt(wx, wy); return; } if (q.on === k) return; q.on = k; const st = this.st; let done = false;
     if (b.t === 'wipe') done = !!(st.fence[k] ? F.draw(st, 'fence', '', x, y) : F.draw(st, 'floor', '', x, y)); else if (this.plain(x, y, b.t === 'floor') && !(b.t === 'fence' && (st.decor.some((d) => tilesOf(d).some(([a, c]) => a === x && c === y)) || this.kept(x, y)))) done = F.draw(st, b.t, b.id, x, y);
-    if (!done) return; q.did = true; if (!st.fence[k]) { if (b.t === 'wipe' && !st.decor.some((d) => tilesOf(d, true).some(([a, c]) => a === x && c === y)) && !this.roam.w.solid[this.ix(x, y)]) this.block(x, y, 1, 1, 0); } else { this.block(x, y); this.tall.set(this.ix(x, y), 20); } if (b.t !== 'fence') { const low = ['tuft', 'fern', 'flowers', 'flowers2']; this.props = this.props.filter((o) => o.d || !low.includes(o.k) || Math.floor(o.x / T) !== x || Math.floor((o.y - 1) / T) !== y); } this.roam.soil(x, y); this.pops.set(`n${k}`, this.t); this.snd.sow((x * 2 + y) % 10); for (let i = 0; i < 4; i++) this.bit(x * T + 8, y * T + 8, '#fff6c0', 1, 24, 30);
+    if (!done) return; q.did = true; if (!st.hand.includes(k)) st.hand.push(k); if (!st.fence[k]) { if (b.t === 'wipe' && !st.decor.some((d) => tilesOf(d, true).some(([a, c]) => a === x && c === y)) && !this.roam.w.solid[this.ix(x, y)]) this.block(x, y, 1, 1, 0); } else { this.block(x, y); this.tall.set(this.ix(x, y), 20); } if (b.t !== 'fence') { const low = ['tuft', 'fern', 'flowers', 'flowers2']; this.props = this.props.filter((o) => o.d || !low.includes(o.k) || Math.floor(o.x / T) !== x || Math.floor((o.y - 1) / T) !== y); } this.roam.soil(x, y); this.pops.set(`n${k}`, this.t); this.snd.sow((x * 2 + y) % 10); for (let i = 0; i < 4; i++) this.bit(x * T + 8, y * T + 8, '#fff6c0', 1, 24, 30);
   }
   /** The wild tree, bush or stone under the finger goes. */
   private fellAt(x: number, y: number) {
@@ -360,13 +369,13 @@ export class FarmGame {
   private redo() { const q = { ...this.p }, cam = { ...this.cam }, g = this.ghost, pals = this.pals, R = this.roam, { up, h, vx, vy, z } = R, grab = this.grab; this.toFarm(); Object.assign(this.p, q); this.cam = cam; this.ghost = g; this.pals = pals; this.grab = grab; Object.assign(R, { up, h, vx, vy, z }); this.paintAll(); }
   fits(g = this.ghost) { return !!g && tilesOf(g).every(([x, y]) => this.plain(x, y) && !this.kept(x, y) && !this.st.decor.some((d) => tilesOf(d).some(([a, b]) => a === x && b === y))); }
   put(): boolean {
-    const g = this.ghost; if (!g || !this.fits()) { this.on.sound('fail'); return false; } const st = this.st, gold = st.gold, k = F.decorOf(g.k); if (!g.from) this.keep(); if (!F.place(st, g.k, g.x, g.y, g.f)) { if (!g.from) this.past.pop(); this.on.sound('fail'); this.on.say(st.decor.length >= F.DECOR_MAX ? `Đã đủ ${F.DECOR_MAX} món` : 'Chưa đủ vàng'); return false; } this.ghost = null; this.redo(); this.unstick();
+    const g = this.ghost; if (!g || !this.fits()) { this.on.sound('fail'); return false; } const st = this.st, gold = st.gold, k = F.decorOf(g.k); if (!g.from) this.keep(); if (!F.place(st, g.k, g.x, g.y, g.f, 1)) { if (!g.from) this.past.pop(); this.on.sound('fail'); this.on.say(st.decor.length >= F.DECOR_MAX ? `Đã đủ ${F.DECOR_MAX} món` : 'Chưa đủ vàng'); return false; } this.ghost = null; this.redo(); this.unstick();
     const X = g.x * T + 8, Y = g.y * T + 14; this.fx('shock_ring', 'Mộc', X, Y, .2, 1, .5, { low: true }); for (let i = 0; i < 16; i++) this.bit(X, Y - 8, ['#fff6c0', '#8ce07a', '#ffc0d8'][i % 3], 1 + i % 2, 50, 60); this.pops.set(`d${g.x},${g.y}`, this.t); this.snd.set(); if (gold !== st.gold) this.num(`-${gold - st.gold}`, X, Y - 40, '#ffe27a'); this.stars(); if (!g.from && !k.set && !k.build && (st.store[g.k] || (F.decorOpen(st, g.k) && st.gold >= k.price))) { this.take(g.k, g.x + (k.w || 1), g.y); if (g.f) this.ghost!.f = 1; } this.after(); return true;
   }
   /** Lets go of what is in hand: a piece that stood somewhere goes back there, one from the store stays in it. */
   stow() { const g = this.ghost; if (g) { this.back(); this.snd.sow(0); } this.ghost = null; this.push(); }
   /** A piece that stood on the land goes into the store for good. */
-  shelve() { this.ghost = null; this.snd.sow(0); this.push(); }
+  shelve() { const g = this.ghost; if (g && !this.st.rest.includes(g.k)) this.st.rest.push(g.k); this.ghost = null; this.snd.sow(0); this.push(); }
   private slide = 0;
   private haunt(ux: number, uy: number, m: number, dt: number) { const g = this.ghost; if (!g || !m) { this.slide = 0; return; } this.slide -= dt; if (this.slide > 0) return; this.slide = .11; g.x = clamp(g.x + (Math.abs(ux) > .38 ? Math.sign(ux) : 0), -16, 42); g.y = clamp(g.y + (Math.abs(uy) > .38 ? Math.sign(uy) : 0), -12, 48); this.push(); }
 
@@ -380,7 +389,7 @@ export class FarmGame {
   loft(id: string, x: number, y: number) { this.lofts.push({ id, x, y, t: 0 }); }
   push() {
     const s = this.st, k = this.sky, on = this.mode === 'sky', lord = on ? k.foes.find((x) => x.lord && x.st !== 'kneel') : undefined;
-    const h: Hud = { mode: this.mode, act: this.act, gold: s.gold, hp: Math.ceil(on ? k.hp : F.maxHp(s)), maxHp: on ? k.maxHp : F.maxHp(s), en: Math.floor(s.en), maxEn: F.maxEn(s), lv: s.lv, xp: Math.floor(s.xp / F.xpNeed(s.lv) * 100), day: s.day, min: Math.floor(s.min / 10) * 10, floor: k.floor, room: (k.floor - 1) % F.ROOMS + 1, left: k.left, open: k.open, lord: lord ? { name: lord.sp.name + (lord.mut ? ' Dị Biến' : ''), hp: Math.round(Math.max(0, lord.hp / lord.max) * 100) / 100 } : null, rain: F.rainy(s.day), step: k.step_, stepPct: Math.round(k.got / F.runNeed(k.step_) * 100), calm: !!this.calm, aura: F.aura(s), ghost: this.ghost ? { k: this.ghost.k, ok: this.fits(), have: s.store[this.ghost.k] || 0, from: !!this.ghost.from, drop: !!this.grab?.far && this.grab.mine && this.dropping } : null, undo: !!this.past.length, again: !!this.byItself && this.byItself.at === this.past.length, view: this.deco ? scenery(s) : null, brush: this.brush, isle: this.roam.z, away: !on && this.roam.away, fly: !on && this.roam.up, note: on ? '' : this.roam.up ? `Ngự ${this.roam.riding} trên Vân Hải` : this.roam.note };
+    const h: Hud = { mode: this.mode, act: this.act, gold: s.gold, hp: Math.ceil(on ? k.hp : F.maxHp(s)), maxHp: on ? k.maxHp : F.maxHp(s), en: Math.floor(s.en), maxEn: F.maxEn(s), lv: s.lv, xp: Math.floor(s.xp / F.xpNeed(s.lv) * 100), day: s.day, min: Math.floor(s.min / 10) * 10, floor: k.floor, room: (k.floor - 1) % F.ROOMS + 1, left: k.left, open: k.open, lord: lord ? { name: lord.sp.name + (lord.mut ? ' Dị Biến' : ''), hp: Math.round(Math.max(0, lord.hp / lord.max) * 100) / 100 } : null, rain: F.rainy(s.day), step: k.step_, stepPct: Math.round(k.got / F.runNeed(k.step_) * 100), calm: !!this.calm, aura: F.aura(s), ghost: this.ghost ? { k: this.ghost.k, ok: this.fits(), have: s.store[this.ghost.k] || 0, from: !!this.ghost.from, drop: !!this.grab?.far && this.grab.mine && this.dropping } : null, undo: !!this.past.length, hand: this.own, view: this.deco ? scenery(s) : null, brush: this.brush, isle: this.roam.z, away: !on && this.roam.away, fly: !on && this.roam.up, note: on ? '' : this.roam.up ? `Ngự ${this.roam.riding} trên Vân Hải` : this.roam.note };
     const q = JSON.stringify(h); if (q !== this.hudKey) { this.hudKey = q; this.on.hud(h); }
   }
 
@@ -414,6 +423,7 @@ export class FarmGame {
     if (sky) this.sky.stand(list); else this.standFarm(list, see);
     if (this.mate) { const q = this.mate; list.push({ y: q.y, f: () => this.drawPal(q) }); }
     for (const l of this.loot) list.push({ y: l.y, f: () => { this.shade(l.x, l.y + 2, 5); this.art.item(g, l.id, l.x, l.y - 5 - l.z + Math.round(Math.sin(t * 3 + l.x)), 0, .8); } });
+    if (!sky && this.deco && !this.own) for (const q of missing(this.st)) if (see(q.x * T + 8, q.y * T + 15)) list.push({ y: q.y * T + 14, f: () => { g.globalAlpha = .2 + Math.sin(t * 1.6 + q.x) * .05; this.art.piece(g, q.k, q.x * T + 8, q.y * T + 15, !!q.f); g.globalAlpha = 1; } });
     if (!sky && this.ghost) { const o = this.ghost, d = F.decorOf(o.k); list.push({ y: o.y * T + 16, f: () => { g.globalAlpha = .78; const Y = o.y * T + 15 - 3 - Math.round(Math.sin(t * 4)); if (d.set) this.art.piece(g, o.k, o.x * T + 8, Y, !!o.f); else if (d.build) this.art.build(g, o.k, o.x * T + 8, Y); else this.art.thing(g, this.look, o.k, o.x * T + 8, Y); g.globalAlpha = 1; } }); }
     if (!(this.deco && !sky)) list.push({ y: this.leap ? Math.max(this.leap.y0, this.leap.y1) + 3 : p.y, f: () => this.drawHero() }); list.sort((a, b) => a.y - b.y); for (const o of list) o.f();
     if (sky) this.sky.air(g); for (const f of this.fxs) if (!f.low) this.drawFx(f);

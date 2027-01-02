@@ -100,7 +100,7 @@ export type Farm = {
   plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
   fit: number; sky: 1; map: 3; at: number; decor: Decor[]; store: Record<string, number>; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
-  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2; own: string[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; star: number;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
+  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2; own: string[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; rest: string[]; hand: string[]; style: number; star: number;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
   world: 1; been: string[]; lore: string[]; friend: Record<string, number>; mounts: string[]; mount: string; today: { d: number; got: string[]; box: number[]; fav: string[] };   // the cloud sea: lands seen, stones read, hearts, what one rides, and what is used up until tomorrow
 };
 // the land that can be tilled, in tiles of the farm map: all of it, and what has been opened with the hoe so far
@@ -115,7 +115,7 @@ export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
     v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { phu0: 5, dan: 2 }, chest: {},
     beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1, tra_ban: 1, tra_ghe: 2, truc_den: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
-    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2, own: ['flowers', 'lantern', 'tra_ghe', 'tra_ban', 'truc_den'], floor: {}, fence: {}, cut: [], star: 0,
+    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2, own: ['flowers', 'lantern', 'tra_ghe', 'tra_ban', 'truc_den'], floor: {}, fence: {}, cut: [], rest: [], hand: [], style: 0, star: 0,
     world: 1, been: ['nha'], lore: [], friend: {}, mounts: ['kiem'], mount: 'kiem', today: { d: 1, got: [], box: [], fav: [] },
   };
   // a corner the last owner left: two ripe rows in three colours
@@ -143,11 +143,11 @@ export function readFarm(v: unknown): Farm | null {
   } else {
     for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = plot(p);
     for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
-    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y, ...(d.f ? { f: 1 as const } : {}) }));
+    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y, ...(d.f ? { f: 1 as const } : {}), ...(d.h ? { h: 1 as const } : {}) }));
     st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); const wet = (d: Decor) => tilesOf(d).some(([x, y]) => inField(x, y)); for (const d of st.decor.filter(wet)) give(st.store, d.k); st.decor = st.decor.filter((d) => !wet(d));   // the field has grown over their place
   }
   if (Array.isArray(o.own)) st.own = [...new Set(o.own.filter((k) => typeof k === 'string' && (!!decorOf(k) || !!patternOf(k))))]; else for (const k of ['tra_ban', 'tra_ghe', 'tra_ghe', 'truc_den']) give(st.store, k);   // a first present for a farm from before the bazaar
-  for (const k of [...Object.keys(st.store), ...st.decor.map((d) => d.k)]) if (!st.own.includes(k)) st.own.push(k); const pats = (m: unknown, ok: { id: string }[]) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, v]) => /^-?\d+,-?\d+$/.test(k) && !at(k) && ok.some((p) => p.id === v)).slice(0, TILES_MAX)) as Record<string, string>; st.floor = pats(o.floor, FLOORS); st.fence = pats(o.fence, FENCES); st.cut = [...new Set((Array.isArray(o.cut) ? o.cut : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)))].slice(0, 900); st.star = Math.floor(num(o.star, 0, 5, 0));
+  for (const k of [...Object.keys(st.store), ...st.decor.map((d) => d.k)]) if (!st.own.includes(k)) st.own.push(k); const pats = (m: unknown, ok: { id: string }[]) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, v]) => /^-?\d+,-?\d+$/.test(k) && !at(k) && ok.some((p) => p.id === v)).slice(0, TILES_MAX)) as Record<string, string>; st.floor = pats(o.floor, FLOORS); st.fence = pats(o.fence, FENCES); st.rest = (Array.isArray(o.rest) ? o.rest : []).filter((k) => typeof k === 'string' && !!decorOf(k)); st.hand = (Array.isArray(o.hand) ? o.hand : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)).slice(0, 900); st.style = Math.floor(num(o.style, -1, 999, -1)); st.cut = [...new Set((Array.isArray(o.cut) ? o.cut : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)))].slice(0, 900); st.star = Math.floor(num(o.star, 0, 5, 0));
   st.at = num(o.at, 0, 1e14, 0);
   const ids = new Set(SPECIES.map((s) => s.id));
   st.beasts = (Array.isArray(o.beasts) ? o.beasts : []).filter((b) => b && ids.has(b.sp)).map((b, i) => ({ id: i + 1, sp: b.sp, ...(b.mut ? { mut: 1 as const } : {}), lv: Math.floor(num(b.lv, 1, 99, 1)), xp: num(b.xp, 0, 1e9, 0), love: num(b.love, 0, 100, 0), ...(b.pet ? { pet: 1 as const } : {}) }));
@@ -323,15 +323,15 @@ export function sleep(s: Farm): Morning {
 }
 
 // ---------- making the place beautiful. Each piece adds to the air of the land (linh khí), and herbs grow faster in good air
-export type Decor = { k: string; x: number; y: number; f?: 1 };   // f: turned the other way
+export type Decor = { k: string; x: number; y: number; f?: 1; h?: 1 };   // f: turned the other way; h: put there by hand
 export { DECOR, decorOf, type DecorKind } from './decor';
 export const DECOR_MAX = 240, TILES_MAX = 900;
 export const decorOpen = (s: Farm, id: string) => s.deep >= (decorOf(id).after || 0) * ROOMS;
 /** Puts a piece down: from the store if there is one, else bought now. */
-export function place(s: Farm, k: string, x: number, y: number, f?: 1): boolean {
+export function place(s: Farm, k: string, x: number, y: number, f?: 1, h?: 1): boolean {
   const d = decorOf(k); if (!d || s.decor.length >= DECOR_MAX || s.decor.some((q) => q.x === x && q.y === y)) return false;
   if (s.store[k]) give(s.store, k, -1); else { if (d.set || !decorOpen(s, k) || s.gold < d.price) return false; s.gold -= d.price; }
-  s.decor.push({ k, x, y, ...(f ? { f } : {}) }); if (!s.own.includes(k)) s.own.push(k); mark(s, 'decor'); return true;
+  s.decor.push({ k, x, y, ...(f ? { f } : {}), ...(h ? { h } : {}) }); if (h) s.rest = s.rest.filter((q) => q !== k); if (!s.own.includes(k)) s.own.push(k); mark(s, 'decor'); return true;
 }
 export function lift(s: Farm, x: number, y: number): string | null { const i = s.decor.findIndex((d) => d.x === x && d.y === y); if (i < 0) return null; const [d] = s.decor.splice(i, 1); give(s.store, d.k); return d.k; }
 
@@ -473,7 +473,7 @@ export function today(s: Farm) { if (s.today.d !== s.day) s.today = { d: s.day, 
 /** What lies on a land and has not been picked up today: its own treasure, or on a small island whatever the day brought. */
 export type Lying = [x: number, y: number, id: string];
 export function lying(s: Farm, z: number): Lying[] { const w = buildWorld(s.day), got = today(s).got, all: Lying[] = z >= 10 ? w.loot.filter((q) => q.z === z).map((q) => [q.x, q.y, q.id]) : ISLES[z]?.find ? findsToday(w, z, s.day).map(([x, y]) => [x, y, `k:${ISLES[z].find}`]) : []; return all.filter(([x, y]) => !got.includes(key(x, y))); }
-export function gather(s: Farm, z: number, x: number, y: number): string | null { const q = lying(s, z).find((q) => q[0] === x && q[1] === y); if (!q) return null; today(s).got.push(key(x, y)); const id = q[2]; if (id[0] === 'd') { const k = id.slice(2); give(s.store, k); if (!s.own.includes(k)) s.own.push(k); } else give(s.bag, id); mark(s, 'find'); return id; }
+export function gather(s: Farm, z: number, x: number, y: number): string | null { const q = lying(s, z).find((q) => q[0] === x && q[1] === y); if (!q) return null; today(s).got.push(key(x, y)); const id = q[2]; if (id[0] === 'd') { const k = id.slice(2); give(s.store, k); s.rest = s.rest.filter((q) => q !== k); if (!s.own.includes(k)) s.own.push(k); } else give(s.bag, id); mark(s, 'find'); return id; }
 /** Sets foot on one of the day's small islands; true the first time today. */
 export function strand(s: Farm, z: number): boolean { const k = `i:${z}`; if (today(s).got.includes(k)) return false; today(s).got.push(k); mark(s, 'islet'); return true; }
 /** The first steps on a land. */
@@ -498,6 +498,6 @@ export function learnStone(s: Farm, title: string): { first: boolean; dragon: bo
 /** A chest: full again each morning. i: its place in World.boxes. */
 export function openBox(s: Farm, i: number): { gold: number; item: [string, number]; decor?: string } | null {
   const b = buildWorld(s.day).boxes[i]; if (!b || today(s).box.includes(i)) return null; today(s).box.push(i); mark(s, 'box'); const r = hash(s.day, i, 91), find = ISLES[b.z]?.find, gold = 70 + Math.floor(hash(s.day, i, 92) * 90) + s.lv * 12; s.gold += gold;
-  if (r < .22) { const open = DECOR.filter((d) => decorOpen(s, d.id) && !d.form?.startsWith('lon')), d = open[Math.floor(hash(s.day, i, 93) * open.length)]; give(s.store, d.id); if (!s.own.includes(d.id)) s.own.push(d.id); return { gold, item: ['', 0], decor: d.id }; }
+  if (r < .22) { const open = DECOR.filter((d) => decorOpen(s, d.id) && !d.form?.startsWith('lon')), d = open[Math.floor(hash(s.day, i, 93) * open.length)]; give(s.store, d.id); s.rest = s.rest.filter((q) => q !== d.id); if (!s.own.includes(d.id)) s.own.push(d.id); return { gold, item: ['', 0], decor: d.id }; }
   const own = HERBS.filter((h) => s.lv + 2 >= h.lv), item: [string, number] = r < .5 && find ? [`k:${find}`, 1] : r < .7 ? [`e:${Object.keys(ESSENCE)[Math.floor(hash(s.day, i, 94) * Object.keys(ESSENCE).length)]}`, 2] : r < .85 ? ['dan', 1] : [`s:${own[Math.floor(hash(s.day, i, 95) * own.length)].id}`, 5]; give(s.bag, item[0], item[1]); return { gold, item };
 }

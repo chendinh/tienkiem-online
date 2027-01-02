@@ -31,7 +31,7 @@ export function shelf(s: Farm, at: Shop): { id: string; gone: boolean }[] {
   return ids.map((id) => ({ id, gone: today(s).got.includes(`m:${at}:${id}`) || (!!patternOf(id) && s.own.includes(id)) }));
 }
 /** Something new in hand: kept in the store, and written into the book. */
-export function gain(s: Farm, id: string): boolean { const first = !s.own.includes(id); if (first) s.own.push(id); if (!patternOf(id)) give(s.store, id); return first; }
+export function gain(s: Farm, id: string): boolean { const first = !s.own.includes(id); if (first) s.own.push(id); if (!patternOf(id)) { give(s.store, id); s.rest = s.rest.filter((q) => q !== id); } return first; }
 export function purchase(s: Farm, at: Shop, id: string): boolean {
   const q = shelf(s, at).find((x) => x.id === id); if (!q || q.gone) return false; const c = priceNow(s, id, SHOPS[at].cut); if (s.gold < c) return false; s.gold -= c; today(s).got.push(`m:${at}:${id}`); gain(s, id); mark(s, 'buy'); return true;
 }
