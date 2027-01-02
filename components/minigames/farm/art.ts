@@ -2,7 +2,7 @@
 import beasts from '@/public/art/pixel/beasts.json';
 import scene from '@/public/art/pixel/scene.json';
 
-export const V = '?v=5';   // the sheets are kept a week by browsers: a redrawn set needs a new number
+export const V = '?v=6';   // the sheets are kept a week by browsers: a redrawn set needs a new number
 export type Ctx = CanvasRenderingContext2D;
 export type Kind = 'walk' | 'fly' | 'wave' | 'swim' | 'crawl' | 'hop';
 export const BEAST = beasts as unknown as Record<string, [number, number, number, Kind]>;   // width, height, ground line, way of moving

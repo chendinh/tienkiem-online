@@ -507,10 +507,14 @@ def skills():
 HERBS = ['thanhlinh', 'camlo', 'xichviem', 'kimlien', 'linhchi', 'nhansam', 'tuyetlien', 'bangtam', 'tuvan', 'uminh']
 # what comes of crossing: id, leaf tones, flower tones (deep, plain, light, heart), shape
 LF = {'g': ['#1f5a3c', '#37894a', '#66b85a', '#b4e27a'], 't': ['#1a5a5c', '#2c8a80', '#5cc0a4', '#b4f0d0'], 'b': ['#2a4a8c', '#4478bc', '#7cb0e4', '#d0ecff'], 'v': ['#3c2a6a', '#6444a0', '#9468d0', '#d0a8f8'], 'r': ['#5a2430', '#8c3c3c', '#c06450', '#f0a078'], 'n': ['#1e2450', '#34407c', '#5668b0', '#98a8e8'], 'y': ['#5c5420', '#8c8430', '#c0b848', '#f0ec94']}
-MIX = [('phonglinh', 't', '#2c5cae #5c9cec #b0dcff #fff2a0', 'bells'), ('nguyetquang', 't', '#5a8cc8 #a0d4f8 #e8faff #ffffff', 'moon'), ('hoalan', 'g', '#a82418 #f0602c #ffb050 #fff0a0', 'orchid'), ('nhatquy', 'g', '#c07814 #f8b828 #ffe878 #7a4220', 'sun'), ('mieuthao', 'g', '#a8683c #e0a060 #ffdca0 #3c2420', 'tail'), ('ngocnhan', 'g', '#3c9c74 #84dcae #d8ffe8 #2c5a48', 'man'), ('bangdiep', 'b', '#4c84d0 #94ccff #e0f6ff #ffffff', 'wings'), ('suongti', 'b', '#88a8d0 #c8e0f4 #ffffff #ffffff', 'mist'),
-       ('hodiep', 'v', '#a03c9c #e874c8 #ffc4ec #fff0a0', 'wings'), ('bingan', 'r', '#941430 #e0283c #ff7468 #ffd8a0', 'spider'), ('vanmien', 'g', '#a8b8e0 #e0e8fc #ffffff #ffffff', 'cotton'), ('baoviem', 'r', '#8c1c2c #e0382c #ff9044 #fff2a0', 'bombs'), ('longnhan', 'y', '#8c4c14 #e08c24 #ffcc54 #c8281c', 'eyes'), ('kimchung', 'g', '#a06c14 #e8b02c #ffe478 #fffbe0', 'bells'), ('danglung', 'r', '#a82c1c #f0602c #ffb44c #fff2b0', 'lamps'), ('tinhdau', 'n', '#4c3cb0 #8c7cf4 #d4ccff #fffbe0', 'stars'),
-       ('huyetchi', 'r', '#78142c #c02c44 #f4707c #ffd0d0', 'caps'), ('daquang', 'n', '#186c68 #2cb898 #94ffdc #f0fff8', 'caps'), ('longtu', 'g', '#a8741c #e8b43c #fff09c #d8403c', 'beard'), ('bangtinh', 'b', '#3478c4 #74c0f8 #d4f4ff #ffffff', 'crystal'), ('tuyetho', 'b', '#9cb4d8 #dce8f8 #ffffff #ff9c6c', 'tail'), ('amduong', 'n', '#16142c #34304c #f4f0ff #ffffff', 'yinyang'), ('thatsac', 'g', '#e84850 #ffd040 #58b8f8 #ffffff', 'rainbow'), ('nhatnguyet', 't', '#d88c1c #ffd458 #a8d0ff #ffffff', 'sunmoon'),
-       ('bangviem', 'v', '#e04434 #ff9c5c #78c4ff #ffffff', 'twin'), ('xuanthu', 'g', '#c84c1c #f49440 #f49cc0 #ffe8a0', 'fruit'), ('tiensam', 'y', '#c0904c #f4d490 #fff6d4 #d8343c', 'king'), ('phuongvu', 'r', '#c02828 #ff7c2c #ffd854 #48d0c0', 'phoenix'), ('nganha', 'n', '#2c2c84 #6c6ce4 #ccd4ff #ffffff', 'galaxy'), ('longhon', 't', '#146c50 #34c48c #b4ffd0 #ffe060', 'dragon'), ('honnguyen', 'v', '#7c48d8 #ffb8f0 #ffffff #ffe890', 'origin')]
+# the five elements as colours (deep, plain, light); a kind of two shows their blend, kinds of more show each of theirs
+ELC = {'K': ('#b07a1c', '#f4cc50', '#fff4b8'), 'M': ('#1f7a46', '#54c46c', '#c0f4a4'), 'T': ('#2458b4', '#4a98f0', '#b8e2ff'), 'H': ('#a8241c', '#f04c34', '#ffb090'), 'O': ('#7a4a1e', '#c8843c', '#f4d09c')}
+TWO = {'KM': ('#6c9420', '#b4e050', '#f0ffb0'), 'KT': ('#3c9cb0', '#90e4ec', '#f0ffff'), 'KH': ('#c04c14', '#ff9a38', '#ffe48c'), 'KO': ('#a8742c', '#f0c47c', '#fff6dc'), 'MT': ('#12786c', '#2cc4a4', '#b0ffe4'), 'MH': ('#b43058', '#f47c94', '#ffd4d8'), 'MO': ('#5c6418', '#a4ac40', '#e4ec94'), 'TH': ('#5c2cb0', '#a064f4', '#e4c8ff'), 'TO': ('#5058a0', '#98a0e0', '#e4e8ff'), 'HO': ('#701c38', '#c03c5c', '#ff9cac')}
+def tones(el):
+    if len(el) == 1: d, m, l = ELC[el]; return [hx(d), hx(m), hx(l), hx('#fff2a0')]
+    if len(el) == 2: d, m, l = TWO[el]; return [hx(d), hx(m), hx(l), hx(ELC[el[0]][2])]
+    e = [c for c in 'HTOMK' if c in el]; return [hx(ELC[e[0]][1]), hx(ELC[e[1]][1]), hx(ELC[e[-1]][2]), hx(ELC[e[2]][2])]
+MIX = [('phonglinh', 't', 'T', 'bells'), ('nguyetquang', 't', 'KT', 'moon'), ('hoalan', 'g', 'MH', 'orchid'), ('nhatquy', 'g', 'KM', 'sun'), ('mieuthao', 'g', 'MO', 'tail'), ('ngocnhan', 'g', 'KMHO', 'man'), ('bangdiep', 'b', 'KMT', 'wings'), ('suongti', 'b', 'MT', 'mist'), ('hodiep', 'v', 'TH', 'wings'), ('bingan', 'r', 'MTH', 'spider'), ('vanmien', 'g', 'TO', 'cotton'), ('baoviem', 'r', 'MHO', 'bombs'), ('longnhan', 'y', 'KHO', 'eyes'), ('kimchung', 'g', 'KO', 'bells'), ('danglung', 'r', 'KH', 'lamps'), ('tinhdau', 'n', 'KTHO', 'stars'), ('huyetchi', 'r', 'HO', 'caps'), ('daquang', 'n', 'MTO', 'caps'), ('longtu', 'g', 'KMO', 'beard'), ('bangtinh', 'b', 'KMTO', 'crystal'), ('tuyetho', 'b', 'KTO', 'tail'), ('amduong', 'n', 'MTHO', 'yinyang'), ('thatsac', 'g', 'KMTH', 'rainbow'), ('nhatnguyet', 't', 'KTH', 'sunmoon'), ('bangviem', 'v', 'THO', 'twin'), ('xuanthu', 'g', 'KMH', 'fruit'), ('tiensam', 'y', 'KMTHO', 'king'), ('phuongvu', 'r', 'KMTHO', 'phoenix'), ('nganha', 'n', 'KMTHO', 'galaxy'), ('longhon', 't', 'KMTHO', 'dragon'), ('honnguyen', 'v', 'KMTHO', 'origin')]
 def bloom(a, kind, T, C, ell, line, leaf):
     """The ripe form of a crossed herb, in an 18 x 26 cell."""
     D, M, L, H_ = C; dot = lambda x, y, c: a.__setitem__((int(y), int(x)), (*c, 255)); W = hx('#ffffff'); K = hx('#2c1c34')
@@ -521,12 +525,12 @@ def bloom(a, kind, T, C, ell, line, leaf):
         for x, y in ((4, 7), (14, 6), (9, 10)): ell(a, x, y + 2, 2.2, 2.6, M, L); rect(a, x - 3, y + 4, x + 3, y + 5, D); rect(a, x - 2, y + 4, x + 1, y + 5, M); dot(x, y + 6, H_); dot(x - 1, y + 1, W)
     elif kind == 'moon': stem(13, 2); ell(a, 9, 8, 5.6, 5.6, M, L); ell(a, 11.4, 6.6, 4., 4., T[0]); ell(a, 11.6, 6.4, 1.3, 1.3, W); dot(5, 7, W); dot(15, 12, L); dot(3, 14, L)
     elif kind == 'orchid': line(a, 9, 23, 10, 14, T[1]); line(a, 10, 14, 6, 5, T[1]); leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T); [(ell(a, x, y, 3, 1.8, D), ell(a, x, y - 1.4, 1.5, 2.2, M), ell(a, x, y + .6, 1.3, 1.3, L), dot(x, y, H_)) for x, y in ((11, 14), (7, 9.5), (11, 6), (5, 4))]
-    elif kind == 'sun': stem(14, 2); petals(9, 8, 12, 5.2, 1.8, M, D); petals(9, 8, 12, 3.9, 1.6, L, M, .2); ell(a, 9, 8, 3.1, 3.1, H_, hx('#a86838')); dot(8, 8, K); dot(10, 8, K); dot(9, 10, hx('#ffb0a0'))
+    elif kind == 'sun': stem(14, 2); petals(9, 8, 12, 5.2, 1.8, M, D); petals(9, 8, 12, 3.9, 1.6, L, M, .2); ell(a, 9, 8, 3.1, 3.1, hx('#7a4220'), hx('#a86838')); dot(8, 8, K); dot(10, 8, K); dot(9, 10, hx('#ffb0a0'))
     elif kind == 'tail':
         leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T)
         for k in range(18): x = 9 + math.sin(k * .22) * 3.4; w = 1.4 + 2.5 * math.sin(min(1, k / 17) * 2.5); ell(a, x, 22 - k, w, 1.5, M if k < 13 else L); dot(x - w * .5, 22 - k, L); dot(min(16, x + w * .6), 22 - k, D)
-        for k in (4, 8, 12): x = 9 + math.sin(k * .22) * 3.4; [dot(np.clip(x + j, 1, 16), 22 - k - (abs(j) < 2), D if H_ != hx('#3c2420') else H_) for j in range(-3, 4)]
-        x = 9 + math.sin(18 * .22) * 3.4; ell(a, x, 4, 2.2, 2, H_ if H_ != hx('#3c2420') else hx('#fff2dc')); [dot(np.clip(x + q, 1, 16), yy_, L) for q, yy_ in ((-3, 8), (-4, 12), (3, 9), (4, 14))]
+        for k in (4, 8, 12): x = 9 + math.sin(k * .22) * 3.4; [dot(np.clip(x + j, 1, 16), 22 - k - (abs(j) < 2), D if kind == 'x' else D) for j in range(-3, 4)]
+        x = 9 + math.sin(18 * .22) * 3.4; ell(a, x, 4, 2.2, 2, H_); [dot(np.clip(x + q, 1, 16), yy_, L) for q, yy_ in ((-3, 8), (-4, 12), (3, 9), (4, 14))]
     elif kind in ('man', 'king'):
         line(a, 6, 21, 3, 17, M); line(a, 12, 21, 15, 17, M); ell(a, 9, 20, 3.6, 4, M, L); ell(a, 9, 14, 3.8, 3.5, M, L); dot(7, 14, K); dot(10, 14, K); dot(6, 16, hx('#ff9c9c')); dot(11, 16, hx('#ff9c9c')); rect(a, 6, 23, 8, 25, D); rect(a, 10, 23, 12, 25, D); line(a, 9, 11, 9, 8, T[1]); leaf(a, 9, 9, 1, 5, T); leaf(a, 8, 9, -1, 5, T)
         if kind == 'king': rect(a, 5, 9, 13, 11, hx('#f2c030')); [rect(a, x, 7, x + 2, 9, hx('#ffe890')) for x in (5, 8, 11)]; ell(a, 9, 4, 2.6, 2.4, H_, hx('#ff9a8c')); ell(a, 5, 5, 1.4, 1.4, H_); ell(a, 13, 5, 1.4, 1.4, H_)
@@ -596,7 +600,7 @@ def herbs():
             if st == 0:
                 for x, y in ((5, 21), (9, 19), (12, 22)): ell(a, x, y, 1.6, 1.3, hx('#e8cf98'))
             elif st == 1: line(a, 9, 22, 9, 18, T[1]); leaf(a, 9, 18, 1, 4, T); leaf(a, 8, 18, -1, 4, T)
-            elif st == 2: line(a, 9, 23, 9, 13, T[1]); leaf(a, 9, 20, 1, 6, T); leaf(a, 8, 20, -1, 6, T); leaf(a, 9, 15, 1, 5, T); leaf(a, 8, 15, -1, 5, T); B_ = {'thanhlinh': '#d8fff0', 'camlo': '#ff9a5c', 'xichviem': '#e8402c', 'kimlien': '#f2b632', 'linhchi': '#d2503c', 'nhansam': '#d8343c', 'tuyetlien': '#ffffff', 'bangtam': '#e4f8ff', 'tuvan': '#9a58e0', 'uminh': '#7ae8ff'}[hid]; ell(a, 9, 11, 1.8, 2.2, hx(B_))
+            elif st == 2: line(a, 9, 23, 9, 13, T[1]); leaf(a, 9, 20, 1, 6, T); leaf(a, 8, 20, -1, 6, T); leaf(a, 9, 15, 1, 5, T); leaf(a, 8, 15, -1, 5, T); B_ = {'thanhlinh': '#d8fff0', 'camlo': '#f04c34', 'xichviem': '#e8402c', 'kimlien': '#f2b632', 'linhchi': '#c8843c', 'nhansam': '#d8343c', 'tuyetlien': '#f4cc50', 'bangtam': '#e4f8ff', 'tuvan': '#9a58e0', 'uminh': '#7ae8ff'}[hid]; ell(a, 9, 11, 1.8, 2.2, hx(B_))
             else:
                 if hid == 'thanhlinh':
                     for x, h, s in ((9, 19, 0), (7, 15, -1), (11, 16, 1), (5, 11, -1), (13, 11, 1)):
@@ -604,7 +608,7 @@ def herbs():
                     for x, y in ((9, 4), (5, 9), (13, 8)): ell(a, x, y, 1.6, 1.6, hx('#d8fff0'))
                 elif hid == 'camlo':
                     line(a, 9, 23, 9, 12, T[1]); leaf(a, 9, 20, 1, 6, T); leaf(a, 8, 20, -1, 6, T)
-                    for k in range(6): an = k * math.pi / 3 + .3; ell(a, 9 + math.cos(an) * 3.8, 8 + math.sin(an) * 3.8, 2.4, 2.4, hx('#ff9a5c'), hx('#ffd0a0'))
+                    for k in range(6): an = k * math.pi / 3 + .3; ell(a, 9 + math.cos(an) * 3.8, 8 + math.sin(an) * 3.8, 2.4, 2.4, hx('#f04c34'), hx('#ff9c84'))
                     ell(a, 9, 8, 2.3, 2.3, hx('#ffe878'), hx('#fff8d0'))
                 elif hid == 'xichviem':
                     ell(a, 9, 15, 7, 7, T[1], T[2]); ell(a, 6, 18, 4.5, 4.5, T[0], T[1]); line(a, 9, 23, 9, 20, hx('#6b4234'))
@@ -615,14 +619,14 @@ def herbs():
                     ell(a, 9, 10, 1.4, 3, hx('#fffbe0'))
                 elif hid == 'linhchi':
                     for x, y, r in ((9, 10, 6.6), (4.5, 17, 3.6), (13.5, 18, 3.4)):
-                        line(a, int(x), int(y), int(x), 23, hx('#a8663f')); line(a, int(x) + 1, int(y), int(x) + 1, 23, hx('#7a4630')); ell(a, x, y, r, r * .55, hx('#8e2a2c')); ell(a, x, y - 1, r * .88, r * .42, hx('#d2503c'), hx('#ffb07a')); 
+                        line(a, int(x), int(y), int(x), 23, hx('#a8663f')); line(a, int(x) + 1, int(y), int(x) + 1, 23, hx('#7a4630')); ell(a, x, y, r, r * .55, hx('#7a4a1e')); ell(a, x, y - 1, r * .88, r * .42, hx('#c8843c'), hx('#f4d09c')); 
                 elif hid == 'nhansam':
                     ell(a, 9, 19, 3.6, 4, hx('#e2b06c'), hx('#fbe0a8')); line(a, 7, 22, 4, 24, hx('#c48c4c')); line(a, 11, 22, 14, 24, hx('#c48c4c')); line(a, 9, 15, 9, 10, T[1]); leaf(a, 9, 11, 1, 6, T); leaf(a, 8, 11, -1, 6, T); ell(a, 9, 5, 3.2, 2.6, hx('#d8343c'), hx('#ff9a8c')); a[18, 8] = a[18, 10] = (*hx('#5c3420'), 255)
                 elif hid == 'tuyetlien':
                     leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T)
-                    for k in range(8): an = k * math.pi / 4; ell(a, 9 + math.cos(an) * 4.6, 12 + math.sin(an) * 4., 2.6, 2.6, hx('#b8d8f4'))
-                    for k in range(6): an = k * math.pi / 3 + .4; ell(a, 9 + math.cos(an) * 2.6, 11 + math.sin(an) * 2.4, 2.2, 2.2, hx('#ffffff'))
-                    ell(a, 9, 11, 1.6, 1.6, hx('#ffe98a'))
+                    for k in range(8): an = k * math.pi / 4; ell(a, 9 + math.cos(an) * 4.6, 12 + math.sin(an) * 4., 2.6, 2.6, hx('#f4cc50'))
+                    for k in range(6): an = k * math.pi / 3 + .4; ell(a, 9 + math.cos(an) * 2.6, 11 + math.sin(an) * 2.4, 2.2, 2.2, hx('#fff4c0'))
+                    ell(a, 9, 11, 1.6, 1.6, hx('#e8962c'))
                 elif hid == 'bangtam':
                     for x, top, w in ((9, 3, 2.6), (4, 11, 2), (14, 9, 2.1)):
                         for y in range(top, 24):
@@ -637,7 +641,7 @@ def herbs():
                     ell(a, 9, 10, 2.4, 3, hx('#7ae8ff'), hx('#ffffff'))
             cells.append(rim(a))
     for hid, lf, cs, kind in MIX:
-        T = [hx(v) for v in LF[lf]]; C = [hx(v) for v in cs.split()]
+        T = [hx(v) for v in LF[lf]]; C = [hx(v) for v in {'tiensam': '#c0904c #f4d490 #fff6d4 #d8343c', 'phuongvu': '#c02828 #ff7c2c #ffd854 #48d0c0', 'nganha': '#2c2c84 #6c6ce4 #ccd4ff #ffffff', 'longhon': '#146c50 #34c48c #b4ffd0 #ffe060', 'honnguyen': '#7c48d8 #ffb8f0 #ffffff #ffe890'}[hid].split()] if len(cs) == 5 else tones(cs)
         for st in range(4):
             a = blank(18, 26)
             if st == 0: [ell(a, x, y, 1.7, 1.4, C[1]) for x, y in ((5, 21), (9, 19), (12, 22))]; a[18, 9] = (*C[2], 255)

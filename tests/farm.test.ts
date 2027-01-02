@@ -6,20 +6,19 @@ import * as F from '../lib/farm';
 import { SPECIES } from '../lib/content';
 
 const fresh = () => F.newFarm('f'), never = () => 1;
-test('farm: one walk sows and waters, time ripens, a second walk picks, the chest pays at once', () => {
-  const s = fresh(), x = 10, y = 13; s.seed = 's:thanhlinh'; assert.equal(F.sow(s, x, y)?.id, 'thanhlinh'); assert.equal(F.sow(s, x, y), null); assert.equal(s.bag['s:thanhlinh'], 5);
-  s.day = 1; assert.deepEqual(F.grow(s, F.STEP, never).includes(F.key(x, y)), false); assert.ok(F.grow(s, F.STEP, never).includes(F.key(x, y)));
-  const got = F.pick(s, x, y)!; assert.equal(got.id, 'h:thanhlinh'); assert.deepEqual(s.plots[F.key(x, y)], {}); assert.equal(F.pick(s, x, y), null);
-  const g = s.gold; assert.equal(F.sell(s, got.id, 9), 26); assert.equal(s.gold, g + 26); assert.equal(F.sell(s, got.id, 1), 0);
+test('farm: a walk sows by itself, time ripens, a second walk picks, the chest pays at once', () => {
+  const s = fresh(); s.bag = {}; s.plots = {}; s.junk = {}; const h = F.sow(s, 6, 14)!; assert.ok(h.free); assert.equal(F.sow(s, 6, 14), null); assert.equal(F.pick(s, 6, 14), null); assert.deepEqual(F.grow(s, F.STEP * h.days, () => 1), ['6,14']);
+  const got = F.pick(s, 6, 14, () => 1)!; assert.equal(got.id, `h:${h.id}`); assert.deepEqual(s.plots['6,14'], {}); assert.equal(F.pick(s, 6, 14), null); const g = s.gold; assert.equal(F.sell(s, got.id, 9), h.sell); assert.equal(s.gold, g + h.sell); assert.equal(F.sow(s, 1, 1), null);
 });
-test('farm: an empty bag buys the seed by itself, and only what may be bought', () => {
-  const s = fresh(); s.bag = {}; s.gold = 24; s.seed = 's:camlo'; assert.ok(F.sow(s, 10, 13)); assert.equal(s.gold, 0); assert.equal(F.sow(s, 11, 13), null);
-  s.gold = 999; s.seed = 's:tuvan'; assert.equal(F.readySeed(s), null); s.seed = 's:linhchi'; assert.equal(F.readySeed(s), null); s.seed = ''; assert.equal(F.readySeed(s), null); assert.equal(F.sow(s, 1, 1), null);
+test('farm: no money is ever needed to go on sowing, and a drawn herb says what it lacks', () => {
+  const s = fresh(); s.bag = {}; s.gold = 0; s.day = 9; s.lv = 9; for (let y = 12; y < 20; y++) for (let x = 2; x < 14; x++) { delete s.junk[F.key(x, y)]; delete s.plots[F.key(x, y)]; assert.ok(F.sow(s, x, y), `${x},${y}`); } assert.equal(s.gold, 0);
+  const el = (x: number, y: number) => F.herbOf(s.plots[F.key(x, y)].h!).el; for (let y = 12; y < 20; y++) for (let x = 2; x < 13; x++) { assert.notEqual(el(x, y), el(x + 1, y)); if (y < 19) assert.notEqual(el(x, y), el(x, y + 1)); }
+  s.plan['6,14'] = 'kimlien'; s.plots['6,14'] = {}; assert.equal(F.sow(s, 6, 14), null); assert.equal(F.lacks(s, F.herbOf('kimlien')), 'Thiếu 60 vàng'); s.gold = 60; assert.equal(F.sow(s, 6, 14)!.id, 'kimlien'); assert.equal(s.gold, 0); assert.equal(F.lacks(s, F.herbOf('nhansam')), 'Mùa Thu'); s.lv = 2; assert.equal(F.lacks(s, F.herbOf('nhansam')), 'Cấp 6');
 });
-test('farm: nothing dies with the season, a fruit bush bears again, the field also grows while away', () => {
-  const s = fresh(), k = F.key(6, 14); s.day = 7; s.plots[k] = { h: 'camlo', g: 1 }; assert.ok(F.sleep(s).season); assert.equal(s.plots[k].h, 'camlo');
-  s.plots[k] = { h: 'xichviem', g: 4 }; F.pick(s, 6, 14); assert.deepEqual([s.plots[k].h, s.plots[k].g], ['xichviem', 2]);
-  s.plots = { [k]: { h: 'thanhlinh', g: 0 } }; s.at = 0; assert.equal(F.away(s, 5e9), 0); assert.equal(F.away(s, 5e9 + 30_000), 0); assert.equal(F.away(s, 5e9 + 70 * 60_000), 1);
+test('farm: a new season keeps only what is ripe, until the tree holds the seasons; the field also grows while away', () => {
+  const s = fresh(); s.day = 7; s.min = 1439; s.plots = { '6,14': { h: 'camlo', g: 2 }, '7,14': { h: 'bangtam', g: .4 } }; const m = F.sleep(s); assert.deepEqual([m.season, m.lost, s.plots['6,14'].h, s.plots['7,14'].h], [true, 1, 'camlo', undefined]);
+  s.tree.lv = 2; s.day = 14; s.min = 1439; s.plots['7,14'] = { h: 'bangtam', g: .4 }; assert.equal(F.sleep(s).lost, 0); assert.ok(s.plots['7,14'].h);
+  s.plots = { '6,14': { h: 'thanhlinh', g: 0 } }; s.at = 0; assert.equal(F.away(s, 5e9), 0); assert.equal(F.away(s, 5e9 + 30_000), 0); assert.equal(F.away(s, 5e9 + 70 * 60_000), 1);
 });
 test('farm: beauty is paid once, can be moved for free, and makes herbs grow faster', () => {
   const s = fresh(); s.store = {}; s.gold = 700; const v = F.vigor(s); assert.ok(F.place(s, 'bonsai', 5, 25)); assert.equal(s.gold, 0); assert.ok(F.vigor(s) > v); assert.ok(!F.place(s, 'fern', 5, 25)); assert.equal(F.lift(s, 5, 25), 'bonsai'); assert.ok(F.place(s, 'bonsai', 6, 25)); assert.equal(s.gold, 0);
@@ -46,7 +45,7 @@ test('farm: a save survives the round trip, a damaged one does not break the gam
   const s = fresh(); F.keep(s, 'ho', false); F.keep(s, 'loc', false); s.mate = s.beasts[1].id; assert.deepEqual(F.readFarm(JSON.parse(JSON.stringify(s))), s);
   for (const v of [null, 3, {}, { v: 1 }, { v: 2, sex: 'm' }]) assert.equal(F.readFarm(v), null);
   const bad = F.readFarm({ v: 1, sex: 'm', gold: 'x', bag: { zz: 1, 'h:camlo': -2, go: 3 }, map: 3, plots: { '99,99': {}, '5,13': { h: 'nope' } }, beasts: [{ sp: 'nope' }, null], quest: 999 })!;
-  assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20); { const old = F.readFarm({ v: 1, sex: 'm', plots: Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`${i},20`, { h: 'camlo', g: 1 }])) })!; assert.equal(Object.keys(old.plots).length, 77); assert.equal(old.bag['s:camlo'], 3); }   // a save of the first version keeps its regions
+  assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20); { const old = F.readFarm({ v: 1, sex: 'm', plots: Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`${i},20`, { h: 'camlo', g: 1 }])) })!; assert.equal(Object.keys(old.plots).length, 80); }   // a save of the first version keeps its regions
   assert.deepEqual([bad.gold, bad.bag, bad.plots, bad.beasts, bad.quest], [0, { go: 3 }, { '5,13': {} }, [], 11]);
 });
 test('farm: the pixel sheets have every creature, herb and item the rules name', () => {

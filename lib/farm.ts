@@ -19,44 +19,53 @@ export function hash(...n: number[]): number {
 }
 export const rainy = (day: number) => day > 2 && seasonOf(day) !== 3 && hash(day, 77) < 0.22;
 
-// What two herbs may bring forth when they stand around the same bare tile. id, name, the two, steps of growth, price, trait, light at night
-const MIXES: [string, string, string, string, number, number, Trait?, string?][] = [
-  ['nguyetquang', 'Nguyệt Quang Thảo', 'thanhlinh', 'camlo', 3, 110, 'glow', '#b8e8ff'], ['hoalan', 'Hỏa Lan', 'thanhlinh', 'xichviem', 3, 150, 'spark'], ['nhatquy', 'Nhật Quỳ', 'thanhlinh', 'kimlien', 4, 260, 'turn'],
-  ['mieuthao', 'Miêu Vĩ Thảo', 'thanhlinh', 'linhchi', 3, 200, 'turn'], ['ngocnhan', 'Tiểu Ngọc Nhân', 'thanhlinh', 'nhansam', 5, 420, 'run'], ['bangdiep', 'Băng Điệp Hoa', 'thanhlinh', 'tuyetlien', 4, 240, 'butterfly'],
-  ['suongti', 'Sương Ti Thảo', 'thanhlinh', 'bangtam', 3, 170, 'snow'], ['hodiep', 'Hồ Điệp Lan', 'camlo', 'tuvan', 4, 360, 'butterfly'], ['bingan', 'Bỉ Ngạn Hoa', 'camlo', 'uminh', 4, 520, 'glow', '#ff7a6a'],
-  ['vanmien', 'Vân Miên', 'camlo', 'phonglinh', 3, 140, 'cloud'], ['baoviem', 'Bạo Viêm Quả', 'xichviem', 'tuvan', 4, 380, 'boom'], ['longnhan', 'Long Nhãn Hỏa', 'xichviem', 'kimlien', 5, 400, 'glow', '#ffb04a'],
-  ['kimchung', 'Kim Chung Hoa', 'kimlien', 'phonglinh', 4, 320, 'coin'], ['danglung', 'Đăng Lung Quả', 'xichviem', 'phonglinh', 3, 220, 'glow', '#ff9a4a'], ['tinhdau', 'Tinh Đẩu Thảo', 'tuvan', 'uminh', 5, 640, 'star', '#c8b8ff'],
-  ['huyetchi', 'Huyết Ngọc Chi', 'linhchi', 'nhansam', 5, 560, 'walk'], ['daquang', 'Dạ Quang Chi', 'linhchi', 'uminh', 4, 500, 'walk', '#8affd0'], ['longtu', 'Long Tu Thảo', 'nhansam', 'tuvan', 5, 620, 'spark'],
-  ['bangtinh', 'Băng Tinh Lan', 'tuyetlien', 'bangtam', 4, 330, 'snow', '#a8e8ff'], ['tuyetho', 'Tuyết Hồ Vĩ', 'bangtam', 'tuvan', 4, 360, 'turn'], ['amduong', 'Âm Dương Liên', 'kimlien', 'uminh', 5, 660, 'glow', '#e8e0ff'],
-  ['thatsac', 'Thất Sắc Hoa', 'thanhlinh', 'tuvan', 4, 300, 'rainbow'], ['nhatnguyet', 'Nhật Nguyệt Liên', 'kimlien', 'bangtam', 5, 700, 'glow', '#fff0b0'], ['bangviem', 'Băng Viêm Liên', 'xichviem', 'bangtam', 5, 580, 'spark', '#ffb8d8'],
-  ['xuanthu', 'Xuân Thu Quả', 'camlo', 'linhchi', 4, 420, 'butterfly'], ['tiensam', 'Tiên Sâm Vương', 'nhansam', 'tuyetlien', 6, 980, 'run'],
-  ['phuongvu', 'Phượng Vũ Hoa', 'hoalan', 'hodiep', 5, 900, 'spark', '#ffa060'], ['nganha', 'Ngân Hà Thảo', 'tinhdau', 'nguyetquang', 6, 1200, 'star', '#b0c0ff'], ['longhon', 'Long Hồn Quả', 'longtu', 'longnhan', 6, 1400, 'boom', '#8affb0'], ['honnguyen', 'Hỗn Nguyên Liên', 'amduong', 'nhatnguyet', 7, 2400, 'rainbow', '#ffffff'],
+// The five elements are colours. K Kim gold, M Mộc green, T Thủy blue, H Hỏa red, O Thổ ochre. Two herbs of different colours side by side can bring forth one
+// that holds both, and so on up to all five: one kind for every set of two, three and four, and for the five together one for each season and one for the night.
+export type El = 'K' | 'M' | 'T' | 'H' | 'O';
+export const EL_NAME: Record<El, string> = { K: 'Kim', M: 'Mộc', T: 'Thủy', H: 'Hỏa', O: 'Thổ' };
+export const EL_RGB: Record<El, string> = { K: '#f4cc50', M: '#54c46c', T: '#4a98f0', H: '#f04c34', O: '#c8843c' };
+export const SET_RGB: Record<string, string> = { ...EL_RGB, KM: '#b4e050', KT: '#90e4ec', KH: '#ff9a38', KO: '#f0c47c', MT: '#2cc4a4', MH: '#f47c94', MO: '#a4ac40', TH: '#a064f4', TO: '#98a0e0', HO: '#c03c5c' };
+const SEASON_EL: El[] = ['M', 'H', 'K', 'T'];
+// id, name, colours, steps of growth, price, trait, light at night
+const MIXES: [string, string, string, number, number, Trait?, string?][] = [
+  ['nguyetquang', 'Nguyệt Quang Thảo', 'KT', 1.5, 110, 'glow', '#b8f0ff'], ['hoalan', 'Hỏa Lan', 'MH', 1.5, 100, 'spark'], ['nhatquy', 'Nhật Quỳ', 'KM', 1.5, 110, 'turn'], ['mieuthao', 'Miêu Vĩ Thảo', 'MO', 1.5, 100, 'turn'],
+  ['ngocnhan', 'Tiểu Ngọc Nhân', 'KMHO', 2.5, 760, 'run'], ['bangdiep', 'Băng Điệp Hoa', 'KMT', 2, 280, 'butterfly'], ['suongti', 'Sương Ti Thảo', 'MT', 1.5, 100, 'snow'], ['hodiep', 'Hồ Điệp Lan', 'TH', 1.5, 110, 'butterfly'],
+  ['bingan', 'Bỉ Ngạn Hoa', 'MTH', 2, 280, 'glow', '#ff7a6a'], ['vanmien', 'Vân Miên', 'TO', 1.5, 100, 'cloud'], ['baoviem', 'Bạo Viêm Quả', 'MHO', 2, 280, 'boom'], ['longnhan', 'Long Nhãn Hỏa', 'KHO', 2, 300, 'glow', '#ffb04a'],
+  ['kimchung', 'Kim Chung Hoa', 'KO', 1.5, 120, 'coin'], ['danglung', 'Đăng Lung Quả', 'KH', 1.5, 120, 'glow', '#ff9a4a'], ['tinhdau', 'Tinh Đẩu Thảo', 'KTHO', 2.5, 780, 'star', '#c8b8ff'], ['huyetchi', 'Huyết Ngọc Chi', 'HO', 1.5, 110, 'walk'],
+  ['daquang', 'Dạ Quang Chi', 'MTO', 2, 280, 'walk', '#8affd0'], ['longtu', 'Long Tu Thảo', 'KMO', 2, 300, 'spark'], ['bangtinh', 'Băng Tinh Lan', 'KMTO', 2.5, 760, 'snow', '#a8e8ff'], ['tuyetho', 'Tuyết Hồ Vĩ', 'KTO', 2, 280, 'turn'],
+  ['amduong', 'Âm Dương Liên', 'MTHO', 2.5, 780, 'glow', '#e8e0ff'], ['thatsac', 'Thất Sắc Hoa', 'KMTH', 2.5, 800, 'rainbow'], ['nhatnguyet', 'Nhật Nguyệt Liên', 'KTH', 2, 320, 'glow', '#fff0b0'], ['bangviem', 'Băng Viêm Liên', 'THO', 2, 300, 'spark', '#ffb8d8'],
+  ['xuanthu', 'Xuân Thu Quả', 'KMH', 2, 300, 'butterfly'], ['tiensam', 'Tiên Sâm Vương', 'KMTHO', 3, 2200, 'run'], ['phuongvu', 'Phượng Vũ Hoa', 'KMTHO', 3, 2200, 'spark', '#ffa060'], ['nganha', 'Ngân Hà Thảo', 'KMTHO', 3, 2200, 'star', '#b0c0ff'],
+  ['longhon', 'Long Hồn Quả', 'KMTHO', 3, 2200, 'boom', '#8affb0'], ['honnguyen', 'Hỗn Nguyên Liên', 'KMTHO', 3.5, 4000, 'rainbow', '#ffffff'],
 ];
+const FIVE = ['phuongvu', 'longhon', 'tiensam', 'nganha'];   // spring, summer, autumn, winter; honnguyen at night
 // ---------- spirit herbs. season -1: any season; the order is that of public/art/pixel/herbs.png
-// trait: what the plant is like when it is ripe (or how it leaves when it is picked). mix: the two that must stand side by side for it to appear.
+// trait: what the plant is like when it is ripe (or how it leaves when it is picked). el: its colours. free: a seed of the five that never runs out. mix: born of others.
 export type Trait = 'ring' | 'run' | 'walk' | 'glow' | 'turn' | 'butterfly' | 'star' | 'cloud' | 'boom' | 'snow' | 'spark' | 'coin' | 'rainbow';
-export type Herb = { id: string; name: string; season: number; days: number; seed: number; sell: number; lv: number; again?: number; found?: boolean; trait?: Trait; glow?: string; mix?: [string, string] };
+export type Herb = { id: string; name: string; season: number; days: number; seed: number; sell: number; lv: number; el: string; free?: true; found?: boolean; trait?: Trait; glow?: string; mix?: true };
 export const HERBS: Herb[] = [
-  { id: 'thanhlinh', name: 'Thanh Linh Thảo', season: -1, days: 2, seed: 10, sell: 26, lv: 1 },
-  { id: 'camlo', name: 'Cam Lộ Hoa', season: 0, days: 3, seed: 24, sell: 66, lv: 1 },
-  { id: 'xichviem', name: 'Xích Viêm Quả', season: 1, days: 4, seed: 48, sell: 52, lv: 2, again: 2 },
-  { id: 'kimlien', name: 'Kim Liên', season: 1, days: 5, seed: 70, sell: 210, lv: 4 },
-  { id: 'linhchi', name: 'Linh Chi', season: 2, days: 4, seed: 56, sell: 150, lv: 3, trait: 'walk' },
-  { id: 'nhansam', name: 'Nhân Sâm Ngàn Năm', season: 2, days: 6, seed: 110, sell: 340, lv: 6, trait: 'run' },
-  { id: 'tuyetlien', name: 'Thiên Sơn Tuyết Liên', season: 3, days: 4, seed: 64, sell: 176, lv: 4 },
-  { id: 'bangtam', name: 'Băng Tâm Thảo', season: 3, days: 3, seed: 36, sell: 100, lv: 2 },
-  { id: 'tuvan', name: 'Tử Vân Hoa', season: -1, days: 4, seed: 0, sell: 230, lv: 1, found: true },
-  { id: 'uminh', name: 'U Minh Liên', season: -1, days: 5, seed: 0, sell: 420, lv: 1, found: true, glow: '#7ae8ff' },
-  { id: 'phonglinh', name: 'Phong Linh Hoa', season: -1, days: 2, seed: 20, sell: 30, lv: 1, trait: 'ring' },
-  ...MIXES.map(([id, name, a, b, days, sell, trait, glow]): Herb => ({ id, name, season: -1, days, seed: Math.round(sell * .36), sell, lv: 1, mix: [a, b], ...(trait ? { trait } : {}), ...(glow ? { glow } : {}) })),
+  { id: 'thanhlinh', name: 'Thanh Linh Thảo', el: 'M', free: true, season: -1, days: 1, seed: 0, sell: 26, lv: 1 },
+  { id: 'camlo', name: 'Cam Lộ Hoa', el: 'H', free: true, season: -1, days: 1, seed: 0, sell: 28, lv: 1 },
+  { id: 'xichviem', name: 'Xích Viêm Quả', el: 'H', season: 1, days: 1.5, seed: 30, sell: 90, lv: 3 },
+  { id: 'kimlien', name: 'Kim Liên', el: 'K', season: 1, days: 2, seed: 60, sell: 170, lv: 5 },
+  { id: 'linhchi', name: 'Linh Chi', el: 'O', free: true, season: -1, days: 1, seed: 0, sell: 32, lv: 2, trait: 'walk' },
+  { id: 'nhansam', name: 'Nhân Sâm Ngàn Năm', el: 'O', season: 2, days: 2.5, seed: 100, sell: 320, lv: 6, trait: 'run' },
+  { id: 'tuyetlien', name: 'Thiên Sơn Tuyết Liên', el: 'K', free: true, season: -1, days: 1, seed: 0, sell: 34, lv: 3 },
+  { id: 'bangtam', name: 'Băng Tâm Thảo', el: 'T', free: true, season: -1, days: 1, seed: 0, sell: 28, lv: 1 },
+  { id: 'tuvan', name: 'Tử Vân Hoa', el: 'TH', season: -1, days: 2, seed: 0, sell: 230, lv: 1, found: true },
+  { id: 'uminh', name: 'U Minh Liên', el: 'TO', season: -1, days: 2.5, seed: 0, sell: 420, lv: 1, found: true, glow: '#7ae8ff' },
+  { id: 'phonglinh', name: 'Phong Linh Hoa', el: 'T', season: -1, days: 1, seed: 20, sell: 30, lv: 1, trait: 'ring' },
+  ...MIXES.map(([id, name, el, days, sell, trait, glow]): Herb => ({ id, name, el, season: -1, days, seed: Math.round(sell * .3), sell, lv: 1, mix: true, ...(trait ? { trait } : {}), ...(glow ? { glow } : {}) })),
 ];
 export const herbOf = (id: string) => HERBS.find((h) => h.id === id)!;
 export const grows = (h: Herb, season: number) => h.season < 0 || h.season === season;
-/** The same, where the World Tree already holds all four seasons. */
-export const canGrow = (s: Farm, h: Herb) => grows(h, seasonOf(s.day)) || s.tree.lv >= 2;
-/** A crossed herb is known once it has been picked; its seed can be bought from then on. */
+export const canGrow = (s: Farm, h: Herb) => grows(h, seasonOf(s.day));
+/** A blended herb is known once it has been picked; its seed can be bought from then on. */
 export const known = (s: Farm, h: Herb) => !h.mix || (s.herbs[h.id] || 0) > 0;
-export const mixOf = (a?: string, b?: string) => a && b ? HERBS.find((h) => h.mix && ((h.mix[0] === a && h.mix[1] === b) || (h.mix[0] === b && h.mix[1] === a))) : undefined;
+/** What two herbs make together: the one that holds the colours of both. Nothing when that adds no colour. */
+export function blend(s: Farm, a?: string, b?: string): Herb | undefined {
+  if (!a || !b) return; const p = herbOf(a), q = herbOf(b); if (p.trait === 'ring' || q.trait === 'ring') return; const el = [...'KMTHO'].filter((c) => p.el.includes(c) || q.el.includes(c)).join(''); if (el === p.el || el === q.el) return;
+  return el.length === 5 ? herbOf(s.min > 1110 ? 'honnguyen' : FIVE[seasonOf(s.day)]) : HERBS.find((h) => h.mix && h.el === el);
+}
 export const rings = (p?: Plot) => !!p?.h && herbOf(p.h).trait === 'ring';
 export const RARE_HERB = 0.07, RARE_MUL = 5;
 export const stageOf = (h: Herb, g: number) => g >= h.days ? 3 : g <= 0 ? 0 : g / h.days < 0.5 ? 1 : 2;
@@ -87,28 +96,31 @@ export type Beast = { id: number; sp: string; mut?: 1; lv: number; xp: number; l
 export type Tool = 'cuoc' | 'binh' | 'kiem' | 'chuong';
 export type Farm = {
   v: 1; sex: 'm' | 'f'; day: number; min: number; gold: number; en: number; hp: number; lv: number; xp: number;
-  plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>; seed: string;
+  plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
   fit: number; sky: 1; map: 3; at: number; decor: Decor[]; store: Record<string, number>; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
-  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: Record<string, number> }; past: number; garden: 1;   // what is to grow where ('' = nothing), formations known, the World Tree, errands already paid before new ones came in
+  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
   world: 1; been: string[]; lore: string[]; friend: Record<string, number>; mounts: string[]; mount: string; today: { d: number; got: string[]; box: number[]; fav: string[] };   // the cloud sea: lands seen, stones read, hearts, what one rides, and what is used up until tomorrow
 };
-// the land that can be tilled, in tiles of the farm map
-export const FIELD = { x: 3, y: 12, w: 11, h: 7 };
-export const inField = (x: number, y: number) => x >= FIELD.x && y >= FIELD.y && x < FIELD.x + FIELD.w && y < FIELD.y + FIELD.h;
+// the land that can be tilled, in tiles of the farm map: all of it, and what has been opened with the hoe so far
+export const FIELD = { x: 2, y: 12, w: 13, h: 12 };
+const LANDS = [{ x: 2, y: 12, w: 12, h: 8 }, { x: 2, y: 12, w: 13, h: 10 }, FIELD];
+export const landOf = (s: Farm) => LANDS[s.tools.cuoc - 1];
+const inside = (q: typeof FIELD, x: number, y: number) => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h;
+export const inField = (x: number, y: number) => inside(FIELD, x, y), inLand = (s: Farm, x: number, y: number) => inside(landOf(s), x, y);
 export const key = (x: number, y: number) => `${x},${y}`;
 
 export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
-    v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { 's:thanhlinh': 6, 's:camlo': 3, phu0: 5, dan: 2 }, chest: {}, seed: 's:thanhlinh',
+    v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { phu0: 5, dan: 2 }, chest: {},
     beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
-    plan: {}, arrays: [], tree: { lv: 0, fed: {} }, past: 0, garden: 1,
+    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2,
     world: 1, been: ['nha'], lore: [], friend: {}, mounts: ['kiem'], mount: 'kiem', today: { d: 1, got: [], box: [], fav: [] },
   };
-  // a corner the last owner left: three ripe herbs, and some almost there
-  for (const x of [5, 6, 7, 8]) { st.plots[key(x, 13)] = { h: 'thanhlinh', g: 2 }; st.plots[key(x, 14)] = { h: x % 2 ? 'camlo' : 'thanhlinh', g: x % 2 ? 2.4 : 1.5 }; }
+  // a corner the last owner left: two ripe rows in three colours
+  for (let x = 5; x < 11; x++) for (const y of [13, 14]) { const h = (['thanhlinh', 'camlo', 'bangtam'] as const)[(x + 2 * y) % 3]; st.plots[key(x, y)] = { h, g: 2 }; }
   const kinds: Junk[] = ['weed', 'weed', 'rock', 'weed', 'stump'];
-  for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) if (y > 15 && hash(x, y, 5) < 0.16) st.junk[key(x, y)] = kinds[Math.floor(hash(x, y, 9) * kinds.length)];
+  for (let y = 16; y < 20; y++) for (let x = FIELD.x; x < 14; x++) if (hash(x, y, 5) < 0.14) st.junk[key(x, y)] = kinds[Math.floor(hash(x, y, 9) * kinds.length)];
   st.en = maxEn(st); st.hp = maxHp(st);
   return st;
 }
@@ -122,16 +134,16 @@ export function readFarm(v: unknown): Farm | null {
   for (const t of Object.keys(st.tools) as Tool[]) st.tools[t] = Math.floor(num(o.tools?.[t], 1, UPGRADES[t].max, 1));
   const okItem = (id: string) => { const [k, s] = id.split(':'); return ['h', 'H', 's'].includes(k) ? HERBS.some((h) => h.id === s) : k === 'e' ? s in ESSENCE : k === 'k' ? s in FINDS : ['go', 'da', 'dan', 'phu0', 'phu1', 'phu2'].includes(id); };
   const count = (m: unknown) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, n]) => okItem(k) && Number.isInteger(n) && (n as number) > 0)) as Record<string, number>;
-  st.bag = count(o.bag); st.chest = count(o.chest); st.seed = o.seed === '' ? '' : typeof o.seed === 'string' && okItem(o.seed) && o.seed[0] === 's' ? o.seed : 's:thanhlinh';
+  st.bag = count(o.bag); st.chest = count(o.chest); for (const k of Object.keys(st.bag)) if (k[0] === 's' && herbOf(k.slice(2)).free) delete st.bag[k];   // these never run out now
   const at = (k: string) => { const [x, y] = k.split(',').map(Number); return inField(x, y); };
   const plot = (p: Plot): Plot => HERBS.some((h) => h.id === p.h) ? { h: p.h, g: num(p.g, 0, 99, 0), ...(p.rare ? { rare: 1 as const } : {}), ...(p.own ? { own: 1 as const } : {}) } : {};
   if (o.map !== 3) {   // the land was larger once: what grew there moves in row by row, and what has no room comes back as seed
-    const all = Object.values(o.plots || {}).filter((p) => p && HERBS.some((h) => h.id === p.h)); all.forEach((p, i) => { const x = FIELD.x + i % FIELD.w, y = FIELD.y + Math.floor(i / FIELD.w); if (inField(x, y)) st.plots[key(x, y)] = plot(p); else give(st.bag, `s:${p.h}`); });
+    const all = Object.values(o.plots || {}).filter((p) => p && HERBS.some((h) => h.id === p.h)); all.forEach((p, i) => { const x = FIELD.x + i % FIELD.w, y = FIELD.y + Math.floor(i / FIELD.w); if (inField(x, y)) st.plots[key(x, y)] = plot(p); });
   } else {
     for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = plot(p);
     for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
     st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y }));
-    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0));
+    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); for (const d of st.decor.filter((d) => inField(d.x, d.y))) give(st.store, d.k); st.decor = st.decor.filter((d) => !inField(d.x, d.y));   // the field has grown over their place
   }
   st.at = num(o.at, 0, 1e14, 0);
   const ids = new Set(SPECIES.map((s) => s.id));
@@ -140,8 +152,8 @@ export function readFarm(v: unknown): Farm | null {
   st.deep = Math.floor(num(o.deep, 0, 9999, 0)); if (!o.sky) st.deep = Math.floor(st.deep / 5) * ROOMS;   // the first version had five floors to a region
   st.fit = Math.floor(num(o.fit, 0, 3, 0)); st.quest = Math.floor(num(o.quest, 0, QUESTS.length, 0)); if (!o.world && st.quest > NEW_AT) st.quest = Math.min(QUESTS.length, st.quest + NEW_N);   // three errands came in before the fifth when the sky opened
   if (!o.garden && st.quest > GARDEN_AT) { st.past = Math.min(QUESTS.length, st.quest + GARDEN_N); st.quest = GARDEN_AT; } else st.past = Math.floor(num(o.past, 0, QUESTS.length, 0));   // new errands in the middle: an older farm does those, then goes on from where it was
-  for (const [k, h] of Object.entries(o.plan && typeof o.plan === 'object' ? o.plan : {})) if (at(k) && (h === '' || HERBS.some((x) => x.id === h))) st.plan[k] = h;
-  st.tree = { lv: Math.floor(num(o.tree?.lv, 0, TREE.length, 0)), fed: {} }; for (const q of TREE[st.tree.lv]?.need || []) { const n = Math.floor(num(o.tree?.fed?.[q.id], 0, q.n, 0)); if (n) st.tree.fed[q.id] = n; }
+  for (const [k, h] of Object.entries(o.plan && typeof o.plan === 'object' ? o.plan : {})) if (at(k) && HERBS.some((x) => x.id === h)) st.plan[k] = h;
+  st.tree = { lv: Math.floor(num(o.tree?.lv, 0, TREE.length, 0)), fed: 0 }; if (TREE[st.tree.lv]) st.tree.fed = Math.floor(num(typeof o.tree?.fed === 'object' ? 0 : o.tree?.fed, 0, TREE[st.tree.lv].gems, 0));
   const strs = (v: unknown, ok: (s: string) => boolean) => [...new Set((Array.isArray(v) ? v : []).filter((s): s is string => typeof s === 'string' && ok(s)))];
   st.been = strs(['nha', ...(Array.isArray(o.been) ? o.been : [])], (s) => ISLES.some((i) => i.id === s)); st.lore = strs(o.lore, (s) => s.length < 60).slice(0, 60); st.mounts = strs(['kiem', ...(Array.isArray(o.mounts) ? o.mounts : [])], (s) => MOUNTS.some((m) => m.id === s)); st.mount = st.mounts.includes(o.mount) ? o.mount : 'kiem';
   st.arrays = strs(o.arrays, (s) => ARRAYS.some((a) => a.id === s));
@@ -174,50 +186,50 @@ export function clear(s: Farm, x: number, y: number): { junk: Junk; got?: string
   delete s.junk[k]; const got = j === 'rock' ? 'da' : j === 'stump' ? 'go' : undefined;
   if (got) give(s.bag, got, 2); mark(s, 'clear'); return { junk: j, got };
 }
-const payable = (s: Farm, h: Herb) => !!s.bag[`s:${h.id}`] || (h.seed > 0 && known(s, h) && s.lv >= h.lv && s.gold >= h.seed);
-/** A strange seed waiting in the bag: something never grown here before. */
-export const strange = (s: Farm): Herb | undefined => HERBS.find((h) => h.mix && s.bag[`s:${h.id}`] && !known(s, h));
-/** The seed that would be sown now, on this tile: what the plan says; else a strange seed first; else the chosen one, from the bag or straight from the shop. Nothing fitting, out of season or out of gold: null. */
-export function readySeed(s: Farm, x?: number, y?: number): Herb | null {
-  const want = x === undefined ? undefined : s.plan[key(x, y!)]; if (want === '') return null;
-  const h = want ? herbOf(want) : strange(s) || (s.seed ? herbOf(s.seed.slice(2)) : undefined); return h && canGrow(s, h) && payable(s, h) ? h : null;
+/** Why a herb cannot be sown now, in a few words; nothing if it can. */
+export function lacks(s: Farm, h: Herb): string {
+  if (s.bag[`s:${h.id}`]) return canGrow(s, h) ? '' : `Mùa ${SEASONS[h.season]}`; if (!known(s, h)) return 'Chưa gặp'; if (s.lv < h.lv) return `Cấp ${h.lv}`; if (!canGrow(s, h)) return `Mùa ${SEASONS[h.season]}`; if (h.free) return ''; if (h.found) return 'Hết hạt'; return s.gold < h.seed ? `Thiếu ${h.seed - s.gold} vàng` : '';
 }
+/** Left to itself the field sows all the colours there are, laid so that no two neighbours are alike. Seeds from the bag go in first. */
+function natural(s: Farm, x: number, y: number): Herb {
+  for (const id in s.bag) if (id.startsWith('s:')) { const h = herbOf(id.slice(2)); if (h.trait !== 'ring' && canGrow(s, h)) return h; }
+  const five = HERBS.filter((h) => h.free && s.lv >= h.lv), base = five[(x + 2 * y) % five.length], rich = HERBS.find((h) => !h.free && !h.mix && !h.found && h.el === base.el && h.trait !== 'ring' && h.season === seasonOf(s.day) && s.lv >= h.lv && s.gold > h.seed * 20);
+  return rich && hash(x, y, s.day, 5) < .4 ? rich : base;
+}
+/** What would be sown on a tile now: what was drawn there, else the field decides. Null if the drawn one cannot be. */
+export function readySeed(s: Farm, x: number, y: number): Herb | null { const want = s.plan[key(x, y)]; if (!want) return natural(s, x, y); const h = herbOf(want); return lacks(s, h) ? null : h; }
 export function sow(s: Farm, x: number, y: number): Herb | null {
-  const k = key(x, y), h = readySeed(s, x, y); if (!h || !inField(x, y) || s.junk[k] || s.plots[k]?.h) return null;
-  if (s.bag[`s:${h.id}`]) give(s.bag, `s:${h.id}`, -1); else s.gold -= h.seed;
+  const k = key(x, y); if (!inLand(s, x, y) || s.junk[k] || s.plots[k]?.h) return null; const h = readySeed(s, x, y); if (!h) return null;
+  if (s.bag[`s:${h.id}`]) give(s.bag, `s:${h.id}`, -1); else if (!h.free) s.gold -= h.seed;
   s.plots[k] = { h: h.id, g: 0 }; shapes.delete(s); mark(s, 'sow'); return h;
 }
 export const ripe = (p?: Plot) => !!p?.h && (p.g || 0) >= herbOf(p.h).days;
 /** Ripe and meant to be taken: bells stay where they are and ring. */
 export const ready = (p?: Plot) => ripe(p) && !rings(p);
-const SIDE: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]], ROUND: [number, number][] = [...SIDE, [1, 1], [-1, 1], [1, -1], [-1, -1]];
-export type Picked = { id: string; herb: Herb; first: boolean; seed?: Herb };
+const SIDE: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+export type Picked = { id: string; herb: Herb; first: boolean; child?: Herb; with?: string };   // child: what came up here at once, out of this herb and the one on tile `with`
+const ODDS = [0, 0, .3, .2, .14, .1];
 export function pick(s: Farm, x: number, y: number, rnd: () => number = Math.random): Picked | null {
   const k = key(x, y), p = s.plots[k]; if (!p || !ready(p)) return null;
-  const h = herbOf(p.h!), id = `${p.rare ? 'H' : 'h'}:${h.id}`, first = !!h.mix && !known(s, h); let seed: Herb | undefined;
-  // two kinds that suit each other leave a strange seed now and then; the first one ever does not keep anybody waiting
-  for (const [a, b] of ROUND) { const m = mixOf(h.id, s.plots[key(x + a, y + b)]?.h); if (m && !known(s, m) && !s.bag[`s:${m.id}`] && !growing(s, m.id) && rnd() < (s.done.mix || s.done.odd ? .05 * luck(s) : .4)) { seed = m; give(s.bag, `s:${m.id}`); mark(s, 'odd'); break; } }
+  const h = herbOf(p.h!), id = `${p.rare ? 'H' : 'h'}:${h.id}`, first = !!h.mix && !known(s, h), out: Picked = { id, herb: h, first };
   give(s.bag, id); if (h.found && rnd() < .7) give(s.bag, `s:${h.id}`);   // no shop has these, so they often leave a seed
-  if (first) { give(s.bag, `s:${h.id}`, 3); mark(s, 'mix'); } s.herbs[h.id] = (s.herbs[h.id] || 0) + 1; mark(s, 'pick'); addXp(s, Math.ceil(h.days / 3) * (active(s, 'long') ? 2 : 1));
-  if (h.again && canGrow(s, h)) { p.g = h.days - h.again; delete p.rare; } else s.plots[k] = {}; shapes.delete(s);
-  return { id, herb: h, first, seed };
+  if (first) mark(s, 'mix'); s.herbs[h.id] = (s.herbs[h.id] || 0) + 1; mark(s, 'pick'); addXp(s, Math.ceil(h.days / 3) * (active(s, 'long') ? 2 : 1)); s.plots[k] = {}; shapes.delete(s);
+  // colours run together: where a neighbour of another colour stands, the next sprout may hold both. What was drawn stays as drawn
+  if (!s.plan[k]) {
+    const near = SIDE.map(([a, b]) => key(x + a, y + b)).flatMap((q) => { const n = s.plots[q], c = n?.h && (n.g || 0) * 2 >= herbOf(n.h).days ? blend(s, h.id, n.h) : undefined; return c ? [{ q, c, fresh: !known(s, c) && !Object.values(s.plots).some((z) => z.h === c.id) }] : []; });
+    const best = near.find((n) => n.fresh) || near[Math.floor(rnd() * near.length)]; if (best) { const size = best.c.el.length, dry = s.done.dry || 0, sure = best.fresh && dry >= (s.done.born ? size * 4 : 0); if (sure || rnd() < ODDS[size] * luck(s) * (best.fresh ? 1 : .4)) { s.plots[k] = { h: best.c.id, g: 0, own: 1 }; out.child = best.c; out.with = best.q; mark(s, 'born'); if (best.fresh) s.done.dry = 0; } else if (best.fresh) mark(s, 'dry'); }
+  }
+  return out;
 }
-const growing = (s: Farm, id: string) => Object.values(s.plots).some((p) => p.h === id);
 export const luck = (s: Farm) => (active(s, 'diep') ? 2 : 1) * (active(s, 'batquai') ? 1.5 : 1);
-/** A bare tile between two ripe herbs that suit each other may bring forth their child. Says where, or null. */
-export function breed(s: Farm, x: number, y: number, odds: number, rnd: () => number = Math.random): Herb | null {
-  const k = key(x, y); if (!inField(x, y) || s.plots[k]?.h || s.junk[k]) return null; const by = SIDE.map(([a, b]) => s.plots[key(x + a, y + b)]).filter(ripe), out: Herb[] = [];
-  for (let i = 0; i < by.length; i++) for (let j = 0; j < i; j++) { const m = mixOf(by[i]!.h, by[j]!.h); if (m) out.push(m); } if (!out.length) return null;
-  const m = out.find((h) => !known(s, h)) || out[0]; if (rnd() >= odds * luck(s)) return null; s.plots[k] = { h: m.id, g: 0, own: 1 }; shapes.delete(s); mark(s, 'born'); return m;
-}
+export const kinds = (s: Farm) => HERBS.filter((h) => h.mix && known(s, h)).length;
 
 // ---------- the plan: what shall grow on which tile. Drawn once, it is sown again after every harvest
-export const planned = (s: Farm) => Object.keys(s.plan).length;
-/** Makes one tile what the plan says: ripe herbs go to the bag, a young plant of another kind gives its seed back. */
+/** Makes one tile what the plan says: ripe herbs go to the bag, a young plant of another kind gives way. */
 export function plant(s: Farm, x: number, y: number): { sown?: Herb; got?: Picked; poor?: boolean } | null {
-  const k = key(x, y), want = s.plan[k]; if (want === undefined || !inField(x, y)) return null; const p = s.plots[k], out: { sown?: Herb; got?: Picked; poor?: boolean } = {}; if (s.junk[k]) clear(s, x, y);
-  if (p?.h && p.h !== want) { if (ready(p)) out.got = pick(s, x, y) || undefined; if (s.plots[k]?.h) { give(s.bag, `s:${p.h}`); s.plots[k] = {}; } shapes.delete(s); }
-  if (want && !s.plots[k]?.h) { out.sown = sow(s, x, y) || undefined; if (!out.sown) out.poor = true; } return out;
+  const k = key(x, y), want = s.plan[k]; if (!want || !inLand(s, x, y)) return null; const p = s.plots[k], out: { sown?: Herb; got?: Picked; poor?: boolean } = {}; if (s.junk[k]) clear(s, x, y);
+  if (p?.h && p.h !== want) { if (ready(p)) out.got = pick(s, x, y) || undefined; s.plots[k] = {}; shapes.delete(s); }
+  if (!s.plots[k]?.h) { out.sown = sow(s, x, y) || undefined; if (!out.sown) out.poor = true; } return out;
 }
 
 // ---------- formations: herbs planted in a shape wake a power for as long as the shape stands. A same letter is a same herb, other letters other herbs,
@@ -227,11 +239,11 @@ export const ARRAYS: Shape[] = [
   { id: 'vu', name: 'Tụ Vũ Trận', el: 'Thủy', rows: ['AAA', 'A.A', 'AAA'], power: 'Mây nhỏ tưới ruộng, cây lớn nhanh hơn 25%', from: 'Bia dựng ruộng' },
   { id: 'nguhanh', name: 'Ngũ Hành Trận', el: 'Mộc', rows: [' A ', 'BCD', ' E '], power: 'Năm loại khác nhau, cây lớn nhanh hơn 35%', from: 'Chợ phiên đầu tiên' },
   { id: 'amduong', name: 'Âm Dương Trận', el: 'Âm', rows: ['ABA', 'BAB', 'ABA'], power: 'Linh thảo bán giá cao hơn 20%', from: 'Vầng trăng thứ hai' },
-  { id: 'diep', name: 'Hồ Điệp Trận', el: 'Lôi', rows: ['A...A', '.A.A.', '..A..', '.A.A.', 'A...A'], power: 'Bướm tiên kéo về, dễ lai giống gấp đôi', from: 'Cây trúc đầu tiên' },
+  { id: 'diep', name: 'Hồ Điệp Trận', el: 'Lôi', rows: ['A...A', '.A.A.', '..A..', '.A.A.', 'A...A'], power: 'Bướm tiên kéo về, dễ pha màu gấp đôi', from: 'Cây trúc đầu tiên' },
   { id: 'tam', name: 'Đồng Tâm Trận', el: 'Máu', rows: ['.A.A.', 'A.A.A', 'A...A', '.A.A.', '..A..'], power: 'Linh thú yêu bạn hơn, sáng ra tặng gấp đôi', from: 'Hội Bàn Đào' },
   { id: 'tinh', name: 'Bắc Đẩu Trận', el: 'Kiếm', rows: ['A......', '.AA....', '...A..A', '....AA.'], power: 'Sao rơi trên ruộng, cây Dị Biến nhiều gấp ba', from: 'Gương Trời' },
   { id: 'long', name: 'Thanh Long Trận', el: 'Mộc', rows: ['AA......', '..AA..AA', '....AA..'], power: 'Rồng nhỏ bay quanh, hái cây được gấp đôi kinh nghiệm', from: 'Thanh Loan' },
-  { id: 'batquai', name: 'Bát Quái Trận', el: 'Dương', rows: ['..AAA..', '.A...A.', 'A.....A', 'A..B..A', 'A.....A', '.A...A.', '..AAA..'], power: 'Cây lớn nhanh hơn 50%, dễ lai giống, bán giá cao hơn 20%', from: 'Trận cuối' },
+  { id: 'batquai', name: 'Bát Quái Trận', el: 'Dương', rows: ['..AAA..', '.A...A.', 'A.....A', 'A..B..A', 'A.....A', '.A...A.', '..AAA..'], power: 'Cây lớn nhanh hơn 50%, dễ pha màu, bán giá cao hơn 20%', from: 'Trận cuối' },
 ];
 export const arrayOf = (id: string) => ARRAYS.find((a) => a.id === id)!;
 /** Its picture is in the book: found by planting it, or read on a stone. */
@@ -240,7 +252,7 @@ export type Stand = { a: Shape; x: number; y: number };
 const shapes = new WeakMap<Farm, Stand[]>();
 /** The formations that stand on the field now, one of each at most. */
 export function standing(s: Farm): Stand[] {
-  const had = shapes.get(s); if (had) return had; const out: Stand[] = [], at = (x: number, y: number) => s.plots[key(x, y)]?.h || '';
+  const had = shapes.get(s); if (had) return had; const out: Stand[] = [], at = (x: number, y: number) => { const k = key(x, y), h = s.plots[k]?.h; return h && s.plan[k] === h ? h : ''; };   // only what was drawn counts: the field makes no formation by chance
   for (const a of ARRAYS) { const w = a.rows[0].length, h = a.rows.length; search: for (let y = FIELD.y; y + h <= FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x + w <= FIELD.x + FIELD.w; x++) {
     const mean = new Map<string, string>(); let ok = true; for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) { const c = a.rows[j][i]; if (c === '.' || c === ' ') continue; const v = at(x + i, y + j), m = mean.get(c); if (!v || (m !== undefined && m !== v) || (m === undefined && [...mean.values()].includes(v))) { ok = false; break; } mean.set(c, v); }
     if (ok) for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) if (a.rows[j][i] === '.' && at(x + i, y + j) === mean.get('A')) { ok = false; break; }
@@ -249,32 +261,30 @@ export function standing(s: Farm): Stand[] {
   shapes.set(s, out); return out;
 }
 export const active = (s: Farm, id: string) => standing(s).some((q) => q.a.id === id);
-/** Puts a shape on the plan with its middle on a tile. The first herb fills the shape, the others take the places of the other letters. */
-export function stamp(s: Farm, a: Shape, x: number, y: number, herbs: string[]): boolean {
-  const w = a.rows[0].length, h = a.rows.length, x0 = Math.max(FIELD.x, Math.min(FIELD.x + FIELD.w - w, x - (w >> 1))), y0 = Math.max(FIELD.y, Math.min(FIELD.y + FIELD.h - h, y - (h >> 1))), set = [...new Set(a.rows.join('').replace(/[. ]/g, ''))].sort(); if (herbs.length < set.length) return false;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = a.rows[j][i], k = key(x0 + i, y0 + j); if (c === '.') s.plan[k] = ''; else if (c !== ' ') s.plan[k] = herbs[set.indexOf(c)]; } return true;
+/** Puts a shape on the plan, in the middle of the land unless said otherwise. The herbs take the places of the letters in turn; one that is not the first fills the rest. */
+export function stamp(s: Farm, a: Shape, herbs: string[], x?: number, y?: number): boolean {
+  const L = landOf(s), w = a.rows[0].length, h = a.rows.length, X = x ?? L.x + (L.w >> 1), Y = y ?? L.y + (L.h >> 1), x0 = Math.max(L.x, Math.min(L.x + L.w - w, X - (w >> 1))), y0 = Math.max(L.y, Math.min(L.y + L.h - h, Y - (h >> 1))), set = [...new Set(a.rows.join('').replace(/[. ]/g, ''))].sort(); if (herbs.length < Math.max(2, set.length)) return false;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = a.rows[j][i], k = key(x0 + i, y0 + j); if (c === '.') s.plan[k] = herbs[set.length] || herbs[1]; else if (c !== ' ') s.plan[k] = herbs[set.indexOf(c)]; } return true;
 }
 
-// ---------- the World Tree: a seedling in the meadow that lives on what the far lands give. Each age changes the farm
-export type Age = { name: string; need: { id: string; n: number }[]; gift: string };   // id 'mix': any crossed herb; gift: what the next age brings
+// ---------- the World Tree: a seedling in the meadow. It wants two things and takes them by itself: colours found on the field, and treasures of any kind from the far lands
+export type Age = { name: string; kinds: number; gems: number; gift: string };   // gift: what the next age brings
 export const TREE: Age[] = [
-  { name: 'Mầm Thế Giới', need: [{ id: 'k:laphong', n: 3 }, { id: 'h:thanhlinh', n: 10 }], gift: 'Linh khí của nông trại tăng 5' },
-  { name: 'Cây non', need: [{ id: 'k:tra', n: 4 }, { id: 'k:mang', n: 4 }, { id: 'mix', n: 2 }], gift: 'Bốn mùa cùng nở: mọi loại cây trồng được quanh năm' },
-  { name: 'Cây Bốn Mùa', need: [{ id: 'k:tiendao', n: 5 }, { id: 'k:daobang', n: 5 }, { id: 'mix', n: 8 }], gift: 'Mỗi sáng cây thả xuống ba món quà' },
-  { name: 'Cây Trăm Năm', need: [{ id: 'k:hoangoc', n: 6 }, { id: 'k:nguyetchau', n: 6 }, { id: 'mix', n: 15 }], gift: 'Nhà trên cây: mỗi ngày một vị khách Vân Hải ghé chơi' },
-  { name: 'Cây Nghìn Năm', need: [{ id: 'k:kiemtuy', n: 8 }, { id: 'k:tienngoc', n: 8 }, { id: 'mix', n: 30 }], gift: 'Cây chạm trời: cực quang đêm đêm, và Kim Diệp Thuyền để cưỡi' },
+  { name: 'Mầm Thế Giới', kinds: 1, gems: 3, gift: 'Linh khí của nông trại tăng 5' },
+  { name: 'Cây non', kinds: 5, gems: 8, gift: 'Giữ bốn mùa: sang mùa mới, cây non trên ruộng không rụng nữa' },
+  { name: 'Cây Bốn Mùa', kinds: 10, gems: 16, gift: 'Mỗi sáng cây thả xuống ba món quà' },
+  { name: 'Cây Trăm Năm', kinds: 18, gems: 28, gift: 'Nhà trên cây: mỗi ngày một vị khách Vân Hải ghé chơi' },
+  { name: 'Cây Nghìn Năm', kinds: 26, gems: 45, gift: 'Cây chạm trời: cực quang đêm đêm, và Kim Diệp Thuyền để cưỡi' },
 ];
 export const TREE_NAME = (lv: number) => TREE[lv]?.name || 'Thế Giới Thụ';
 const TREE_AURA = [0, 5, 10, 16, 24, 40];
-const mixed = (s: Farm) => Object.keys(s.bag).filter((id) => id[0] === 'h' && id[1] === ':' && herbOf(id.slice(2)).mix).sort((a, b) => sellPrice(a) - sellPrice(b));
-export const treeHas = (s: Farm, id: string) => id === 'mix' ? mixed(s).reduce((a, k) => a + s.bag[k], 0) : s.bag[id] || 0;
-export const treeLeft = (s: Farm, q: { id: string; n: number }) => q.n - (s.tree.fed[q.id] || 0);
-export const treeHungry = (s: Farm) => (TREE[s.tree.lv]?.need || []).some((q) => treeLeft(s, q) > 0 && treeHas(s, q.id) > 0);
-/** Gives the tree whatever it still wants and the bag holds. Says what went, and whether it grew. */
-export function feed(s: Farm): { gave: string[]; grew: boolean } {
-  const age = TREE[s.tree.lv], gave: string[] = []; if (!age) return { gave, grew: false };
-  for (const q of age.need) for (let n = treeLeft(s, q); n > 0; n--) { const id = q.id === 'mix' ? mixed(s)[0] : q.id; if (!id || !s.bag[id]) break; give(s.bag, id, -1); give(s.tree.fed, q.id); gave.push(id); }
-  if (gave.length) mark(s, 'tree', gave.length); const grew = age.need.every((q) => treeLeft(s, q) <= 0); if (grew) { s.tree = { lv: s.tree.lv + 1, fed: {} }; if (s.tree.lv === TREE.length) ride(s, 'kimdiep'); } return { gave, grew };
+const gem = (s: Farm) => Object.keys(s.bag).filter((id) => id.startsWith('k:') && s.bag[id] > spare(s, id)).sort((a, b) => sellPrice(a) - sellPrice(b))[0];
+/** Is there anything for the tree right now? */
+export const treeHungry = (s: Farm) => { const a = TREE[s.tree.lv]; return !!a && ((s.tree.fed < a.gems && !!gem(s)) || (s.tree.fed >= a.gems && kinds(s) >= a.kinds)); };
+/** One treasure goes to the tree, or it grows if it has all it wants. */
+export function feed(s: Farm): { gave?: string; grew: boolean } {
+  const a = TREE[s.tree.lv]; if (!a) return { grew: false }; let gave: string | undefined; if (s.tree.fed < a.gems) { gave = gem(s); if (!gave) return { grew: false }; give(s.bag, gave, -1); s.tree.fed++; mark(s, 'tree'); }
+  const grew = s.tree.fed >= a.gems && kinds(s) >= a.kinds; if (grew) { s.tree = { lv: s.tree.lv + 1, fed: 0 }; if (s.tree.lv === TREE.length) ride(s, 'kimdiep'); } return { gave, grew };
 }
 /** Who sits under the tree today. */
 export const guest = (s: Farm): Npc | null => s.tree.lv < 4 ? null : NPCS[Math.floor(hash(s.day, 55) * NPCS.length)];
@@ -282,11 +292,10 @@ export const guest = (s: Farm): Npc | null => s.tree.lv < 4 ? null : NPCS[Math.f
 /** How fast the land grows: the spring under it, the beauty around it, formations, and rain. */
 export const aura = (s: Farm) => s.decor.reduce((a, d) => a + (DECOR.find((x) => x.id === d.k)?.aura || 0), 0) + TREE_AURA[s.tree.lv] + Math.floor(Object.values(s.plots).filter((p) => rings(p) && ripe(p)).length / 2);
 export const vigor = (s: Farm) => 1 + 0.25 * (s.tools.binh - 1) + Math.min(0.5, aura(s) * 0.01) + (rainy(s.day) ? 0.25 : 0) + (active(s, 'vu') ? .25 : 0) + (active(s, 'nguhanh') ? .35 : 0) + (active(s, 'batquai') ? .5 : 0);
-/** Time passes over the field. Says which plots came ripe, and which tiles brought forth something of their own. */
-export function grow(s: Farm, min: number, rnd: () => number = Math.random, born: string[] = []): string[] {
-  const out: string[] = [], d = min / STEP * vigor(s);
-  for (const [k, p] of Object.entries(s.plots)) if (p.h && !ripe(p)) { p.g = Math.min(herbOf(p.h).days, (p.g || 0) + d); if (ripe(p)) { if (rnd() < RARE_HERB * (active(s, 'tinh') ? 3 : 1)) p.rare = 1; out.push(k); } }
-  for (const k of out) { const [x, y] = k.split(',').map(Number); for (const [a, b] of SIDE) if (breed(s, x + a, y + b, .4, rnd)) born.push(key(x + a, y + b)); }
+/** Time passes over the field; the colour of the season grows faster, and so does what one has never seen. Says which plots came ripe. */
+export function grow(s: Farm, min: number, rnd: () => number = Math.random): string[] {
+  const out: string[] = [], d = min / STEP * vigor(s), el = SEASON_EL[seasonOf(s.day)];
+  for (const [k, p] of Object.entries(s.plots)) if (p.h && !ripe(p)) { const h = herbOf(p.h); p.g = Math.min(h.days, (p.g || 0) + d * (h.el.includes(el) ? 1.3 : 1) * (h.mix && !known(s, h) ? 2 : 1)); if (ripe(p)) { if (rnd() < RARE_HERB * (active(s, 'tinh') ? 3 : 1)) p.rare = 1; out.push(k); } }
   return out;
 }
 /** The farm goes on while nobody looks: one step of growth for each half hour away. */
@@ -295,23 +304,19 @@ export function away(s: Farm, now: number): number { const ms = s.at ? Math.max(
 // ---------- selling, and the night
 export const isHerb = (id: string) => id[1] === ':' && (id[0] === 'h' || id[0] === 'H');
 export function sell(s: Farm, id: string, n: number): number { const k = Math.min(n, s.bag[id] || 0), g = Math.round(sellPrice(id) * (isHerb(id) && (active(s, 'amduong') || active(s, 'batquai')) ? 1.2 : 1)) * k; if (g <= 0) return 0; give(s.bag, id, -k); s.gold += g; mark(s, 'ship', k); mark(s, 'earn', g); return g; }
-/** How many of a herb the chest leaves in the bag when it buys in passing: what the World Tree still wants, and what somebody one has met asks for today. */
-export function spare(s: Farm, id: string): number {
-  let n = 0; const need = TREE[s.tree.lv]?.need || [], own = need.find((q) => q.id === id), mix = need.find((q) => q.id === 'mix'); if (own) n = treeLeft(s, own);
-  if (mix && id[0] === 'h' && herbOf(id.slice(2)).mix) { let left = treeLeft(s, mix); for (const k of mixed(s)) { if (k === id) { n = Math.max(n, Math.min(left, s.bag[k])); break; } left = Math.max(0, left - s.bag[k]); } }
-  for (const q of NPCS) if (s.friend[q.id] || s.been.includes(q.isle)) { const f = favor(s, q); if (!f.done && f.id === id) n = Math.max(n, f.n); } return n;
-}
+/** How many of a thing stay in the bag when the chest or the tree takes what it likes: what somebody one has met asks for today. */
+export function spare(s: Farm, id: string): number { let n = 0; for (const q of NPCS) if (s.friend[q.id] || s.been.includes(q.isle)) { const f = favor(s, q); if (!f.done && f.id === id) n = Math.max(n, f.n); } return n; }
 /** The herbs in the bag the chest would buy now. */
 export const forSale = (s: Farm) => Object.keys(s.bag).filter((id) => isHerb(id) && s.bag[id] > spare(s, id));
-export type Morning = { gold: number; ripe: number; gifts: string[]; rain: boolean; season: boolean; born: string[]; fruit: string[] };
+export type Morning = { gold: number; ripe: number; gifts: string[]; rain: boolean; season: boolean; lost: number; fruit: string[] };
 export function sleep(s: Farm): Morning {
   let gold = 0; for (const [id, n] of Object.entries(s.chest)) gold += sellPrice(id) * n; s.gold += gold; s.chest = {};   // what an older save had left in the chest
-  const born: string[] = [], fruit: string[] = []; grow(s, DAY_END - s.min, Math.random, born); const before = seasonOf(s.day); s.day++; s.min = DAY_START; mark(s, 'sleep'); const gifts: string[] = [];
+  const fruit: string[] = []; let lost = 0; grow(s, DAY_END - s.min); const before = seasonOf(s.day); s.day++; s.min = DAY_START; mark(s, 'sleep'); const gifts: string[] = [];
   for (const b of s.beasts) { if (b.pet) { const e = `e:${essenceOf(SPECIES.find((x) => x.id === b.sp)!.el[0])}`; gifts.push(e); give(s.bag, e, (b.mut || b.love >= 60 ? 2 : 1) * (active(s, 'tam') ? 2 : 1)); } delete b.pet; }
-  for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) if (breed(s, x, y, .5)) born.push(key(x, y));   // dew is when new kinds like to come up
+  if (seasonOf(s.day) !== before && s.tree.lv < 2) { for (const k in s.plots) if (s.plots[k].h && !ripe(s.plots[k])) { s.plots[k] = {}; lost++; } shapes.delete(s); }   // a new season: only what is ready to pick stays
   if (s.tree.lv >= 3) for (let i = 0; i < 3; i++) { const own = HERBS.filter((h) => h.mix && known(s, h)), f = Object.keys(FINDS), r = hash(s.day, i, 56), id = r < .55 ? `k:${f[Math.floor(hash(s.day, i, 57) * f.length)]}` : r < .8 || !own.length ? `e:${Object.keys(ESSENCE)[Math.floor(hash(s.day, i, 58) * 8)]}` : `s:${own[Math.floor(hash(s.day, i, 59) * own.length)].id}`; fruit.push(id); give(s.bag, id); }
-  for (let i = 0; i < 2; i++) { const x = FIELD.x + Math.floor(hash(s.day, i, 1) * FIELD.w), y = FIELD.y + Math.floor(hash(s.day, i, 2) * FIELD.h), k = key(x, y); if (!s.plots[k]?.h && s.plan[k] === undefined && Object.keys(s.junk).length < 8) { delete s.plots[k]; s.junk[k] = (['weed', 'rock', 'stump'] as const)[Math.floor(hash(s.day, i, 3) * 3)]; } }   // a little wood and stone to find each day
-  return { gold, ripe: Object.values(s.plots).filter(ready).length, gifts, born: born.filter((k) => s.plots[k]?.own), fruit, rain: rainy(s.day), season: seasonOf(s.day) !== before };
+  for (let i = 0; i < 2; i++) { const L = landOf(s), x = L.x + Math.floor(hash(s.day, i, 1) * L.w), y = L.y + Math.floor(hash(s.day, i, 2) * L.h), k = key(x, y); if (!s.plots[k]?.h && s.plan[k] === undefined && Object.keys(s.junk).length < 8) { delete s.plots[k]; s.junk[k] = (['weed', 'rock', 'stump'] as const)[Math.floor(hash(s.day, i, 3) * 3)]; } }   // a little wood and stone to find each day
+  return { gold, ripe: Object.values(s.plots).filter(ready).length, gifts, lost, fruit, rain: rainy(s.day), season: seasonOf(s.day) !== before };
 }
 
 // ---------- making the place beautiful. Each piece adds to the air of the land (linh khí), and herbs grow faster in good air
@@ -338,7 +343,7 @@ export function lift(s: Farm, x: number, y: number): string | null { const i = s
 // ---------- the shop
 export type Up = { name: string; max: number; note: string[]; cost: { gold: number; go?: number; da?: number; e?: number }[] };
 export const UPGRADES: Record<Tool, Up> = {
-  cuoc: { name: 'Tay vườn', max: 3, note: ['Hái và gieo quanh chân', 'Với rộng hơn một ô', 'Với rộng hơn hai ô'], cost: [{ gold: 400, go: 10 }, { gold: 2400, go: 24, e: 4 }] },
+  cuoc: { name: 'Cuốc mở đất', max: 3, note: ['Ruộng 12 × 8 ô', 'Ruộng rộng 13 × 10 ô, tay với xa hơn', 'Ruộng rộng 13 × 12 ô, tay với xa nhất'], cost: [{ gold: 400, go: 10 }, { gold: 2400, go: 24, e: 4 }] },
   binh: { name: 'Linh tuyền', max: 3, note: ['Cây lớn bình thường', 'Cây lớn nhanh hơn 25%', 'Cây lớn nhanh hơn 50%'], cost: [{ gold: 500, da: 10 }, { gold: 2800, da: 24, e: 4 }] },
   kiem: { name: 'Linh kiếm', max: 6, note: ['Công +0', 'Công +7', 'Công +14', 'Công +21', 'Công +28', 'Công +35'], cost: [{ gold: 350, da: 6 }, { gold: 1100, da: 14, e: 3 }, { gold: 3200, da: 24, e: 8 }, { gold: 8000, da: 40, e: 16 }, { gold: 20000, da: 60, e: 30 }] },
   chuong: { name: 'Chuồng linh thú', max: 5, note: ['Nuôi 6 con', 'Nuôi 10 con', 'Nuôi 14 con', 'Nuôi 20 con', 'Nuôi 30 con'], cost: [{ gold: 600, go: 14 }, { gold: 2200, go: 30, e: 4 }, { gold: 6500, go: 50, e: 10 }, { gold: 16000, go: 80, e: 20 }] },
@@ -356,7 +361,7 @@ export function upgrade(s: Farm, t: Tool): boolean {
 export const shopPrice = (id: string): number => id[0] === 's' ? herbOf(id.slice(2)).seed : id === 'dan' ? DAN.price : PHU.find((p) => p.id === id)?.price || 0;
 export function buy(s: Farm, id: string, n = 1): boolean {
   const c = shopPrice(id) * n; if (c <= 0 || n < 1 || s.gold < c) return false;
-  s.gold -= c; give(s.bag, id, n); mark(s, 'buy'); if (id[0] === 's') s.seed = id; return true;
+  s.gold -= c; give(s.bag, id, n); mark(s, 'buy'); return true;
 }
 
 // ---------- Vân Đài: terraces of stone over the clouds. Ten rooms to a region: the fifth is a place to rest, the tenth holds its lord.
@@ -438,10 +443,10 @@ export const QUESTS: Quest[] = [
   { text: 'Lại gần yêu thú quy phục để thu phục nó', k: 'tame', n: 1, gold: 60, item: ['phu0', 3] },
   { text: 'Qua một đêm ở nông trại', k: 'sleep', n: 1, gold: 40 },
   { text: 'Ghé chuồng vuốt ve linh thú', k: 'pet', n: 1, gold: 40, item: ['dan', 2] },
-  { text: 'Ra ruộng mở Bàn vẽ, tô vài ô rồi gieo', k: 'plan', n: 1, gold: 60, item: ['s:phonglinh', 6] },
-  { text: 'Lai ra một giống linh thảo mới', k: 'mix', n: 1, gold: 120, item: ['k:laphong', 1] },
-  { text: 'Dâng báu vật cho mầm Cây Thế Giới ở phía đông', k: 'tree', n: 1, gold: 100, item: ['k:mang', 2] },
-  { text: 'Trồng cây theo hình để bày một trận pháp', k: 'array', n: 1, gold: 200, item: ['s:tuvan', 3] },
+  { text: 'Hái cây, màu cạnh nhau sẽ pha ra giống mới', k: 'mix', n: 1, gold: 60, item: ['k:laphong', 1] },
+  { text: 'Pha ra bốn giống màu', k: 'mix', n: 4, gold: 120, item: ['k:mang', 1] },
+  { text: 'Ghé mầm Cây Thế Giới ở đồng cỏ phía đông', k: 'tree', n: 1, gold: 100, item: ['k:mang', 2] },
+  { text: 'Vào Ruộng, chọn một trận pháp để bày', k: 'array', n: 1, gold: 200, item: ['s:tuvan', 3] },
   { text: 'Trang trí nông trại một món', k: 'decor', n: 1, gold: 80, item: ['s:tuvan', 2] },
   { text: 'Hạ chúa tể Thanh Vân Đài', k: 'lord', n: 1, gold: 300, item: ['s:tuvan', 3] },
   { text: 'Nâng cấp một món ở Tiệm', k: 'up', n: 1, gold: 200, item: ['phu1', 2] },
@@ -451,8 +456,8 @@ export const QUESTS: Quest[] = [
   { text: 'Đặt chân lên đủ chín vùng đất quanh Linh Điền', k: 'isle', n: 9, gold: 2000, item: ['k:tienngoc', 1] },
   { text: 'Đọc 12 tiên tích', k: 'lore', n: 12, gold: 2000, item: ['k:tiendao', 3] },
   { text: 'Giúp cư dân Vân Hải 15 lần', k: 'favor', n: 15, gold: 4000, item: ['k:tienngoc', 2] },
-  { text: 'Ghi 10 giống lai vào Linh Thảo Phổ', k: 'mix', n: 10, gold: 4000, item: ['k:nguyetchau', 3] },
-  { text: 'Ghi đủ 30 giống lai vào Linh Thảo Phổ', k: 'mix', n: 30, gold: 30000, item: ['k:tienngoc', 8] },
+  { text: 'Ghi 10 giống màu vào Phổ', k: 'mix', n: 10, gold: 4000, item: ['k:nguyetchau', 3] },
+  { text: 'Ghi đủ 30 giống màu vào Phổ', k: 'mix', n: 30, gold: 30000, item: ['k:tienngoc', 8] },
 ];
 export function questDone(s: Farm): Quest | null {
   while (s.quest >= GARDEN_AT + GARDEN_N && s.quest < s.past) s.quest++; const q = QUESTS[s.quest]; if (!q || (s.done[q.k] || 0) < q.n) return null;

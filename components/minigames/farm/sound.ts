@@ -1,8 +1,8 @@
 // The sounds of the farm, all made here with the Web Audio API: a plucked zither for every herb picked, coins, pops, blades, and the air of the place
 // (waterfall, birds, crickets, rain). The notes keep to D major pentatonic like the game's own music, so anything played together agrees.
 import type { Tune } from '@/lib/world';
-import { Band, hz } from './music';
-const SEMI = [0, 2, 4, 7, 9];
+import { Band, hz, PIECES, readSong } from './music';
+const SEMI = [0, 2, 4, 7, 9], SONG = PIECES.home.parts.flatMap((p) => readSong(p.song).map((n) => n.i));   // the notes of the farm's own piece
 
 export class FarmSound {
   private c: AudioContext | null = null; private out!: GainNode; private room!: GainNode; private strings = new Map<number, AudioBuffer>(); private noise!: AudioBuffer; private air: Record<'fall' | 'wind' | 'rain', GainNode> | null = null; private last: Record<string, number> = {}; private bird = 3; private song = 0; private step = 7;
@@ -45,6 +45,17 @@ export class FarmSound {
   set() { if (this.ok('set', .05)) { this.tone(260, 130, .1, .26); this.pluck(8, .4, .03); this.pluck(10, .34, .1); } }
   heart() { if (this.ok('heart', .1)) { this.pluck(12, .32); this.pluck(14, .3, .08); } }
   bloom() { if (this.ok('bloom', .22)) this.pluck(15 + Math.floor(Math.random() * 5), .12); }
+  /** One note in the voice of an element: gold a bell, wood the zither, water a drop that sinks, fire two quick strings, earth a block of wood. */
+  note(el: string, i: number, vol = .4, after = 0) {
+    if (!this.c || this.c.state !== 'running' || this.quiet()) return; const f = hz(i);
+    if (el === 'K') { this.tone(f * 2, f * 1.998, 1.1, vol * .2, 'sine', after); this.tone(f * 5.52, f * 5.5, .34, vol * .06, 'sine', after); this.pluck(i, vol * .5, after); } else if (el === 'T') { this.tone(f * 2.12, f * 2, .5, vol * .3, 'sine', after); this.tone(f * 2, f * 2, .5, vol * .1, 'sine', after + .19); this.pluck(i, vol * .3, after); }
+    else if (el === 'H') { this.pluck(i + 5, vol * .6, after); this.pluck(i, vol * .5, after + .055); } else if (el === 'O') { this.tone(f, f * .996, .42, vol * .5, 'sine', after); this.tone(f * 3.98, f * 3.9, .09, vol * .16, 'triangle', after); } else this.pluck(i, vol, after);
+  }
+  private tune_ = 0; private due = 0;
+  /** Picking plays a song: each herb gives the next note of it, in its own voice, never faster than the song can bear. */
+  harvest(el: string) {
+    if (!this.c || this.c.state !== 'running') return; const t = this.c.currentTime; if (t - this.due > 4) this.tune_ = Math.floor(this.tune_ / 29) * 29; const at = Math.max(t, this.due); if (at - t > .5) return; this.due = at + .125; const i = SONG[this.tune_++ % SONG.length]; this.note(el[0], i, .44, at - t); if (el.length > 1) this.note(el[1], i - 5 < 3 ? i + 5 : i - 5, .22, at - t + .03);
+  }
   /** A little bell of bronze. */
   bell(i: number, vol = .24) { if (!this.c || this.c.state !== 'running' || this.quiet()) return; const f = hz(i); this.tone(f, f * .999, 1.5, vol * .5); this.tone(f * 2.76, f * 2.75, .7, vol * .16); this.tone(f * 5.4, f * 5.38, .28, vol * .07); this.pluck(i, vol * .7); }
   squeak() { if (this.ok('squeak', .2)) { this.tone(620, 1250, .11, .14, 'triangle'); this.tone(900, 1500, .09, .1, 'triangle', .13); } }

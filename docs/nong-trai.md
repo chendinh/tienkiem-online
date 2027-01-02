@@ -12,13 +12,16 @@ Nguyên tắc: **đã mắt, đã tai, không bắt chờ, không bắt làm l�
 - **Linh thú** ở nhà luôn trong chuồng, đi ngang là được vuốt ve. Con được chọn chỉ đi theo khi lên Vân Đài.
 - Mỗi mùa 7 ngày. Trong nhà thay được 4 bộ áo.
 
-## Ruộng có chiều sâu (`grove.ts`, `Garden.tsx`)
-- **Bàn vẽ:** đứng trên ruộng bấm nút lớn, kéo ngón tay tô cây lên 77 ô rồi bấm Gieo. Ô đã vẽ tự gieo lại đúng loại sau mỗi lần hái (`plan`; `''` là để trống).
-- **Lai giống:** 30 giống (`MIXES`). Ô trống kề hai cây chín hợp nhau có 40% mọc mầm lạ lúc cây chín, 50% mỗi sáng. Hái cây đứng cạnh cây hợp cũng có thể rơi hạt lạ (lần đầu 40%, sau 5%), hạt này tự gieo trước. Hái lần đầu được 3 hạt, Tiệm bắt đầu bán.
-- **Cây có tính cách:** nhân sâm chạy trốn, nấm đi dạo ban đêm, cây phát sáng, hoa ngoảnh theo người, bướm, mây, sao rơi... **Phong Linh Hoa** không hái được: ruộng thành hộp nhạc, mỗi cột là một phách, hàng trên là nốt cao; tọa thiền ở nhà thì gió tự chơi.
-- **Trận pháp:** 8 hình (`ARRAYS`), linh nghiệm khi hình còn đứng. Hình lộ ra khi trồng trúng, hoặc khi đọc bia ở Vân Hải.
-- **Cây Thế Giới:** 5 lần lớn, ăn báu vật các vùng và linh thảo lai. Lần hai mở bốn mùa cùng nở, lần bốn có nhà trên cây và khách ghé mỗi ngày, lần năm có cực quang và Kim Diệp Thuyền.
-- Hòm Giao chừa lại phần cây và cư dân đang cần (`spare`).
+## Ruộng ngũ hành (`grove.ts`, `Garden.tsx`)
+Người chơi chỉ cần **đi dạo**: đi qua là hái và gieo. Mọi thứ khác là tùy thích.
+- **Năm màu:** Kim vàng, Mộc lục, Thủy lam, Hỏa đỏ, Thổ nâu. Năm loại cơ bản không bao giờ hết hạt; ruộng tự gieo sao cho hai ô cạnh nhau luôn khác màu (`natural`). Cấp 1 có ba màu, cấp 2 thêm Thổ, cấp 3 thêm Kim. Màu của mùa lớn nhanh hơn 30%.
+- **Pha màu:** hái một cây khi cây khác màu đứng cạnh thì ô đó có thể mọc cây mang cả hai màu (`blend`, `pick`). Mỗi tổ hợp hai, ba, bốn màu là một giống; đủ năm màu thì mỗi mùa một giống, ban đêm thêm một: tổng 30. Lần đầu chắc chắn ra, sau đó luôn có ngưỡng bảo đảm (`done.dry`). Máy tự đi dạo: giống đầu sau hơn một phút, khoảng 17 giống sau 10 phút.
+- **Vẽ:** nút Ruộng, tô cây lên ô. Ô đã vẽ luôn mọc đúng cây đó, không pha màu. Cây chưa gieo được thì mờ đi kèm lý do (`lacks`).
+- **Sang mùa:** cây chưa chín rụng, cây chín ở lại. Cây Thế Giới tuổi thứ hai giữ cả cây non.
+- **Cuốc mở đất:** ruộng 12 × 8, 13 × 10, 13 × 12 (`LANDS`).
+- **Trận pháp:** 8 hình, biết trận nào thì bấm Bày là ruộng tự trồng. Chỉ tính ô đã vẽ.
+- **Cây Thế Giới:** hai thanh, số giống đã pha và báu vật Vân Hải bất kỳ. Lại gần là cây tự nhận.
+- **Âm thanh:** mỗi hành một giọng (chuông, đàn tranh, giọt nước, tỳ bà, mõ). Hái cây là chơi tiếp bài nhạc của nông trại, mỗi cây một nốt. Tọa thiền thì gió lướt từng cột, ngũ hành thành ngũ âm.
 
 ## Vân Hải: thế giới quanh nông trại (`lib/world.ts`, `roam.ts`)
 Một bản đồ liền mạch 300 × 284 ô trên biển mây, không màn hình chờ. **Bước khỏi rìa đảo là tự lên phi kiếm, chạm đất liền là tự xuống đi bộ.**

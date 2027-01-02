@@ -30,7 +30,7 @@ test('favours, treasures and chests: once a day, and friends give something to r
 });
 test('a save from before the cloud sea keeps its place among the errands', () => {
   const o = JSON.parse(JSON.stringify(F.newFarm('m'))); for (const k of ['world', 'been', 'lore', 'friend', 'mounts', 'mount', 'today', 'garden', 'plan', 'tree', 'arrays', 'past']) delete o[k]; const was = (q: number) => { o.quest = q; return F.QUESTS[F.readFarm(o)!.quest]?.text || ''; };
-  assert.match(was(3), /Hòm Giao/); assert.match(was(4), /rìa đảo/); assert.match(was(5), /quy phục/); assert.match(was(6), /một đêm/); assert.match(was(9), /Bàn vẽ/); assert.match(was(14), /Bàn vẽ/); const s = F.readFarm(o)!; assert.equal(s.past, 21); s.quest = 15; s.done = {}; F.questDone(s); assert.match(F.QUESTS[s.quest].text, /chín vùng đất/); assert.deepEqual([s.been, s.mounts, s.mount], [['nha'], ['kiem'], 'kiem']);
+  assert.match(was(3), /Hòm Giao/); assert.match(was(4), /rìa đảo/); assert.match(was(5), /quy phục/); assert.match(was(6), /một đêm/); assert.match(was(9), /pha ra/); assert.match(was(14), /pha ra/); const s = F.readFarm(o)!; assert.equal(s.past, 21); s.quest = 15; s.done = {}; F.questDone(s); assert.match(F.QUESTS[s.quest].text, /chín vùng đất/); assert.deepEqual([s.been, s.mounts, s.mount], [['nha'], ['kiem'], 'kiem']);
 });
 test('the music: every part is eight full bars, with a chord for each, inside the range of the strings', () => {
   for (const [k, p] of Object.entries(PIECES)) for (const q of p.parts) { assert.equal(songLength(q.song), 32, k); q.song.split('|').forEach((b, i) => assert.equal(songLength(b.trim()), 4, `${k} bar ${i + 1}`)); assert.equal(q.chords.split(' ').length, 8); assert.ok(readSong(q.song).every((n) => n.i >= 0 && n.i <= 22 && n.len > 0)); }
