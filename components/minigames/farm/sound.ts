@@ -1,25 +1,32 @@
 // The sounds of the farm, all made here with the Web Audio API: a plucked zither for every herb picked, coins, pops, blades, and the air of the place
 // (waterfall, birds, crickets, rain). The notes keep to D major pentatonic like the game's own music, so anything played together agrees.
+import type { Tune } from '@/lib/world';
+import { Band, hz } from './music';
 const SEMI = [0, 2, 4, 7, 9];
-const hz = (i: number) => 146.83 * 2 ** (Math.floor(i / 5) + SEMI[((i % 5) + 5) % 5] / 12);
 
 export class FarmSound {
   private c: AudioContext | null = null; private out!: GainNode; private room!: GainNode; private strings = new Map<number, AudioBuffer>(); private noise!: AudioBuffer; private air: Record<'fall' | 'wind' | 'rain', GainNode> | null = null; private last: Record<string, number> = {}; private bird = 3; private song = 0; private step = 7;
-  constructor(private quiet: () => boolean) {}
+  private band: Band | null = null; private tune: Tune | null = null; private beat = 0; private bar!: GainNode;
+  constructor(private quiet: () => boolean, private silent: () => boolean = () => false) {}
+  /** The piece for this place. It starts with the first touch if nothing may sound yet. */
+  play(t: Tune | null) { this.tune = t; this.hear(); }
+  /** After the music was turned on or off. */
+  hear() { this.band?.play(this.silent() ? null : this.tune); }
   /** Browsers allow sound only after a touch: call from one. */
   wake() {
-    if (this.c) { if (this.c.state !== 'running' && !document.hidden) this.c.resume?.(); return; } if (this.quiet()) return;
+    if (this.c) { if (this.c.state !== 'running' && !document.hidden) this.c.resume?.(); return; } if (this.quiet() && this.silent()) return;
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext, c = new AC(); this.c = c; this.out = c.createGain(); this.out.gain.value = .5; const lim = c.createDynamicsCompressor(); this.out.connect(lim); lim.connect(c.destination);
       const n = c.sampleRate * 2; this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       // a soft hall
       const ir = c.createBuffer(2, Math.floor(c.sampleRate * 1.7), c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.2; } const hall = c.createConvolver(); hall.buffer = ir; this.room = c.createGain(); this.room.gain.value = .32; this.room.connect(hall); hall.connect(this.out);
       const bed = (type: BiquadFilterType, f: number, q: number) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.out); s.start(); return g; };
+      this.bar = c.createGain(); this.bar.gain.value = 1.7; this.bar.connect(this.out); const hw = c.createGain(); hw.gain.value = 1.5; hw.connect(this.room); this.band = new Band(c, this.bar, hw, this.noise, (i) => this.string(i)); this.beat = window.setInterval(() => this.band?.tick(), 150); this.hear();
       this.air = { fall: bed('bandpass', 900, .5), wind: bed('lowpass', 260, .7), rain: bed('highpass', 2600, .3) };
     } catch { this.c = null; }
   }
-  rest(on: boolean) { if (on) this.c?.suspend?.(); else if (!document.hidden && !this.quiet()) this.c?.resume?.(); }
-  end() { this.c?.close?.(); this.c = null; }
+  rest(on: boolean) { if (on) this.c?.suspend?.(); else if (!document.hidden) this.c?.resume?.(); }
+  end() { clearInterval(this.beat); this.band = null; this.c?.close?.(); this.c = null; }
   private ok(k: string, gap: number) { if (!this.c || this.c.state !== 'running' || this.quiet()) return false; const t = this.c.currentTime; if (t - (this.last[k] ?? -9) < gap) return false; this.last[k] = t; return true; }
   // a string: a burst of noise going round and losing its edge (Karplus-Strong), made once for each pitch
   private string(i: number) {
@@ -43,10 +50,15 @@ export class FarmSound {
   fell(n: number) { if (this.ok('fell', .05)) { this.pluck(5 + n % 11, .3); this.hush(700, 180, .16, .12); } }
   hurt() { if (this.ok('hurt', .2)) { this.tone(170, 60, .22, .4, 'sawtooth'); this.hush(500, 120, .2, .3); } }
   boom() { if (this.ok('boom', .12)) { this.tone(110, 38, .4, .5); this.hush(300, 70, .35, .3); } }
+  /** Up onto the sword, and down on land again. */
+  lift() { if (this.ok('lift', .3)) { this.hush(300, 1900, .55, .16, .8); for (const [k, i] of [5, 7, 10, 12].entries()) this.pluck(i, .24, k * .06); } }
+  down() { if (this.ok('down', .3)) { this.tone(150, 70, .14, .26); this.hush(1200, 400, .16, .07); this.pluck(5, .26, .02); } }
+  /** The great fish, far below. */
+  whale() { if (this.ok('whale', 12)) { this.tone(98, 147, 1.6, .1); this.tone(147, 92, 2.4, .1, 'sine', 1.5); this.tone(294, 196, 2, .025, 'triangle', 1.7); } }
   /** The air of the place. near: how close the waterfall is, 0 to 1. calm: sitting in meditation, when the zither plays by itself. */
-  around(dt: number, o: { near: number; night: boolean; rain: boolean; calm: boolean; sky: boolean }) {
-    if (!this.c || !this.air || this.c.state !== 'running') return; const mute = this.quiet(), t = this.c.currentTime, to = (g: GainNode, v: number) => g.gain.setTargetAtTime(mute ? 0 : v, t, .5); to(this.air.fall, o.sky ? 0 : .012 + .1 * o.near ** 2); to(this.air.wind, o.sky ? .16 : .07); to(this.air.rain, o.rain && !o.sky ? .05 : 0); if (mute || o.sky) return;
+  around(dt: number, o: { near: number; night: boolean; rain: boolean; calm: boolean; sky: boolean; high?: boolean }) {
+    if (!this.c || !this.air || this.c.state !== 'running') return; const mute = this.quiet(), t = this.c.currentTime, to = (g: GainNode, v: number) => g.gain.setTargetAtTime(mute ? 0 : v, t, .5); to(this.air.fall, o.sky ? 0 : .012 + .1 * o.near ** 2); to(this.air.wind, o.sky ? .1 : o.high ? .2 : .05); to(this.air.rain, o.rain && !o.sky ? .05 : 0); if (mute || o.sky || o.high) return;
     this.bird -= dt; if (this.bird < 0) { if (o.night) { for (let i = 0; i < 4; i++) this.tone(4300, 4200, .035, .018, 'square', i * .06); this.bird = 1 + Math.random() * 2.4; } else if (!o.rain) { const f = 2100 + Math.random() * 1300, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.tone(f * (1 + .12 * (i % 2)), f * (1.25 - .2 * (i % 2)), .09, .03, 'sine', i * .13); this.bird = 3 + Math.random() * 6; } else this.bird = 2; }
-    this.song -= dt; if (this.song < 0) { if (o.calm) { this.step = Math.max(3, Math.min(15, this.step + Math.round(Math.random() * 4 - 2))); this.pluck(this.step, .34); if (Math.random() < .35) this.pluck(Math.max(0, this.step - 5), .22, .01); this.song = [.42, .42, .84, 1.26][Math.floor(Math.random() * 4)]; } else this.song = .3; }
+    this.song -= dt; if (this.song < 0) { if (o.calm && !this.band?.playing) { this.step = Math.max(3, Math.min(15, this.step + Math.round(Math.random() * 4 - 2))); this.pluck(this.step, .34); if (Math.random() < .35) this.pluck(Math.max(0, this.step - 5), .22, .01); this.song = [.42, .42, .84, 1.26][Math.floor(Math.random() * 4)]; } else this.song = .3; }
   }
 }

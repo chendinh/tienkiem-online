@@ -1,33 +1,36 @@
-// Nông Trại Tu Tiên on one small canvas (about 196 pixels wide on a phone), enlarged by whole pixels. Two places:
+// Nông Trại Tu Tiên on one small canvas (about 196 pixels wide on a phone), enlarged by whole pixels. Two places (and the wide world around the first, in roam.ts):
 //   farm  a day on the land: walk over the field and it is picked, sown and watered; tap a place to go there; sit and watch time fly;
 //   sky   the terraces over the clouds, seen from twice as far: the swords fly by themselves, walking or not (sky.ts has the rooms, creatures and blades).
 // The rules are in lib/farm.ts; panels and buttons are React (Farm.tsx), which talks to this class through `Hooks`.
 import * as F from '@/lib/farm';
 import { Art, BEAST, canvas, digits, EL_COLOR, SCENE, type Ctx } from './art';
+import { Roam } from './roam';
 import { Sky } from './sky';
+import { buildWorld, TILE, WORLD } from '@/lib/world';
 import type { FarmSound } from './sound';
 
 export type Act = { kind: string; label: string; icon: string };
-export type Hud = { mode: 'farm' | 'sky'; act: Act; gold: number; hp: number; maxHp: number; en: number; maxEn: number; lv: number; xp: number; day: number; min: number; floor: number; room: number; left: number; open: boolean; lord: { name: string; hp: number } | null; seed: string; rain: boolean; step: number; stepPct: number; calm: boolean; aura: number; ghost: { k: string; ok: boolean; have: number } | null };
+export type Hud = { mode: 'farm' | 'sky'; act: Act; gold: number; hp: number; maxHp: number; en: number; maxEn: number; lv: number; xp: number; day: number; min: number; floor: number; room: number; left: number; open: boolean; lord: { name: string; hp: number } | null; seed: string; rain: boolean; step: number; stepPct: number; calm: boolean; aura: number; ghost: { k: string; ok: boolean; have: number } | null; isle: number; away: boolean; fly: boolean; note: string };
 export type RunEnd = { won: boolean; floor: number; rooms: number; kills: number; loot: Record<string, number>; tamed: string[] };
-export type Hooks = { hud: (h: Hud) => void; panel: (name: 'chest' | 'shop' | 'bed' | 'gate' | 'bag') => void; say: (text: string, icon?: string) => void; caught: (sp: string, mut: boolean, how: 'new' | 'same' | 'full') => void; learn: (ids: string[], rest: boolean) => void; over: (r: RunEnd) => void; save: () => void; sound: (n: 'tick' | 'whoosh' | 'tame' | 'levelup' | 'chime' | 'fail' | 'equip' | 'rare' | 'gong') => void };
+export type Hooks = { hud: (h: Hud) => void; panel: (name: 'chest' | 'shop' | 'bed' | 'gate' | 'bag') => void; say: (text: string, icon?: string) => void; place: (p: { name: string; sub: string; first: boolean }) => void; talk: (id: string) => void; lore: (q: { title: string; text: string; first: boolean; dragon: boolean }) => void; caught: (sp: string, mut: boolean, how: 'new' | 'same' | 'full') => void; learn: (ids: string[], rest: boolean) => void; over: (r: RunEnd) => void; save: () => void; sound: (n: 'tick' | 'whoosh' | 'tame' | 'levelup' | 'chime' | 'fail' | 'equip' | 'rare' | 'gong') => void };
 
 export type Dir = 'd' | 'u' | 'l' | 'r';
-type Prop = { k: string; b?: 1; x: number; y: number; d?: F.Decor };
+type Prop = { k: string; b?: 1; w?: 1; z?: number; x: number; y: number; d?: F.Decor };
 export type Fx = { n: string; el: string; x: number; y: number; rot: number; vr: number; s0: number; s1: number; t: number; life: number; flip?: boolean; follow?: { x: number; y: number }; low?: boolean };
 export type Loot = { id: string; n: number; x: number; y: number; vx: number; vy: number; z: number; vz: number; t: number; go?: boolean };
 export type Pal = { b: F.Beast; x: number; y: number; tx: number; ty: number; t: number; left: boolean; go: boolean; an: number; hop: number };
-type Bit = { x: number; y: number; vx: number; vy: number; g: number; t: number; c: string; s: number };
+export type Bit = { x: number; y: number; vx: number; vy: number; g: number; t: number; c: string; s: number };
 export const T = 16;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 export const DIRV: Record<Dir, [number, number]> = { d: [0, 1], u: [0, -1], l: [-1, 0], r: [1, 0] };
 const PEN = { x: 18, y: 15, w: 7, h: 7 }, GATE = { x: 256, y: 452 }, DOOR = { x: 104, y: 150 }, CHEST = { x: 190, y: 152 }, STALL = { x: 246, y: 154 }, DOCK = { x: 336, y: 124 }, ROOT = { x: 80, y: 440 }, CLIFF = { x: 350, y: 84 }, POND = { x: 21.5, y: 7.2, rx: 4.5, ry: 3.1 };
+const YARD = { w: 27, h: 36 };
 const LEAFY = new Set(['tree', 'tree2', 'pine', 'bamboo', 'giant', 'reed']);
 
 export class FarmGame {
   st: F.Farm; art: Art; mode: 'farm' | 'sky' = 'farm'; paused = true; dead = false; sky: Sky;
   cv: HTMLCanvasElement; g: Ctx; vw = 196; vh = 400; scale = 2;
-  W = 34; H = 42; ground!: HTMLCanvasElement; gg!: Ctx; tiles!: Uint8Array; solid!: Uint8Array; props: Prop[] = []; lamps: [number, number, number][] = []; look = 'xuan';
+  W = 34; H = 42; OX = 0; OY = 0; roam!: Roam; ground!: HTMLCanvasElement; gg!: Ctx; tiles!: Uint8Array; solid!: Uint8Array; props: Prop[] = []; lamps: [number, number, number][] = []; look = 'xuan';
   p = { x: 120, y: 172, dir: 'd' as Dir, an: 0, moving: false, still: 0, inv: 0, flash: 0, cast: 0, ang: 0, happy: 0 };
   calm = 0; private trip: { path: [number, number][]; then?: string } | null = null; private sweep = { n: 0, t: 0 }; private sold = { n: 0, t: 0, sum: 0 }; private gap = 0; private pops = new Map<string, number>(); private flying: { id: string; x: number; y: number; t: number; to: () => [number, number]; life: number }[] = []; ghost: { k: string; x: number; y: number; from?: F.Decor } | null = null; deco = false; private busy = 0;
   stick = { x: 0, y: 0 }; keys = new Set<string>(); private held = false; private tap = false; private base = 2;
@@ -37,16 +40,18 @@ export class FarmGame {
   private flies: { x: number; y: number; hx: number; hy: number; k: number; p: number }[] = []; private koi: { a: number; r: number; v: number; k: number }[] = []; private birds: { x: number; y: number; z: number; s: number; t: number }[] = []; private crane = { x: -60, y: 0, on: 12 };
 
   constructor(cv: HTMLCanvasElement, st: F.Farm, base: string, public on: Hooks, public snd: FarmSound) {
-    this.cv = cv; this.g = cv.getContext('2d')!; this.st = st; this.art = new Art(base); [this.dark, this.dg] = canvas(8, 8); this.sky = new Sky(this);
+    this.cv = cv; this.g = cv.getContext('2d')!; this.st = st; this.art = new Art(base); [this.dark, this.dg] = canvas(8, 8); this.sky = new Sky(this); this.roam = new Roam(this);
     for (let i = 0; i < 40; i++) this.air.push({ x: rnd(), y: rnd(), v: rnd(1.3, .6), p: rnd(6.28) });
     this.fit();
   }
   get who() { return `hero_${this.st.sex}${this.st.fit}`; }
   async start() {
     const k = F.SEASON_KEY[F.seasonOf(this.st.day)]; await this.art.load(this.who, 'seller', 'build', 'herbs', 'items', 'fx', 'lives', 'shots', `ground_${k}`, `things_${k}`, ...this.st.beasts.map((b) => `beasts/${this.nameOf(b)}`)); if (this.dead) return;
-    this.toFarm(); this.iris = { t: 0, out: false }; this.last = performance.now(); const loop = (now: number) => { if (this.dead) return; this.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - this.last) / 1000); if (now - this.last < 14) return; this.last = now; if (document.hidden || this.paused) return; this.step(dt); this.draw(); };
+    this.toFarm(); this.roam.load(); this.iris = { t: 0, out: false }; this.last = performance.now(); const loop = (now: number) => { if (this.dead) return; this.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - this.last) / 1000); if (now - this.last < 14) return; this.last = now; if (document.hidden || this.paused) return; this.step(dt); this.draw(); };
     this.draw(); this.raf = requestAnimationFrame(loop);
   }
+  /** One picture while the clock stands still. */
+  still() { if (this.paused && !this.dead) this.draw(); }
   stop() { this.dead = true; cancelAnimationFrame(this.raf); }
   fit(quiet = false) {
     const r = this.cv.parentElement!.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1), pw = r.width * dpr, ph = r.height * dpr;
@@ -67,8 +72,11 @@ export class FarmGame {
 
   // ---------- ground
   nameOf = (b: { sp: string; mut?: 1 }) => b.sp + (b.mut ? '_mut' : '');
-  at = (x: number, y: number) => x < 0 || y < 0 || x >= this.W || y >= this.H ? 9 : this.tiles[y * this.W + x];
-  wall(x: number, y: number) { const tx = Math.floor(x / T), ty = Math.floor(y / T); if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return true; const j = this.mode === 'farm' ? this.st.junk[F.key(tx, ty)] : undefined; return !!this.solid[ty * this.W + tx] || (!!j && j !== 'weed'); }
+  /** Where a tile is kept: the world reaches to the north and west of the farm's corner. */
+  ix = (x: number, y: number) => (y + this.OY) * this.W + x + this.OX;
+  off = (x: number, y: number) => x < -this.OX || y < -this.OY || x >= this.W - this.OX || y >= this.H - this.OY;
+  at = (x: number, y: number) => this.off(x, y) ? 9 : this.tiles[this.ix(x, y)];
+  wall(x: number, y: number) { const tx = Math.floor(x / T), ty = Math.floor(y / T); if (this.off(tx, ty)) return true; const j = this.mode === 'farm' ? this.st.junk[F.key(tx, ty)] : undefined; return !!this.solid[this.ix(tx, ty)] || (!!j && j !== 'weed'); }
   free = (x: number, y: number, r = 5) => !this.wall(x - r, y - 3) && !this.wall(x + r, y - 3) && !this.wall(x - r, y + 2) && !this.wall(x + r, y + 2);
   go(o: { x: number; y: number }, dx: number, dy: number, r = 5) { let ok = false; if (dx && this.free(o.x + dx, o.y, r)) { o.x += dx; ok = true; } if (dy && this.free(o.x, o.y + dy, r)) { o.y += dy; ok = true; } return ok; }
   /** Walks and slides round a corner it caught on. */
@@ -76,31 +84,25 @@ export class FarmGame {
     const p = this.p; if (this.go(p, ux * d, uy * d)) return; const sx = -uy * d * .7, sy = ux * d * .7, far = (k: number) => this.free(p.x + ux * 5 + sx * k, p.y + uy * 5 + sy * k);
     for (let k = 2; k < 14; k += 2) { if (far(k)) { this.go(p, sx, sy); return; } if (far(-k)) { this.go(p, -sx, -sy); return; } }
   }
-  blank(w: number, h: number) { this.W = w; this.H = h; this.tiles = new Uint8Array(w * h); this.solid = new Uint8Array(w * h); this.props = []; this.lamps = []; [this.ground, this.gg] = canvas(w * T, h * T); this.fxs = []; this.loot = []; this.nums = []; this.bits = []; this.lofts = []; this.pals = []; this.calm = 0; this.trip = null; this.pops.clear(); this.flying = []; this.ghost = null; this.flies = []; this.koi = []; this.birds = []; }
-  block(x: number, y: number, w = 1, h = 1, v = 1) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < this.W && j < this.H) this.solid[j * this.W + i] = v; }
-  lay(x: number, y: number, w: number, h: number, t: number) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.tiles[j * this.W + i] = t; }
-  private paint(x: number, y: number) {
-    const im = this.art.get(`ground_${this.look}`); if (!im || x < 0 || y < 0 || x >= this.W || y >= this.H) return;
-    const g = this.gg, v = F.hash(x, y, 3), k = v < .5 ? 0 : v < .7 ? 1 : v < .83 ? 2 : v < .88 ? 3 : v < .98 ? 4 : 5, X = x * T, Y = y * T; g.drawImage(im, k * T, 0, T, T, X, Y, T, T);
-    const over = (base: number, same: (x: number, y: number) => boolean) => { for (const qy of [0, 1]) for (const qx of [0, 1]) { const ax = x + (qx ? 1 : -1), ay = y + (qy ? 1 : -1), h = same(ax, y), w = same(x, ay), c = !h && !w ? 0 : h && !w ? 1 : !h ? 2 : same(ax, ay) ? 4 : 3; g.drawImage(im, (base + c) * T + qx * 8, qy * 8, 8, 8, X + qx * 8, Y + qy * 8, 8, 8); } };
-    const t = this.at(x, y); if (t === 1) over(6, (a, b) => this.at(a, b) === 1); if (t === 2 || t === 3) over(21, (a, b) => this.at(a, b) === 2 || this.at(a, b) === 3);
-    const s = (a: number, b: number) => !!this.st.plots[F.key(a, b)], w = (a: number, b: number) => !!this.st.plots[F.key(a, b)]?.h; if (s(x, y)) { over(11, s); if (w(x, y)) over(16, w); }
-  }
-  private repaint(x: number, y: number) { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) this.paint(x + i, y + j); }
+  blank(w: number, h: number, wide = false) { this.W = w; this.H = h; this.OX = wide ? WORLD.ox : 0; this.OY = wide ? WORLD.oy : 0; this.tiles = new Uint8Array(w * h); this.solid = new Uint8Array(w * h); this.props = []; this.lamps = []; [this.ground, this.gg] = wide ? canvas(1, 1) : canvas(w * T, h * T); this.fxs = []; this.loot = []; this.nums = []; this.bits = []; this.lofts = []; this.pals = []; this.calm = 0; this.trip = null; this.pops.clear(); this.flying = []; this.ghost = null; this.flies = []; this.koi = []; this.birds = []; }
+  block(x: number, y: number, w = 1, h = 1, v = 1) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (!this.off(i, j)) this.solid[this.ix(i, j)] = v; }
+  lay(x: number, y: number, w: number, h: number, t: number) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.tiles[this.ix(i, j)] = t; }
+  private repaint(x: number, y: number) { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) this.roam.repaint(x + i, y + j); }
 
   toFarm(atGate = false) {
-    this.mode = 'farm'; this.fit(true); this.look = F.SEASON_KEY[F.seasonOf(this.st.day)]; this.blank(27, 36); const cold = this.look === 'dong';
-    this.art.load(`ground_${this.look}`, `things_${this.look}`).then(() => { if (this.mode === 'farm') { this.paintAll(); if (this.paused) this.draw(); } });
-    this.lay(2, 9, 14, 2, 1); this.lay(15, 11, 2, 17, 1); this.lay(17, 18, 1, 2, 1); this.lay(16, 10, 6, 1, 1); this.lay(6, 27, 9, 1, 1);
-    for (let y = 3; y < 11; y++) for (let x = 16; x < 27; x++) if (((x - POND.x) / POND.rx) ** 2 + ((y - POND.y) / POND.ry) ** 2 < 1) { this.tiles[y * this.W + x] = 2; this.block(x, y); }
+    this.mode = 'farm'; this.fit(true); this.look = F.SEASON_KEY[F.seasonOf(this.st.day)]; const world = buildWorld(); this.blank(WORLD.w, WORLD.h, true); this.tiles.set(world.tiles); this.solid.set(world.solid); this.roam.wipe(); const cold = this.look === 'dong';
+    this.art.load(`ground_${this.look}`, `things_${this.look}`, `edge_${this.look}`).then(() => { if (this.mode === 'farm') { this.paintAll(); if (this.paused) this.draw(); } });
+    this.lay(2, 9, 14, 2, 1); this.lay(15, 11, 2, 17, 1); this.lay(17, 18, 1, 2, 1); this.lay(16, 10, 6, 1, 1); this.lay(6, 27, 9, 1, 1); this.lay(8, 28, 2, 1, 1); this.lay(16, 23, 1, 2, 1);
+    for (let y = 3; y < 11; y++) for (let x = 16; x < 27; x++) if (((x - POND.x) / POND.rx) ** 2 + ((y - POND.y) / POND.ry) ** 2 < 1) { this.tiles[this.ix(x, y)] = 2; this.block(x, y); }
     this.lay(20, 7, 2, 3, 3); this.block(20, 7, 2, 4, 0); this.block(16, 0, 11, 5);
     const add = (k: string, x: number, y: number, b?: 1) => this.props.push({ k, x, y, ...(b ? { b } : {}) }), solid = (k: string, x: number, y: number, b?: 1) => { add(k, x, y, b); this.block(Math.floor(x / T), Math.floor((y - 4) / T)); };
     // the wood all around
     const kinds = ['tree', 'pine', 'tree2', 'tree', 'bamboo', 'pine'];
-    for (let y = 0; y < this.H + 2; y++) for (let x = -1; x < this.W + 1; x++) {
-      if (x > 1 && y > 2 && x < this.W - 1 && y < this.H - 4) continue; if (y < this.H) this.block(x, y); if (x > 14 && y < 6) continue; const h = F.hash(x, y, 11); if ((x + y * 2) % 3 || h < .12) continue;
-      add(kinds[Math.floor(h * kinds.length)], x * T + 8 + Math.round((h * 7 % 1) * 10 - 5), y * T + 15 - Math.round((h * 13 % 1) * 8));
+    for (let y = -1; y < YARD.h + 1; y++) for (let x = -1; x < YARD.w + 2; x++) {
+      if (x > 1 && y > 2 && x < YARD.w - 1 && y < YARD.h - 3) continue; if (x > 14 && y < 7) continue; if ((x < 2 && y > 6 && y < 13) || (x > 25 && y > 20 && y < 27) || (y > 30 && x > 5 && x < 12)) continue;   // the ways out to the west, east and south
+      const h = F.hash(x, y, 11); if ((x + y * 2) % 3 || h < .3) continue; add(kinds[Math.floor(h * kinds.length)], x * T + 8 + Math.round((h * 7 % 1) * 6 - 3), y * T + 14); this.block(x, y);
     }
+    for (const q of world.things) this.props.push({ k: q.k, x: q.x, y: q.y, z: q.z, ...(q.s === 'b' ? { b: 1 as const } : q.s === 'w' ? { w: 1 as const } : {}) }); this.lamps.push(...world.lamps);
     add('cliff', CLIFF.x, CLIFF.y, 1); add('house', 104, 144, 1); this.block(3, 4, 8, 5); this.lamps.push([68, 76, 34], [140, 76, 34], [84, 88, 20], [126, 88, 20]);
     add('chest', CHEST.x, 142, 1); this.block(11, 8, 2, 1); add('stall', STALL.x, 142, 1); this.block(13, 7, 5, 2); this.lamps.push([218, 108, 24]); add('dock', DOCK.x, 176, 1);
     add('pavilion', 392, 206, 1); this.block(22, 11, 5, 2); this.lamps.push([392, 170, 30]); add('giant', ROOT.x, ROOT.y - 12); this.block(4, 26, 2, 1);
@@ -114,16 +116,16 @@ export class FarmGame {
     add('trough', 23.5 * T, 17 * T + 4, 1); this.block(23, 16, 2, 1);
     for (const d of this.st.decor) this.setDecor(d);
     // small things grow where nobody works
-    for (let y = 3; y < this.H - 2; y++) for (let x = 2; x < this.W - 2; x++) {
-      const h = F.hash(x, y, 21); if (h > .2 || this.at(x, y) || this.solid[y * this.W + x] || F.inField(x, y) || this.st.decor.some((d) => d.x === x && d.y === y) || (x >= PEN.x && x < PEN.x + PEN.w && y >= PEN.y && y <= PEN.y + PEN.h && h > .05)) continue;
+    for (let y = 3; y < YARD.h - 2; y++) for (let x = 2; x < YARD.w - 2; x++) {
+      const h = F.hash(x, y, 21); if (h > .2 || this.at(x, y) || this.solid[this.ix(x, y)] || F.inField(x, y) || this.st.decor.some((d) => d.x === x && d.y === y) || (x >= PEN.x && x < PEN.x + PEN.w && y >= PEN.y && y <= PEN.y + PEN.h && h > .05)) continue;
       add(h < .035 ? 'flowers' : h < .07 ? 'flowers2' : h < .1 ? 'fern' : 'tuft', x * T + 8 + Math.round(h * 50 % 7) - 3, y * T + 14);
     }
     const n = Math.min(26, 6 + Math.floor(F.aura(this.st) / 3)); for (let i = 0; i < n && !cold; i++) { const d = this.st.decor[i % Math.max(1, this.st.decor.length)], x = d && i % 2 ? d.x * T : 40 + F.hash(i, 31) * 350, y = d && i % 2 ? d.y * T : 190 + F.hash(i, 32) * 280; this.flies.push({ x, y, hx: x, hy: y, k: i % 4, p: i * 2.7 }); }
     for (let i = 0; i < 6 && !cold; i++) this.koi.push({ a: rnd(6.28), r: rnd(.8, .35), v: rnd(.2, .1) * (i % 2 ? 1 : -1), k: i % 4 }); for (let i = 0; i < 5; i++) { const q = [[40, 184], [290, 214], [110, 400], [200, 470], [320, 400]][i]; this.birds.push({ x: q[0] + rnd(20), y: q[1], z: 0, s: 0, t: rnd(4) }); }
     for (const b of this.st.beasts) this.pals.push(this.pal(b, rnd(PEN.x + 6, PEN.x + 1) * T, rnd(PEN.y + 6.6, PEN.y + 2.5) * T)); this.mate = null;   // at home they all stay in the pen
-    Object.assign(this.p, atGate ? { x: GATE.x, y: GATE.y - 44, dir: 'u' } : { x: DOOR.x, y: DOOR.y + 10, dir: 'd' }, { inv: 0, cast: 0, still: 0 }); this.snap();
+    Object.assign(this.p, atGate ? { x: GATE.x, y: GATE.y - 44, dir: 'u' } : { x: DOOR.x, y: DOOR.y + 10, dir: 'd' }, { inv: 0, cast: 0, still: 0 }); this.roam.enter(); this.snap();
   }
-  private paintAll() { for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) this.paint(x, y); }
+  private paintAll() { this.roam.wipe(); }
   private setDecor(d: F.Decor) { const k = F.decorOf(d.k); this.props.push({ k: d.k, x: d.x * T + 8, y: d.y * T + 15, d, ...(k.build ? { b: 1 as const } : {}) }); if (k.solid) this.block(d.x, d.y); if (d.k === 'arch') { this.block(d.x - 1, d.y); this.block(d.x + 1, d.y); } if (d.k === 'lantern') this.lamps.push([d.x * T + 8, d.y * T - 10, 46]); if (d.k === 'crystal') this.lamps.push([d.x * T + 8, d.y * T, 34]); }
   pal = (b: F.Beast, x: number, y: number): Pal => { this.art.load(`beasts/${this.nameOf(b)}`); return { b, x, y, tx: x, ty: y, t: rnd(3), left: Math.random() < .5, go: false, an: rnd(3), hop: 0 }; };
   mateIn() { const b = this.st.beasts.find((x) => x.id === this.st.mate); this.mate = b ? this.pal(b, this.p.x - 18, this.p.y + 2) : null; }
@@ -142,13 +144,14 @@ export class FarmGame {
     if (this.freeze > 0) { this.freeze -= dt; return; }
     const p = this.p; this.shake = Math.max(0, this.shake - dt * 12); for (const k of ['inv', 'flash', 'cast', 'happy'] as const) p[k] = Math.max(0, p[k] - dt); this.busy = Math.max(0, this.busy - dt);
     let [ux, uy, m] = this.steer(); if (this.deco) { this.haunt(ux, uy, m, dt); ux = uy = m = 0; } else if (m) this.trip = null; else if (this.trip) [ux, uy, m] = this.follow(dt); p.moving = m > 0;
-    if (p.moving) { const v = this.mode === 'farm' ? 112 : this.sky.pace; this.walk(ux, uy, v * m * dt); p.dir = Math.abs(ux) > Math.abs(uy) * .9 ? (ux < 0 ? 'l' : 'r') : uy < 0 ? 'u' : 'd'; p.an += dt * m * 11.5; p.ang = Math.atan2(uy, ux); p.still = 0; this.calm = 0; } else { p.still += dt; p.an = 0; }
-    this.stepMate(dt); if (this.mode === 'farm') this.stepFarm(dt); else this.sky.step(dt);
+    if (this.mode === 'farm') p.moving = this.roam.move(ux, uy, m, dt); else if (p.moving) this.walk(ux, uy, this.sky.pace * m * dt);
+    if (p.moving) { if (!m) { ux = this.roam.vx; uy = this.roam.vy; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n; } p.dir = Math.abs(ux) > Math.abs(uy) * .9 ? (ux < 0 ? 'l' : 'r') : uy < 0 ? 'u' : 'd'; p.an += dt * Math.max(m, .5) * 11.5; p.ang = Math.atan2(uy, ux); p.still = 0; this.calm = 0; } else { p.still += dt; p.an = 0; }
+    this.stepMate(dt); if (this.mode === 'farm') this.stepFarm(dt); else { this.sky.step(dt); this.snd.play('war'); }
     if (this.dead) return;
     for (const f of this.fxs) f.t += dt; this.fxs = this.fxs.filter((f) => f.t < f.life); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter((n) => n.t < .9); for (const l of this.lofts) l.t += dt; this.lofts = this.lofts.filter((l) => l.t < 1.2);
     for (const b of this.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; } this.bits = this.bits.filter((b) => b.t > 0);
-    const full = this.vh > this.vw, tx = p.x - this.vw / 2, ty = p.y - 14 - this.vh * (full ? .5 : .52), k = 1 - Math.pow(.012, dt), o = this.ghost; this.cam.x += ((o ? o.x * T + 8 - this.vw / 2 : tx) - this.cam.x) * k; this.cam.y += ((o ? o.y * T - this.vh * .42 : ty) - this.cam.y) * k; for (const f of this.flying) f.t += dt; this.flying = this.flying.filter((f) => f.t < f.life);
-    this.snd.around(dt, { near: this.mode === 'farm' ? clamp(1 - Math.hypot(p.x - CLIFF.x, p.y - CLIFF.y) / 260, 0, 1) : 0, night: this.st.min > 1110, rain: F.rainy(this.st.day), calm: !!this.calm, sky: this.mode === 'sky' });
+    const full = this.vh > this.vw, tx = p.x - this.vw / 2, ty = p.y - 14 - this.vh * (full ? .5 : .52), k = 1 - Math.pow(.012, dt), o = this.ghost, fl = this.mode === 'farm' && this.roam.up; if (fl) { this.cam.x += this.roam.vx * dt * .22; this.cam.y += this.roam.vy * dt * .22; } this.cam.x += ((o ? o.x * T + 8 - this.vw / 2 : tx) - this.cam.x) * k; this.cam.y += ((o ? o.y * T - this.vh * .42 : ty) - this.cam.y) * k; for (const f of this.flying) f.t += dt; this.flying = this.flying.filter((f) => f.t < f.life);
+    this.snd.around(dt, { near: this.mode === 'farm' ? clamp(1 - Math.hypot(p.x - CLIFF.x, p.y - CLIFF.y) / 260, 0, 1) : 0, night: this.st.min > 1110, high: this.mode === 'farm' && this.roam.up, rain: F.rainy(this.st.day), calm: !!this.calm, sky: this.mode === 'sky' });
     this.hudT -= dt; if (this.hudT <= 0) { this.hudT = .15; this.push(); }
   }
   private stepMate(dt: number) {
@@ -156,7 +159,7 @@ export class FarmGame {
     const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy); if (d > 420) { q.x = p.x; q.y = p.y; } q.go = d > (q.go ? 4 : 16); if (q.go) { const s = Math.min(d, 165 * dt * (d > 70 ? 1.5 : 1)); q.x += dx / d * s; q.y += dy / d * s; if (Math.abs(dx) > 3) q.left = dx < 0; }
   }
   private stepFarm(dt: number) {
-    const p = this.p, st = this.st, flow = this.calm ? 30 : 2;   // nine minutes a day; in meditation a day goes by in half a minute
+    this.roam.step(dt); const p = this.p, st = this.st, flow = this.calm ? 30 : 2;   // nine minutes a day; in meditation a day goes by in half a minute
     st.min += dt * flow; for (const k of F.grow(st, dt * flow)) { const [x, y] = k.split(',').map(Number); this.pops.set(k, this.t); for (let i = 0; i < 5; i++) this.bit(x * T + 8, y * T + 2, i % 2 ? '#fff6c0' : '#c8ffb0', 1, 20, 20); this.snd.bloom(); }
     if (st.min >= F.DAY_END) this.newDay();
     for (const q of this.pals) {
@@ -166,7 +169,7 @@ export class FarmGame {
       if (!q.b.pet && !this.deco && Math.hypot(q.x - p.x, q.y - p.y) < 24) { q.b.pet = 1; q.b.love = Math.min(100, q.b.love + 6); q.hop = .9; q.go = false; q.left = p.x < q.x; F.mark(st, 'pet'); for (let i = 0; i < 3; i++) this.loft('tim', q.x + (i - 1) * 9, q.y - BEAST[this.nameOf(q.b)][2] + 2 - (i % 2) * 6); this.snd.heart(); this.after(); }   // passing by is enough
     }
     for (const b of this.birds) { b.t -= dt; const near = Math.hypot(b.x - p.x, b.y - p.y) < 34; if (b.s === 0 && near) { b.s = 1; b.t = 5; } if (b.s === 1) { b.z += dt * 50; b.x += dt * (b.x < p.x ? -50 : 50); if (b.t <= 0) { b.s = 0; b.z = 0; b.x = clamp(b.x + rnd(40, -40), 40, 380); b.y = clamp(b.y + rnd(60, -60), 180, 480); b.t = rnd(5, 2); } } else if (b.t <= 0) { b.t = rnd(3, .6); const x = b.x + rnd(8, -8); if (this.free(x, b.y, 3)) b.x = x; } }
-    this.crane.on -= dt; if (this.crane.on < 0) { this.crane.x += dt * 34; if (this.crane.x > this.W * T + 60) this.crane = { x: -60, y: rnd(380, 60), on: Math.max(8, rnd(60, 25) - F.aura(st) * .3) }; }
+    this.crane.on -= dt; if (this.crane.on < 0) { this.crane.x += dt * 34; if (this.crane.x > this.cam.x + this.vw + 60) this.crane = { x: this.cam.x - 60, y: this.cam.y + rnd(this.vh * .8, 20), on: Math.max(8, rnd(60, 25) - F.aura(st) * .3) }; }
     for (const [k, t] of this.pops) if (this.t - t > .6) this.pops.delete(k);
     if (this.deco) { this.act = { kind: '', label: '', icon: '' }; this.tap = false; return; }
     this.field(dt); this.cashIn(dt); this.look4(); if (this.tap) this.doAct(); this.tap = false;
@@ -191,7 +194,7 @@ export class FarmGame {
     }
     this.after();
   }
-  private toss(id: string, x: number, y: number) { this.flying.push({ id, x, y, t: 0, life: .42, to: () => [this.p.x, this.p.y - 22] }); }
+  toss(id: string, x: number, y: number) { this.flying.push({ id, x, y, t: 0, life: .42, to: () => [this.p.x, this.p.y - 22] }); }
   /** Passing the chest sells the herbs in the bag, each with its own ring of a coin. */
   private cashIn(dt: number) {
     const p = this.p, st = this.st, s = this.sold; s.t -= dt; const near = Math.hypot(p.x - CHEST.x, p.y - CHEST.y) < 40, id = near ? Object.keys(st.bag).find(F.isHerb) : undefined;
@@ -199,34 +202,38 @@ export class FarmGame {
     else if (s.sum && s.t <= -.15) { this.num(`+${s.sum}`, CHEST.x, CHEST.y - 44, '#ffe27a'); this.fx('burst_star', 'Dương', CHEST.x, CHEST.y - 24, .2, .9, .5, { vr: 1 }); for (const i of [7, 9, 12]) this.snd.pluck(i, .3, (i - 7) * .03); s.sum = 0; s.n = 0; this.after(); }
   }
   /** What the big button would do here. */
+  private reach: (() => void) | null = null;
   private look4() {
     const p = this.p, near = (o: { x: number; y: number }, r: number) => Math.hypot(p.x - o.x, p.y - o.y) < r; let a: Act;
+    const wide = this.roam.near(); if (wide) { this.reach = wide.run; this.act = { kind: wide.kind === 'sit' && this.calm ? 'up' : wide.kind === 'sit' ? 'sit' : 'world', label: this.calm && wide.kind === 'sit' ? 'Đứng dậy' : wide.label, icon: wide.icon }; return; } this.reach = null;
     if (near(DOOR, 15)) a = { kind: 'bed', label: 'Vào nhà', icon: 'nha' }; else if (near(CHEST, 16)) a = { kind: 'chest', label: 'Hòm Giao', icon: 'hom' }; else if (near(STALL, 26)) a = { kind: 'shop', label: 'Tiệm', icon: 'vang' }; else if (near({ x: GATE.x, y: GATE.y - 12 }, 30)) a = { kind: 'gate', label: 'Vân Đài', icon: 'kiem' };
     else if (this.calm) a = { kind: 'up', label: 'Đứng dậy', icon: '' }; else if (F.inField(Math.floor(p.x / T), Math.floor((p.y - 3) / T))) { const h = this.st.seed ? this.st.seed.slice(2) : ''; a = { kind: 'bag', label: h ? 'Đổi hạt' : 'Chọn hạt', icon: h ? `h:${h}` : 'hat' }; } else a = { kind: 'sit', label: 'Tọa thiền', icon: 'sit' };
     this.act = a;
   }
   private doAct() {
-    const a = this.act; if (['bed', 'chest', 'shop', 'gate', 'bag'].includes(a.kind)) { this.clearInput(); this.on.panel(a.kind as 'bed'); return; }
+    const a = this.act; if (a.kind === 'world') { this.clearInput(); this.reach?.(); return; } if (a.kind === 'sit') { this.reach?.(); this.roam.vx = this.roam.vy = 0; }
+    if (['bed', 'chest', 'shop', 'gate', 'bag'].includes(a.kind)) { this.clearInput(); this.on.panel(a.kind as 'bed'); return; }
     if (a.kind === 'sit') { this.trip = null; this.calm = .01; F.mark(this.st, 'sit'); this.snd.pluck(5, .4); this.snd.pluck(10, .3, .12); this.after(); } else if (a.kind === 'up') this.calm = 0;
   }
 
   // ---------- a tap on the picture: go there, and do what one goes there for
   tapAt(px: number, py: number) {
     if (this.mode !== 'farm' || this.iris) return; const dpr = Math.min(3, window.devicePixelRatio || 1), x = this.cam.x + px * dpr / this.scale, y = this.cam.y + py * dpr / this.scale, box = (cx: number, foot: number, w: number, h: number) => Math.abs(x - cx) < w / 2 && y < foot && y > foot - h;
-    if (this.deco) { const tx = Math.floor(x / T), ty = Math.floor(y / T); if (this.ghost) { this.ghost.x = clamp(tx, 2, this.W - 2); this.ghost.y = clamp(ty, 3, this.H - 5); this.snd.sow(1); return; } const hit = this.props.filter((o) => o.d && Math.abs(o.x - x) < 14 && y < o.y + 4 && y > o.y - 36).sort((a, b) => b.y - a.y)[0]; if (hit) this.pickUp(hit.d!); return; }
+    if (this.deco) { const tx = Math.floor(x / T), ty = Math.floor(y / T); if (this.ghost) { this.ghost.x = tx; this.ghost.y = ty; this.snd.sow(1); return; } const hit = this.props.filter((o) => o.d && Math.abs(o.x - x) < 14 && y < o.y + 4 && y > o.y - 36).sort((a, b) => b.y - a.y)[0]; if (hit) this.pickUp(hit.d!); return; }
     this.calm = 0; for (let i = 0; i < 6; i++) this.bit(x, y, '#fff8d8', 1, 22, 0);
+    const who = this.roam.pointed(x, y); if (who) { this.travel(who[0], who[1], 'do'); return; }
     const aim = box(104, 150, 130, 120) ? [DOOR.x, DOOR.y + 4, 'bed'] : box(CHEST.x, 148, 40, 40) ? [CHEST.x, CHEST.y + 6, Object.keys(this.st.bag).some(F.isHerb) ? '' : 'chest'] : box(250, 150, 96, 80) ? [STALL.x, STALL.y + 6, 'shop'] : box(GATE.x, GATE.y + 6, 92, 92) ? [GATE.x, GATE.y - 18, 'gate'] : box(DOCK.x, 182, 44, 66) ? [DOCK.x, DOCK.y, 'sit'] : [x, y + 3, ''];
     this.travel(aim[0] as number, aim[1] as number, aim[2] as string);
   }
   private travel(x: number, y: number, then: string) {
-    const ok = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < this.W && ty < this.H && !this.solid[ty * this.W + tx], p = this.p, W = this.W, from = Math.floor((p.y - 1) / T) * W + Math.floor(p.x / T), prev = new Int32Array(W * this.H).fill(-1), q = [from]; prev[from] = from; let best = from, d0 = 1e9;
-    for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % W, cy = Math.floor(c / W), d = Math.hypot(cx * T + 8 - x, cy * T + 10 - y); if (d < d0) { d0 = d; best = c; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * W + nx; if (ok(nx, ny) && prev[n] < 0) { prev[n] = c; q.push(n); } } }
-    const path: [number, number][] = []; for (let c = best; c !== from; c = prev[c]) path.unshift([c % W * T + 8, Math.floor(c / W) * T + 10]); const open = (ax: number, ay: number, bx: number, by: number) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 5); for (let i = 1; i <= n; i++) { const X = ax + (bx - ax) * i / n, Y = ay + (by - ay) * i / n; for (const [ox, oy] of [[-6, -4], [6, -4], [-6, 3], [6, 3]]) if (!ok(Math.floor((X + ox) / T), Math.floor((Y + oy) / T))) return false; } return true; };
-    if (d0 < 14) path.push([x, y]); const out: [number, number][] = []; let a: [number, number] = [p.x, p.y], i = 0; while (i < path.length) { let j = path.length - 1; while (j > i && !open(a[0], a[1], path[j][0], path[j][1])) j--; out.push(a = path[j]); i = j + 1; } this.trip = { path: out, then }; p.still = 0;
+    const ok = (tx: number, ty: number) => !this.off(tx, ty) && !this.solid[this.ix(tx, ty)], p = this.p, W = this.W, from = this.ix(Math.floor(p.x / T), Math.floor((p.y - 1) / T)), prev = new Int32Array(W * this.H).fill(-1), q = [from], X = (c: number) => c % W - this.OX, Y = (c: number) => Math.floor(c / W) - this.OY; prev[from] = from; let best = from, d0 = 1e9;
+    for (let i = 0; i < q.length && d0 > 11 && i < 14000; i++) { const c = q[i], cx = X(c), cy = Y(c), d = Math.hypot(cx * T + 8 - x, cy * T + 10 - y); if (d < d0) { d0 = d; best = c; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (!ok(nx, ny)) continue; const n = this.ix(nx, ny); if (prev[n] < 0) { prev[n] = c; q.push(n); } } }
+    const path: [number, number][] = []; for (let c = best; c !== from; c = prev[c]) path.unshift([X(c) * T + 8, Y(c) * T + 10]); const open = (ax: number, ay: number, bx: number, by: number) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 5); for (let i = 1; i <= n; i++) { const X = ax + (bx - ax) * i / n, Y = ay + (by - ay) * i / n; for (const [ox, oy] of [[-6, -4], [6, -4], [-6, 3], [6, 3]]) if (!ok(Math.floor((X + ox) / T), Math.floor((Y + oy) / T))) return false; } return true; };
+    if (d0 < 14) path.push([x, y]); const out: [number, number][] = []; let a: [number, number] = [p.x, p.y], i = 0; while (i < path.length) { let j = Math.min(path.length - 1, i + 46); while (j > i && !open(a[0], a[1], path[j][0], path[j][1])) j--; out.push(a = path[j]); i = j + 1; } this.trip = { path: out, then }; p.still = 0;
   }
   private follow(dt: number): [number, number, number] {
-    const t = this.trip!, p = this.p; while (t.path.length) { const [x, y] = t.path[0], dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 3.5 || (p.still > .12 && d < 20)) { t.path.shift(); continue; } if (p.still > .5) break; const junk = this.wall(p.x + dx / d * 9, p.y + dy / d * 9); void junk; void dt; return [dx / d, dy / d, Math.min(1, d / 6)]; }
-    this.trip = null; if (t.then) { if (t.then === 'sit') { p.dir = 'u'; this.act = { kind: 'sit', label: '', icon: '' }; this.doAct(); } else { const at = { bed: DOOR, chest: CHEST, shop: STALL, gate: GATE }[t.then]!; if (Math.hypot(p.x - at.x, p.y - at.y) < 44) { this.clearInput(); this.on.panel(t.then as 'bed'); } } } return [0, 0, 0];
+    const t = this.trip!, p = this.p; while (t.path.length) { const [x, y] = t.path[0], dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < (this.roam.up ? t.path.length > 1 ? 26 : 9 : 3.5) || (p.still > .12 && d < 20)) { t.path.shift(); continue; } if (p.still > .5) break; const junk = this.wall(p.x + dx / d * 9, p.y + dy / d * 9); void junk; void dt; return [dx / d, dy / d, Math.min(1, d / 6)]; }
+    this.trip = null; if (t.then === 'do') { this.look4(); if (this.act.kind === 'world') this.doAct(); } else if (t.then) { if (t.then === 'sit') { p.dir = 'u'; this.act = { kind: 'sit', label: '', icon: '' }; this.doAct(); } else { const at = { bed: DOOR, chest: CHEST, shop: STALL, gate: GATE }[t.then]!; if (Math.hypot(p.x - at.x, p.y - at.y) < 44) { this.clearInput(); this.on.panel(t.then as 'bed'); } } } return [0, 0, 0];
   }
 
   // ---------- arranging the land
@@ -234,14 +241,14 @@ export class FarmGame {
   take(k: string) { const p = this.p, c = this.ghost; this.ghost = { k, x: c ? c.x : Math.floor(p.x / T), y: c ? c.y : Math.floor(p.y / T) + 1 }; this.snd.sow(2); this.push(); }
   private pickUp(d: F.Decor) { F.lift(this.st, d.x, d.y); this.redo(); this.ghost = { k: d.k, x: d.x, y: d.y, from: d }; this.snd.sow(3); this.after(); }
   private redo() { const q = { ...this.p }, cam = { ...this.cam }, g = this.ghost, pals = this.pals; this.toFarm(); Object.assign(this.p, q); this.cam = cam; this.ghost = g; this.pals = pals; this.paintAll(); }
-  fits(g = this.ghost) { if (!g) return false; const d = F.decorOf(g.k), bad = (x: number, y: number) => x < 2 || y < 3 || x > this.W - 2 || y > this.H - 5 || this.at(x, y) !== 0 && !(g.k === 'arch' && this.at(x, y) === 1) || !!this.solid[y * this.W + x] || F.inField(x, y) || this.st.decor.some((q) => q.x === x && q.y === y) || (x >= PEN.x - 1 && x <= PEN.x + PEN.w && y >= PEN.y && y <= PEN.y + PEN.h); void d; return !bad(g.x, g.y) && (g.k !== 'arch' || (!bad(g.x - 1, g.y) && !bad(g.x + 1, g.y))); }
+  fits(g = this.ghost) { if (!g) return false; const d = F.decorOf(g.k), bad = (x: number, y: number) => this.off(x, y) || buildWorld().zone[this.ix(x, y)] !== 0 || this.at(x - 1, y) === TILE.cloud || this.at(x + 1, y) === TILE.cloud || this.at(x, y + 1) === TILE.cloud || this.at(x, y - 1) === TILE.cloud || this.at(x, y) !== 0 && !(g.k === 'arch' && this.at(x, y) === 1) || !!this.solid[this.ix(x, y)] || F.inField(x, y) || this.st.decor.some((q) => q.x === x && q.y === y) || (x >= PEN.x - 1 && x <= PEN.x + PEN.w && y >= PEN.y && y <= PEN.y + PEN.h); void d; return !bad(g.x, g.y) && (g.k !== 'arch' || (!bad(g.x - 1, g.y) && !bad(g.x + 1, g.y))); }
   put(): boolean {
     const g = this.ghost; if (!g || !this.fits()) { this.on.sound('fail'); return false; } const gold = this.st.gold; if (!F.place(this.st, g.k, g.x, g.y)) { this.on.say(this.st.decor.length >= F.DECOR_MAX ? 'Đã đủ 60 món' : 'Chưa đủ vàng'); return false; } this.ghost = null; this.redo(); if (!this.free(this.p.x, this.p.y)) { this.p.x = DOOR.x; this.p.y = DOOR.y + 8; }
     const X = g.x * T + 8, Y = g.y * T + 14; this.fx('shock_ring', 'Mộc', X, Y, .2, 1, .5, { low: true }); for (let i = 0; i < 16; i++) this.bit(X, Y - 8, ['#fff6c0', '#8ce07a', '#ffc0d8'][i % 3], 1 + i % 2, 50, 60); this.pops.set(`d${g.x},${g.y}`, this.t); this.snd.set(); if (gold !== this.st.gold) this.num(`-${gold - this.st.gold}`, X, Y - 40, '#ffe27a'); if (this.st.store[g.k]) this.take(g.k); this.after(); return true;
   }
   stow() { const g = this.ghost; this.ghost = null; if (g) this.snd.sow(0); this.push(); }
   private slide = 0;
-  private haunt(ux: number, uy: number, m: number, dt: number) { const g = this.ghost; if (!g || !m) { this.slide = 0; return; } this.slide -= dt; if (this.slide > 0) return; this.slide = .11; g.x = clamp(g.x + (Math.abs(ux) > .38 ? Math.sign(ux) : 0), 2, this.W - 2); g.y = clamp(g.y + (Math.abs(uy) > .38 ? Math.sign(uy) : 0), 3, this.H - 5); this.push(); }
+  private haunt(ux: number, uy: number, m: number, dt: number) { const g = this.ghost; if (!g || !m) { this.slide = 0; return; } this.slide -= dt; if (this.slide > 0) return; this.slide = .11; g.x = clamp(g.x + (Math.abs(ux) > .38 ? Math.sign(ux) : 0), -16, 42); g.y = clamp(g.y + (Math.abs(uy) > .38 ? Math.sign(uy) : 0), -12, 48); this.push(); }
 
   after() { const q = F.questDone(this.st); if (q) { this.on.say(`Xong: ${q.text}. +${q.gold} vàng${q.item ? `, +${q.item[1]} ${F.itemName(q.item[0])}` : ''}`, q.item?.[0] || 'vang'); this.on.sound('equip'); } this.on.save(); this.push(); }
   check() { this.after(); }
@@ -253,32 +260,33 @@ export class FarmGame {
   loft(id: string, x: number, y: number) { this.lofts.push({ id, x, y, t: 0 }); }
   push() {
     const s = this.st, k = this.sky, on = this.mode === 'sky', lord = on ? k.foes.find((x) => x.lord && x.st !== 'kneel') : undefined;
-    const h: Hud = { mode: this.mode, act: this.act, gold: s.gold, hp: Math.ceil(on ? k.hp : F.maxHp(s)), maxHp: on ? k.maxHp : F.maxHp(s), en: Math.floor(s.en), maxEn: F.maxEn(s), lv: s.lv, xp: Math.floor(s.xp / F.xpNeed(s.lv) * 100), day: s.day, min: Math.floor(s.min / 10) * 10, floor: k.floor, room: (k.floor - 1) % F.ROOMS + 1, left: k.left, open: k.open, lord: lord ? { name: lord.sp.name + (lord.mut ? ' Dị Biến' : ''), hp: Math.round(Math.max(0, lord.hp / lord.max) * 100) / 100 } : null, seed: s.seed, rain: F.rainy(s.day), step: k.step_, stepPct: Math.round(k.got / F.runNeed(k.step_) * 100), calm: !!this.calm, aura: F.aura(s), ghost: this.ghost ? { k: this.ghost.k, ok: this.fits(), have: s.store[this.ghost.k] || 0 } : null };
+    const h: Hud = { mode: this.mode, act: this.act, gold: s.gold, hp: Math.ceil(on ? k.hp : F.maxHp(s)), maxHp: on ? k.maxHp : F.maxHp(s), en: Math.floor(s.en), maxEn: F.maxEn(s), lv: s.lv, xp: Math.floor(s.xp / F.xpNeed(s.lv) * 100), day: s.day, min: Math.floor(s.min / 10) * 10, floor: k.floor, room: (k.floor - 1) % F.ROOMS + 1, left: k.left, open: k.open, lord: lord ? { name: lord.sp.name + (lord.mut ? ' Dị Biến' : ''), hp: Math.round(Math.max(0, lord.hp / lord.max) * 100) / 100 } : null, seed: s.seed, rain: F.rainy(s.day), step: k.step_, stepPct: Math.round(k.got / F.runNeed(k.step_) * 100), calm: !!this.calm, aura: F.aura(s), ghost: this.ghost ? { k: this.ghost.k, ok: this.fits(), have: s.store[this.ghost.k] || 0 } : null, isle: this.roam.z, away: !on && this.roam.away, fly: !on && this.roam.up, note: on ? '' : this.roam.up ? `Ngự ${this.roam.riding} trên Vân Hải` : this.roam.note };
     const q = JSON.stringify(h); if (q !== this.hudKey) { this.hudKey = q; this.on.hud(h); }
   }
 
   // ---------- drawing
   draw() {
     const g = this.g, { vw, vh } = this, p = this.p, t = this.t; if (!this.ground) return; const sky = this.mode === 'sky';
-    const mw = this.W * T, mh = this.H * T, lim = (v: number, view: number, full: number) => full <= view ? (full - view) / 2 : clamp(v, 0, full - view); this.cam.x = lim(this.cam.x, vw, mw); this.cam.y = lim(this.cam.y, vh, mh);
+    const mw = this.W * T, mh = this.H * T, lim = (v: number, view: number, full: number, o: number) => full <= view ? (full - view) / 2 - o : clamp(v, -o, full - view - o); this.cam.x = lim(this.cam.x, vw, mw, this.OX * T); this.cam.y = lim(this.cam.y, vh, mh, this.OY * T);
     if (sky && vw > 360) this.cam.x = mw / 2 - vw / 2; if (sky && vh > this.sky.tall) this.cam.y = this.sky.mid - vh * .5;   // a terrace that fits the screen stands still in its middle
     const cx = Math.round(this.cam.x + (this.shake ? rnd(this.shake, -this.shake) * .5 : 0)), cy = Math.round(this.cam.y + (this.shake ? rnd(this.shake, -this.shake) * .5 : 0));
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (sky) this.sky.back(g, cx, cy); else { g.fillStyle = '#20303a'; g.fillRect(0, 0, vw, vh); } g.translate(-cx, -cy); g.drawImage(this.ground, 0, 0);
-    const see = (x: number, y: number, r = 90) => x > cx - r && x < cx + vw + r && y > cy - 8 && y < cy + vh + r + 30, list: { y: number; f: () => void }[] = [];
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (sky) this.sky.back(g, cx, cy); g.translate(-cx, -cy); if (sky) g.drawImage(this.ground, 0, 0); else this.roam.back(g, cx, cy);
+    const see = (x: number, y: number, r = 120) => x > cx - r && x < cx + vw + r && y > cy - 8 && y < cy + vh + r + 90, list: { y: number; f: () => void }[] = [];
     if (sky) this.sky.marks(g); else this.water(cx, cy);
     if (!sky && this.deco && this.ghost) { const o = this.ghost, ok = this.fits(), X = o.x * T, Y = o.y * T; g.fillStyle = 'rgba(255,255,255,.12)'; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if ((x + y) % 2) g.fillRect(X + x * T, Y + y * T, T, T); g.fillStyle = ok ? 'rgba(120,255,150,.45)' : 'rgba(255,80,80,.5)'; g.fillRect(X, Y, T, T); }
     for (const f of this.fxs) if (f.low) this.drawFx(f);
     const wind = Math.sin(t * .8) * .6 + Math.sin(t * .31) * .7;
-    for (const o of this.props) if (see(o.x, o.y)) {
-      const flat = o.k === 'pad' || o.k === 'lotus' || o.k === 'dock', low = o.k === 'tuft' || o.k.startsWith('flowers') || o.k === 'fern', r = o.b ? SCENE.build[o.k] : SCENE.things[o.k];
+    for (const o of this.props) if (see(o.x, o.y, o.w ? 130 : 90)) {
+      const flat = o.k === 'pad' || o.k === 'lotus' || o.k === 'dock', low = o.k === 'tuft' || o.k.startsWith('flowers') || o.k === 'fern', r = o.w ? SCENE.world[o.k] : o.b ? SCENE.build[o.k] : SCENE.things[o.k], look = o.z === undefined ? this.look : this.roam.lookOf(o.z);
       list.push({ y: flat ? -1 : o.y - (low ? 2 : 0), f: () => {
         const born = o.d && this.pops.get(`d${o.d.x},${o.d.y}`); if (born !== undefined) { const k = Math.min(1, (t - born) / .45), s = 1 + Math.sin(k * 9) * (1 - k) * .35; g.save(); g.translate(Math.round(o.x), Math.round(o.y)); g.scale(2 - s, s); g.translate(-Math.round(o.x), -Math.round(o.y)); if (o.b) this.art.build(g, o.k, o.x, o.y); else this.art.thing(g, this.look, o.k, o.x, o.y); g.restore(); return; }
+        if (o.w) { const wide = r[2] > 60, hide = o.y > p.y + 4 && o.y - r[3] * .92 < p.y - 20 && Math.abs(o.x - p.x) < r[2] * .46 && !['lights', 'archway'].includes(o.k); if (!wide) this.shade(o.x, o.y - 1, r[2] * .4); if (hide) g.globalAlpha = .45; this.roam.pic(g, o.k, o.x, o.y + (o.k === 'skyship' ? Math.round(Math.sin(t * .9) * 4) : 0)); g.globalAlpha = 1; return; }
         if (!flat && !low && !['rail', 'post', 'gate', 'house', 'stall', 'cliff', 'pavilion'].includes(o.k)) this.shade(o.x, o.y - 1, r[2] * (o.k === 'giant' ? .34 : LEAFY.has(o.k) ? .3 : .42));
         if (o.k === 'gate') this.swirl(o.x, o.y - 24, .72, sky ? this.sky.gateEl : 'Lôi', !sky || this.sky.open);
         const lean = wind * 1.3 + Math.sin(t * 1.5 + o.x * .05) * .9;
         if (o.b) this.art.build(g, o.k, o.x, o.y + (flat && o.k !== 'dock' ? Math.round(Math.sin(t * 1.1 + o.x)) : 0));
-        else if (LEAFY.has(o.k)) { const hide = o.y > p.y + 4 && o.y - r[3] * .9 < p.y && Math.abs(o.x - p.x) < r[2] * .42; if (hide) g.globalAlpha = .5; this.art.sway(g, this.look, o.k, o.x, o.y, lean * (o.k === 'giant' ? 1.3 : 1)); g.globalAlpha = 1; }
-        else if (low) this.art.sway(g, this.look, o.k, o.x, o.y, lean * .9 + (Math.hypot(o.x - p.x, o.y - p.y) < 12 && p.moving ? Math.sin(t * 16) * 2 : 0)); else this.art.thing(g, this.look, o.k, o.x, o.y);
+        else if (LEAFY.has(o.k)) { const hide = o.y > p.y + 4 && o.y - r[3] * .9 < p.y && Math.abs(o.x - p.x) < r[2] * .42; if (hide) g.globalAlpha = .5; this.art.sway(g, look, o.k, o.x, o.y, lean * (o.k === 'giant' ? 1.3 : 1)); g.globalAlpha = 1; }
+        else if (low) this.art.sway(g, look, o.k, o.x, o.y, lean * .9 + (Math.hypot(o.x - p.x, o.y - p.y) < 12 && p.moving ? Math.sin(t * 16) * 2 : 0)); else this.art.thing(g, look, o.k, o.x, o.y);
         if (o.k === 'cliff') this.fall(o.x, o.y); if (o.k === 'house') this.smoke(o.x + 30, o.y - 118);
       } });
     }
@@ -291,22 +299,22 @@ export class FarmGame {
     for (const b of this.bits) { g.fillStyle = b.c; g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s); }
     for (const l of this.lofts) { const k = Math.min(1, l.t * 1.9); if (l.t > 1 && Math.floor(l.t * 24) % 2) continue; this.art.item(g, l.id, l.x, l.y - 16 * (1 - (1 - k) ** 2), 0, l.id === 'tim' ? .7 : 1); }
     for (const f of this.flying) { const k = f.t / f.life, e = k * k * (3 - 2 * k), [X, Y] = f.to(); this.art.item(g, f.id, f.x + (X - f.x) * e, f.y + (Y - f.y) * e - Math.sin(k * 3.14) * 20, 0, 1 - k * .35); }
-    if (!sky) { this.skyLife(cx, cy); this.night(cx, cy); } else this.sky.veil(g, cx, cy); g.setTransform(1, 0, 0, 1, -cx, -cy); for (const n of this.nums) digits(g, n.s, n.x, n.y - 14 * (1 - (1 - Math.min(1, n.t * 2)) ** 2), n.c, sky ? 2 : n.s[0] === 'x' || n.s[0] === '+' && n.s.length > 3 ? 2 : 1);
+    if (!sky) { this.skyLife(cx, cy); this.roam.over(g, cx, cy); this.night(cx, cy); } else this.sky.veil(g, cx, cy); g.setTransform(1, 0, 0, 1, -cx, -cy); for (const n of this.nums) digits(g, n.s, n.x, n.y - 14 * (1 - (1 - Math.min(1, n.t * 2)) ** 2), n.c, sky ? 2 : n.s[0] === 'x' || n.s[0] === '+' && n.s.length > 3 ? 2 : 1);
     g.setTransform(1, 0, 0, 1, 0, 0); this.weather(cx, cy);
-    if (this.iris) { const k = this.iris.out ? 1 - this.iris.t : this.iris.t, r = k * k * (3 - 2 * k) * Math.hypot(vw, vh) * .62, X = p.x - cx, Y = p.y - 14 - cy; g.fillStyle = '#1a1230'; g.beginPath(); g.rect(0, 0, vw, vh); g.arc(X, Y, Math.max(0, r), 0, 6.2832, true); g.fill(); }
+    if (this.iris) { const k = this.iris.out ? 1 - this.iris.t : this.iris.t, r = k * k * (3 - 2 * k) * Math.hypot(vw, vh) * .62, X = clamp(p.x - cx, 0, vw), Y = clamp(p.y - 14 - cy, 0, vh); g.fillStyle = '#1a1230'; g.beginPath(); g.rect(0, 0, vw, vh); g.arc(X, Y, Math.max(0, r), 0, 6.2832, true); g.fill(); }
   }
   private standFarm(list: { y: number; f: () => void }[], see: (x: number, y: number, r?: number) => boolean) {
     const g = this.g, st = this.st, t = this.t, p = this.p;
     for (const k in st.junk) { const [x, y] = k.split(',').map(Number), X = x * T + 8, Y = y * T + 15; if (see(X, Y, 30)) list.push({ y: Y, f: () => { this.shade(X, Y - 1, 7); this.art.thing(g, this.look, st.junk[k], X, Y); } }); }
     for (const k in st.plots) { const q = st.plots[k]; if (!q.h) continue; const [x, y] = k.split(',').map(Number), X = x * T + 8, Y = y * T + 15, s = F.stageOf(F.herbOf(q.h), q.g || 0); if (see(X, Y, 30)) list.push({ y: Y - 2, f: () => { const near = Math.abs(p.x - X) < 10 && Math.abs(p.y - Y) < 10 && p.moving, sway = s ? (near ? Math.round(Math.sin(t * 14)) : Math.sin(t * 1.1 + x + y * .6) > .78 ? 1 : 0) : 0; if (s >= 2) this.shade(X, Y - 1, 6); const pop = this.pops.get(k); if (pop !== undefined) { const u = Math.min(1, (t - pop) / .5), z = 1 + Math.sin(u * 10) * (1 - u) * .45; g.save(); g.translate(X, Y); g.scale(2 - z, z); this.art.herb(g, q.h!, s, 0, 0); g.restore(); return; } this.art.herb(g, q.h!, s, X + sway, Y - (s === 3 ? Math.max(0, Math.round(Math.sin(t * 3 + x * .9 + y * .7) * 1.4)) : 0)); if (s === 3 && Math.sin(t * 1.3 + x * 2.1 + y) > .985) this.bit(X + rnd(6, -6), Y - 14, '#ffffff', 1, 4, -10); if (q.rare && Math.random() < .08) this.bit(X + rnd(7, -7), Y - 8, '#fff2a0', 1, 10, -18); } }); }
-    list.push({ y: 150, f: () => { this.shade(294, 150, 7); this.art.hero(g, 'seller', Math.floor(t * 2) % 4, 0, 294, 150); } });
+    this.roam.stand(list, see); if (see(294, 150)) list.push({ y: 150, f: () => { this.shade(294, 150, 7); this.art.hero(g, 'seller', Math.floor(t * 2) % 4, 0, 294, 150); } });
     for (const q of this.pals) if (see(q.x, q.y)) list.push({ y: q.y, f: () => this.drawPal(q) });
     for (const b of this.birds) if (!b.s) list.push({ y: b.y, f: () => { this.shade(b.x, b.y, 4); this.art.part(g, 'lives', Math.sin(t * 5 + b.x) > .6 ? 12 : 0, 40, 12, 8, b.x, b.y - 4); } });
   }
   private water(cx: number, cy: number) {
     const g = this.g, { vw, vh, t } = this, C = { x: POND.x * T + 8, y: POND.y * T + 8 };
     for (const k of this.koi) { const a = k.a + t * k.v, x = C.x + Math.cos(a) * 66 * k.r, y = C.y + Math.sin(a) * 40 * k.r + Math.sin(t * .5 + k.a * 3) * 6; if (this.at(Math.floor(x / T), Math.floor(y / T)) !== 2) continue; g.fillStyle = 'rgba(20,50,90,.25)'; this.oval(x, y + 4, 8, 2); g.globalAlpha = .88; this.art.part(g, 'lives', 24 + Math.floor(t * 3.2 + k.a * 3) % 4 * 22, 2 + k.k * 13, 20, 12, x, y, 0, 1, Math.sin(a) * k.v > 0); g.globalAlpha = 1; }
-    for (let y = Math.max(0, Math.floor(cy / T)); y < Math.min(this.H, (cy + vh) / T + 1); y++) for (let x = Math.max(0, Math.floor(cx / T)); x < Math.min(this.W, (cx + vw) / T + 1); x++) if (this.at(x, y) === 2) { const h = F.hash(x, y, 8), k = (t * .28 + h) % 1; if (k < .55) { g.fillStyle = `rgba(255,255,255,${k < .12 || k > .43 ? .3 : .6})`; const X = x * T + 2 + Math.floor(h * 8) + Math.floor(k * 4), Y = y * T + 3 + Math.floor(h * 31 % 9); g.fillRect(X, Y, 5, 1); g.fillRect(X + 2, Y + 2, 3, 1); } }
+    for (let y = Math.floor(cy / T); y < (cy + vh) / T + 1; y++) for (let x = Math.floor(cx / T); x < (cx + vw) / T + 1; x++) if (this.at(x, y) === 2) { const h = F.hash(x, y, 8), k = (t * .28 + h) % 1; if (k < .55) { g.fillStyle = `rgba(255,255,255,${k < .12 || k > .43 ? .3 : .6})`; const X = x * T + 2 + Math.floor(h * 8) + Math.floor(k * 4), Y = y * T + 3 + Math.floor(h * 31 % 9); g.fillRect(X, Y, 5, 1); g.fillRect(X + 2, Y + 2, 3, 1); } }
     for (let i = 0; i < 2; i++) { const k = (t * .35 + i * .5) % 1; g.fillStyle = `rgba(255,255,255,${.5 * (1 - k)})`; for (let j = 0; j < 26; j++) { const a = j / 26 * 6.283; g.fillRect(Math.round(CLIFF.x + Math.cos(a) * (14 + k * 26)), Math.round(CLIFF.y + 2 + Math.sin(a) * (5 + k * 10)), 2, 1); } }
   }
   private fall(x: number, y: number) {
@@ -317,7 +325,7 @@ export class FarmGame {
   /** Butterflies, a passing crane, and the shade of slow clouds over the land. */
   private skyLife(cx: number, cy: number) {
     const g = this.g, t = this.t, day = this.st.min < 1110 && !F.rainy(this.st.day);
-    if (day) { g.fillStyle = 'rgba(24,40,80,.07)'; for (let i = 0; i < 4; i++) { const x = (t * 7 + i * 230) % (this.W * T + 260) - 130, y = 90 + i * 150 + Math.sin(i * 9) * 40; this.oval(x, y, 62, 22); this.oval(x + 34, y + 12, 50, 18); this.oval(x - 36, y + 10, 38, 14); } for (const f of this.flies) { const x = f.hx + Math.sin(t * .5 + f.p) * 26 + Math.sin(t * 1.7 + f.p) * 7, y = f.hy - 12 + Math.sin(t * .8 + f.p * 2) * 12; this.art.part(g, 'lives', Math.floor(t * 6 + f.p) % 2 * 10, f.k * 9, 9, 8, x, y); } }
+    if (day) { g.fillStyle = 'rgba(24,40,80,.07)'; for (let i = 0; i < 4; i++) { if (this.roam.up) break; const { vw, vh } = this, m = (v: number, n: number) => ((v % n) + n) % n, x = cx - 130 + m(t * 7 + i * 230 - cx, vw + 260), y = cy - 60 + m(i * 190 + Math.sin(i * 9) * 40 - cy, vh + 120); this.oval(x, y, 62, 22); this.oval(x + 34, y + 12, 50, 18); this.oval(x - 36, y + 10, 38, 14); } for (const f of this.flies) { const x = f.hx + Math.sin(t * .5 + f.p) * 26 + Math.sin(t * 1.7 + f.p) * 7, y = f.hy - 12 + Math.sin(t * .8 + f.p * 2) * 12; this.art.part(g, 'lives', Math.floor(t * 6 + f.p) % 2 * 10, f.k * 9, 9, 8, x, y); } }
     for (const b of this.birds) if (b.s) this.art.part(g, 'lives', 24, 40, 12, 8, b.x, b.y - b.z + Math.sin(t * 20) * 2, 0, 1, b.x < this.p.x);
     if (this.crane.on < 0) { const c = this.crane; g.fillStyle = 'rgba(20,12,40,.16)'; this.oval(c.x, c.y + 74, 12, 3); this.art.part(g, 'lives', [0, 1, 2, 3, 2, 1][Math.floor(t * 4.2) % 6] * 40, 60, 40, 34, c.x, c.y + Math.sin(t * 1.4) * 3); }
     void cx; void cy;
@@ -330,14 +338,16 @@ export class FarmGame {
   private drawFx(f: Fx) { const im = this.art.fx(f.n, f.el); if (!im) return; const k = f.t / f.life, e = 1 - (1 - k) ** 2, s = f.s0 + (f.s1 - f.s0) * e; this.g.globalAlpha = k > .8 ? .35 : k > .6 ? .7 : 1; this.spin(im, f.x + (f.follow?.x || 0), f.y + (f.follow?.y || 0), f.rot + f.vr * f.t, s, f.flip ? -s : s); this.g.globalAlpha = 1; }
   swirl(x: number, y: number, s: number, el: string, on = true) { const a = this.art.fx('swirl', el), b = this.art.fx('rune', el); if (!on) this.g.globalAlpha = .32; if (b) this.spin(b, x, y, -this.t * .35, s * 1.05, s * 1.05); if (a && on) this.spin(a, x, y, this.t * 1.1, s * .8, s * .8); this.g.globalAlpha = 1; }
   lift = (name: string, an: number) => BEAST[name][3] === 'fly' ? 8 + Math.round(Math.sin(an * 2.2) * 2) : BEAST[name][3] === 'wave' || BEAST[name][3] === 'swim' ? 3 + Math.round(Math.sin(an * 1.5) * 1.5) : 0;
-  private drawPal(q: Pal) {
+  drawPal(q: Pal) {
     const name = this.nameOf(q.b), m = BEAST[name], farm = this.mode === 'farm', hop = q.hop > 0 ? Math.round(Math.abs(Math.sin(q.hop * 7)) * 7) : 0, v = farm ? 6 : 9, fr = q.hop > 0 && !farm ? 7 : q.go ? 2 + Math.floor(q.an * (m[3] === 'wave' ? v * .7 : v)) % 4 : m[3] === 'fly' ? 2 + Math.floor(q.an * 5) % 4 : Math.floor(q.an * 1.1) % 2;
     this.shade(q.x, q.y, m[0] * .32); this.art.beast(this.g, name, fr, q.x, q.y - this.lift(name, q.an) - hop, q.left); if (q.b.mut && Math.random() < .05) this.bit(q.x + rnd(12, -12), q.y - rnd(m[2]), '#c8b0ff', 1, 6, -12);
     if (farm && !q.b.pet && Math.sin(this.t * .9 + q.b.id * 2) > .6) this.art.item(this.g, 'tim', q.x, q.y - m[2] - 10 - this.lift(name, q.an) + Math.round(Math.sin(this.t * 3)), 0, .7);
   }
   private drawHero() {
-    const g = this.g, p = this.p, left = p.dir === 'l', row = p.dir === 'd' ? 0 : p.dir === 'u' ? 1 : 2, W = this.who, t = this.t; this.shade(p.x, p.y, 8);
+    const g = this.g, q = this.p, left = q.dir === 'l', row = q.dir === 'd' ? 0 : q.dir === 'u' ? 1 : 2, W = this.who, t = this.t, h = this.mode === 'farm' ? this.roam.h : 0; if (h > 6 && this.roam.up) { g.fillStyle = 'rgba(20,30,70,.18)'; this.oval(q.x, q.y + 16, 12, 4); } else this.shade(q.x, q.y, 8);
     if (this.mode === 'sky') { this.sky.hero(row, left); return; }
+    const p = { ...q, y: q.y - h + (h > 3 ? Math.round(Math.sin(t * 2.2) * 1.6) : 0) };   // in the air: a little higher than where one is
+    if (this.roam.up || h > 5) { this.roam.steed(g, this.st.mount, q.dir, p.x, p.y + 4); if (!this.calm) { this.art.hero(g, W, Math.floor(t * 2.6) % 4, row, p.x, p.y, left); return; } }
     if (this.calm) { const im = this.art.fx('rune', 'Mộc'); g.globalAlpha = Math.min(.5, this.calm * .3); if (im) { g.save(); g.translate(Math.round(p.x), Math.round(p.y - 2)); g.scale(1, .45); g.rotate(t * .3); g.drawImage(im, -24, -24); g.restore(); } g.globalAlpha = 1; const up = Math.round(Math.min(5, this.calm * 1.4) + Math.sin(t * 1.3) * 1.4); this.art.hero(g, W, Math.floor(t * 1.5) % 4, 3, p.x, p.y - up); return; }
     if (this.busy > 0 && !p.moving) { this.art.hero(g, W, 14, row, p.x, p.y, left); return; }
     if (p.happy > 0 && !p.moving) { this.art.hero(g, W, 6 + Math.floor(t * 5) % 2, 3, p.x, p.y); return; }
@@ -345,7 +355,7 @@ export class FarmGame {
   }
   private night(cx: number, cy: number) {
     const g = this.g, d = this.dg, { vw, vh } = this, m = this.st.min, rain = F.rainy(this.st.day); let a = 0, c = '24,20,78';
-    if (m < 450) { a = (450 - m) / 90 * .24; c = '255,160,110'; } else if (m > 990) { const k = clamp((m - 990) / 170, 0, 1); a = .22 * Math.min(1, k * 1.6); c = '255,120,70'; if (m > 1110) { const n = clamp((m - 1110) / 130, 0, 1); a = .22 + .34 * n; c = `${Math.round(255 - 229 * n)},${Math.round(120 - 92 * n)},${Math.round(70 + 34 * n)}`; } } if (rain && m < 1020) { a = Math.max(a, .2); c = '40,60,110'; }
+    if (m < 450) { a = (450 - m) / 90 * .24; c = '255,160,110'; } else if (m > 990) { const k = clamp((m - 990) / 170, 0, 1); a = .22 * Math.min(1, k * 1.6); c = '255,120,70'; if (m > 1110) { const n = clamp((m - 1110) / 130, 0, 1); a = .22 + .34 * n; c = `${Math.round(255 - 229 * n)},${Math.round(120 - 92 * n)},${Math.round(70 + 34 * n)}`; } } if (rain && m < 1020) { a = Math.max(a, .2); c = '40,60,110'; } const gl = this.mode === 'farm' ? this.roam.gloom : 0; if (gl > a) { a = gl; c = '26,28,104'; }
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!rain && (m < 560 || (m > 900 && m < 1100))) { const k = m < 560 ? (560 - m) / 200 : Math.sin((m - 900) / 200 * 3.14); for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(255,236,170,${.075 * Math.min(1, k) * (1 + Math.sin(this.t * .4 + i * 2) * .4)})`; const x = vw * (.1 + i * .27) + Math.sin(this.t * .1 + i) * 8; g.beginPath(); g.moveTo(x, -4); g.lineTo(x + 18 + i * 4, -4); g.lineTo(x - vh * .34 + 34, vh); g.lineTo(x - vh * .34 - 8, vh); g.fill(); } }
     if (a <= .01) return; d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, vw, vh); d.fillStyle = `rgba(${c},${a})`; d.fillRect(0, 0, vw, vh);
@@ -355,7 +365,7 @@ export class FarmGame {
   }
   // petals, leaves, snow, fireflies, embers: each place has its own air
   private weather(cx: number, cy: number) {
-    const g = this.g, { vw, vh, t } = this, k = this.look, farm = this.mode === 'farm', late = farm && this.st.min > 1090 && k !== 'dong', rain = farm && F.rainy(this.st.day);
+    const g = this.g, { vw, vh, t } = this, k = this.mode === 'farm' ? this.roam.air : this.look, farm = this.mode === 'farm'; if (k === 'sea' && !F.rainy(this.st.day)) return; const late = farm && this.st.min > 1090 && k !== 'dong', rain = farm && F.rainy(this.st.day);
     if (rain) { g.fillStyle = 'rgba(200,228,255,.5)'; for (const s of this.air) { const y = ((s.y + t * 1.1 * s.v) % 1) * (vh + 20) - 10, x = (((s.x - t * .12) % 1 + 1) % 1) * (vw + 20) - 10; g.fillRect(Math.round(x), Math.round(y), 1, 6); } return; }
     const fire = late || k === 'hannguyet' || k === 'thanhvan', n = k === 'dong' ? 40 : fire ? 22 : k === 'ha' ? 0 : 20, col = fire ? ['#f4ff9a', '#b8f070'] : ({ xuan: ['#ffd0e0', '#ff9cbc'], thu: ['#f39a3d', '#d2502a'], dong: ['#ffffff', '#e4f2ff'], xichviem: ['#ffb040', '#ff6a2c'], loivan: ['#d8b0ff', '#9a78ff'], thankhu: ['#fff0a0', '#ffd860'] } as Record<string, string[]>)[k] || ['#e8ff9a', '#b8f070'];
     this.air.slice(0, n).forEach((s, i) => {

@@ -2,11 +2,11 @@
 import beasts from '@/public/art/pixel/beasts.json';
 import scene from '@/public/art/pixel/scene.json';
 
-export const V = '?v=3';   // the sheets are kept a week by browsers: a redrawn set needs a new number
+export const V = '?v=4';   // the sheets are kept a week by browsers: a redrawn set needs a new number
 export type Ctx = CanvasRenderingContext2D;
 export type Kind = 'walk' | 'fly' | 'wave' | 'swim' | 'crawl' | 'hop';
 export const BEAST = beasts as unknown as Record<string, [number, number, number, Kind]>;   // width, height, ground line, way of moving
-export const SCENE = scene as unknown as { things: Record<string, number[]>; build: Record<string, number[]>; size: Record<string, number[]>; skills: string[]; herbs: string[]; items: string[]; fx: string[] };
+export const SCENE = scene as unknown as { things: Record<string, number[]>; build: Record<string, number[]>; world: Record<string, number[]>; size: Record<string, number[]>; skills: string[]; herbs: string[]; items: string[]; fx: string[] };
 export const EL_COLOR: Record<string, [string, string, string]> = {   // deep, plain, light
   Kim: ['#a8702a', '#f2c84a', '#fff6c0'], Mộc: ['#1f7a4a', '#5cd07a', '#dcffc8'], Thủy: ['#1f5ab8', '#5ab4ff', '#e0f6ff'], Hỏa: ['#b02a1c', '#ff7a30', '#ffe89a'],
   Thổ: ['#6a4426', '#c9904e', '#ffe2b0'], Lôi: ['#5a2ab0', '#a878ff', '#f2e4ff'], Âm: ['#262a78', '#6a6cf0', '#cfd4ff'], Dương: ['#d07a1c', '#ffcf4a', '#fffbe0'], Kiếm: ['#2f7ab0', '#a4e4ff', '#ffffff'], Máu: ['#9a1c3c', '#ff5a6a', '#ffe0e0'],
@@ -29,7 +29,7 @@ export class Art {
   item(g: Ctx, id: string, x: number, y: number, rot = 0, s = 1) {
     const [k, v] = id.split(':'), herb = k === 'h' || k === 'H', im = this.get(herb ? 'herbs' : 'items'); if (!im) return;
     g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (s !== 1) g.scale(s, s);
-    if (herb) g.drawImage(im, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, -9, -16, 18, 26); else g.drawImage(im, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' ? v : id) * 20, 0, 20, 20, -10, -10, 20, 20);
+    if (herb) g.drawImage(im, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, -9, -16, 18, 26); else g.drawImage(im, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' || k === 'k' ? v : id) * 20, 0, 20, 20, -10, -10, 20, 20);
     g.restore();
   }
   herb(g: Ctx, id: string, stage: number, x: number, y: number) { const im = this.get('herbs'); if (im) g.drawImage(im, stage * 18, SCENE.herbs.indexOf(id) * 26, 18, 26, Math.round(x - 9), Math.round(y - 25), 18, 26); }

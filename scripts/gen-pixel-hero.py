@@ -50,12 +50,13 @@ ROBES = {   # robe, lining and sash, ornament
     'f': [(['#c0668c', '#f2a3bf', '#ffd6e3', '#fff3f6'], ['#a83a68', '#d95a88', '#f58cae', '#ffc0d4'], '#f4c95a'), (['#5a9aa0', '#9cd4d0', '#d4f4ec', '#ffffff'], ['#2f7488', '#48a0ac', '#78cccc', '#b8f0e6'], '#ffb8cc'),
           (['#6a4a9c', '#a084d4', '#d2bdf4', '#f3eaff'], ['#4a3480', '#6b50ac', '#9478d4', '#c4acf4'], '#ffe08a'), (['#a84a2c', '#e07840', '#ffae64', '#ffdc9c'], ['#8a2438', '#bc3848', '#e45a5c', '#ff9a88'], '#fff0b0')],
 }
-HAIR = {'m': ['#1f1730', '#33264a', '#4b3a68', '#7a66a0'], 'f': ['#3c1e30', '#5e3044', '#864a5c', '#c07f86'], 's': ['#6e6a78', '#9a96a6', '#c8c5d0', '#eeeef4']}
+HAIR = {'m': ['#1f1730', '#33264a', '#4b3a68', '#7a66a0'], 'f': ['#3c1e30', '#5e3044', '#864a5c', '#c07f86'], 's': ['#6e6a78', '#9a96a6', '#c8c5d0', '#eeeef4'],
+        'w': ['#8c9cb8', '#bccadf', '#e6eef8', '#ffffff'], 'r': ['#4a1c18', '#7c3424', '#b45838', '#e8946a'], 'b': ['#16223e', '#243a66', '#3c5c94', '#7098cc'], 'g': ['#6a4a1c', '#a87c34', '#e0b45c', '#fbe6a4'], 'p': ['#2e1c50', '#4c3080', '#7450b4', '#b090e4'], 'k': ['#14101e', '#24203a', '#3a3458', '#6a6494'], 'n': ['#3a2018', '#5c3628', '#885440', '#b98468']}
 TAU = math.tau
 
-def draw(sex, robe, view, kind, i, seller=False):
+def draw(sex, robe, view, kind, i, seller=False, hair=None, beard=False):
     """One pose. view d, u or r; kind idle, walk, work, cast, sit, lift, hurt, cheer; i the frame."""
-    R, L, ORN = robe; HR = HAIR['s' if seller else sex]; p = Pic(); f = sex == 'f'
+    R, L, ORN = robe; HR = HAIR[hair or ('s' if seller else sex)]; p = Pic(); f = sex == 'f'
     ph = i / 6 * TAU if kind == 'walk' else i / 4 * TAU; walk = kind == 'walk'; st = math.sin(ph) if walk else 0
     bob = -round(abs(math.cos(ph)) * 1.2) + 1 if walk else (1 if i in (1, 2) and kind in ('idle', 'sit') else 0)
     sway = math.sin(ph + .8) * (1.5 if walk else 1.) ; lag = math.sin(ph - .5) * (1.6 if walk else .9)
@@ -151,6 +152,8 @@ def draw(sex, robe, view, kind, i, seller=False):
             p.put(poly([(hxx + x, hy + y) for x, y in [(-9.8, 0), (-8, -7), (0, -9), (6.8, -7), (9.6, -2), (9, .4), (7.4, -2), (5.6, 0), (4.6, -2.4), (2, .6), (1, -1.6), (-.6, 3), (-2, 6.8), (-5.4, 7.6), (-8.6, 5.5)]]), HR, line=False)
             p.put(curve([(hxx - .8, hy), (hxx - .6, hy + 4), (hxx - 1.4 + lag * .3, hy + 8)], 1.3, .6), HR, line=False); p.dot(HR[3], *[(X - 4 + k, fy - 6 - (1 if 1 <= k <= 4 else 0)) for k in range(7)])
             p.dot(SKIN[2], (X - 3, fy + 3), (X - 2, fy + 3), (X - 2, fy + 4)) if False else None
+    if beard and view == 'd':
+        B = HAIR['w']; p.put(poly([(hxx - 4.6, hy + 6.2), (hxx + 4.6, hy + 6.2), (hxx + 3.4, hy + 11.5), (hxx + lag * .4, hy + 15.5), (hxx - 3.4, hy + 11.5)]), B, line=False); p.dot(B[1], (15, int(hy + 9)), (16, int(hy + 12)), (14, int(hy + 11))); p.dot('#c2605a', (15, int(hy + 6)), (16, int(hy + 6))); p.dot(B[2], *[(int(hxx + k), int(hy)) for k in (-6, -5, -4, 3, 4, 5)])
     # ---- the knot of hair and what holds it
     G = ['#a8702a', '#e0a23c', '#f8d468', '#fff4b8']
     if seller:
@@ -175,3 +178,12 @@ os.makedirs(OUT, exist_ok=True)
 for sex in 'mf':
     for k, robe in enumerate(ROBES[sex]): Image.fromarray(sheet(sex, robe)).quantize(64, Image.FASTOCTREE, dither=0).save(f'{OUT}/hero_{sex}{k}.png', optimize=True)
 Image.fromarray(sheet('m', (['#8a5a2c', '#c08a44', '#e6b868', '#fbe0a0'], ['#5c2d2a', '#8a4a34', '#b06a48', '#d8986c'], '#f4c95a'), True)).save(f'{OUT}/seller.png', optimize=True)
+
+# the people of the cloud sea, a row each: idle 0-3, cheer 4-5, side idle 6
+def R_(*c): return list(c)
+FOLK = [('m', (R_('#8a5a14', '#c8902c', '#f0c04c', '#ffe89a'), R_('#5a1f30', '#96303c', '#cf4a48', '#f28a68'), '#8ff0e4'), 'k', 0, 0), ('f', (R_('#8a2438', '#bc3848', '#e45a5c', '#ff9a88'), R_('#a8803a', '#d9b050', '#f6dc86', '#fff4c8'), '#fff0b0'), 'n', 0, 0), ('m', (R_('#4a5a3c', '#6c8458', '#94ac78', '#c0d0a0'), R_('#5c3a24', '#8a5a3c', '#b8845c', '#e0b48c'), '#f4c95a'), 'w', 1, 0),
+        ('f', (R_('#c86a1c', '#f0943c', '#ffbc64', '#ffe0a0'), R_('#a83a68', '#d95a88', '#f58cae', '#ffc0d4'), '#ffffff'), 'r', 0, 0), ('m', (R_('#2c4a5c', '#44708a', '#6898b0', '#a0c8d8'), R_('#5c3a24', '#8a5a3c', '#b8845c', '#e0b48c'), '#f4c95a'), 's', 0, 1), ('m', (R_('#5a7a8c', '#94b4c4', '#d4e6ec', '#ffffff'), R_('#1e4a3c', '#2f7357', '#4a9c72', '#86cc92'), '#f4c95a'), 'w', 1, 0),
+        ('f', (R_('#2a4a80', '#4470b4', '#6c9cdc', '#acd0f8'), R_('#8a94b8', '#bcc6e2', '#e6ecfa', '#ffffff'), '#f4c95a'), 'b', 0, 0), ('m', (R_('#4a2a20', '#784432', '#a8644a', '#d89470'), R_('#2b2238', '#443650', '#64506e', '#8f7898'), '#f2a030'), 'r', 0, 0), ('f', (R_('#2c6a44', '#4a9a60', '#7cc884', '#bcecb0'), R_('#a8803a', '#d9b050', '#f6dc86', '#fff4c8'), '#ffffff'), 'k', 0, 0),
+        ('f', (R_('#7ca4cc', '#b4d4ee', '#e4f4ff', '#ffffff'), R_('#4a78b0', '#78a8dc', '#b0d4f6', '#e0f2ff'), '#a8ecff'), 'w', 0, 0), ('m', (R_('#6a1c1c', '#a8342c', '#dc5a34', '#ff9a50'), R_('#3a1c20', '#5c2c2c', '#844040', '#b06458'), '#ffd060'), 'w', 1, 0), ('f', (R_('#342c70', '#5448a4', '#7c70d4', '#b8b0f8'), R_('#8a94b8', '#bcc6e2', '#e6ecfa', '#ffffff'), '#ffffff'), 'p', 0, 0),
+        ('m', (R_('#1e1c2c', '#343048', '#504a6c', '#807a9c'), R_('#5a1f30', '#96303c', '#cf4a48', '#f28a68'), '#c8d4e0'), 'k', 0, 0), ('f', (R_('#d0648c', '#f498b4', '#ffc8d6', '#fff0f4'), R_('#2c6a44', '#4a9a60', '#7cc884', '#bcecb0'), '#fff0b0'), 'r', 0, 0), ('m', (R_('#b08c44', '#e4c878', '#fff0c0', '#ffffff'), R_('#8a5a14', '#c8902c', '#f0c04c', '#ffe89a'), '#8ff0e4'), 'g', 0, 0)]
+Image.fromarray(np.concatenate([np.concatenate([draw(x, rb, 'd', 'idle', i, bool(hat), hr, bool(bd)) for i in range(4)] + [draw(x, rb, 'd', 'cheer', i, bool(hat), hr, bool(bd)) for i in range(2)] + [draw(x, rb, 'r', 'idle', 0, bool(hat), hr, False)], 1) for x, rb, hr, bd, hat in FOLK], 0)).save(f'{OUT}/folk.png', optimize=True)

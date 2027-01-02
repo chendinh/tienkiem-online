@@ -5,44 +5,47 @@ import { SPECIES } from '@/lib/content';
 import { BEAST, SCENE, V } from './art';
 import { FarmGame, type Hud, type RunEnd } from './game';
 import { FarmSound } from './sound';
+import { Atlas, Lore, Talk, Title, type Place, type Stone } from './World';
 
 // Nông Trại Tu Tiên: buttons, panels and the save. The land (game.ts) and the terraces over the clouds (sky.ts) are one canvas. The save stays in this browser.
-const SAVE = 'tutien-nt-save', HUSH = 'tutien-nt-quiet';
-type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | 'pause' | null;
+const SAVE = 'tutien-nt-save', HUSH = 'tutien-nt-quiet', SONG = 'tutien-nt-music';
+type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | 'pause' | 'map' | null;
 type Caught = { sp: string; mut: boolean; how: 'new' | 'same' | 'full' };
-export type FarmProps = { base?: string; back?: ReactNode; sound?: (n: string) => void; wake?: () => void; muted?: () => boolean };
+export type FarmProps = { base?: string; back?: ReactNode; sound?: (n: string) => void; wake?: () => void; muted?: () => boolean; hold?: (on: boolean) => void; songs?: () => boolean };   // hold: the page's own playlist waits while this is open; songs: whether the player has music on there
 const read = (): F.Farm | null => { try { return F.readFarm(JSON.parse(localStorage.getItem(SAVE) || 'null')); } catch { return null; } };
 const write = (s: F.Farm) => { s.at = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch {} };
-const fmt = (n: number) => n.toLocaleString('vi-VN');
+export const fmt = (n: number) => n.toLocaleString('vi-VN');
 const clock = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
 
-export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: FarmProps) {
+export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted, hold: hush_, songs }: FarmProps) {
   const [st, setSt] = useState<F.Farm | null>(null), [ready, setReady] = useState(false), [, redraw] = useState(0);
   const [hud, setHud] = useState<Hud | null>(null), [panel, setPanel] = useState<Panel>(null), [say, setSay] = useState<{ id: number; text: string; icon?: string } | null>(null);
   const [learn, setLearn] = useState<{ ids: string[]; rest: boolean } | null>(null), [over, setOver] = useState<RunEnd | null>(null);
-  const [caught, setCaught] = useState<Caught | null>(null), [morning, setMorning] = useState<F.Morning | null>(null);
+  const [caught, setCaught] = useState<Caught | null>(null), [morning, setMorning] = useState<F.Morning | null>(null), [place, setPlace] = useState<Place | null>(null), [talk, setTalk] = useState(''), [stone, setStone] = useState<Stone | null>(null);
   const cv = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), game = useRef<FarmGame | null>(null), nub = useRef<HTMLDivElement>(null), pad = useRef<{ id: number; x: number; y: number; x0: number; y0: number; t: number; far: boolean } | null>(null), seq = useRef(0), snd = useRef(sound);
-  const hush = useRef(false), [quiet, setQuiet] = useState(false), ears = useRef<FarmSound | null>(null), deaf = useRef(muted); deaf.current = muted; snd.current = (n) => { if (!hush.current) sound?.(n); };
+  const hush = useRef(false), [quiet, setQuiet] = useState(false), mum = useRef(false), [songless, setSongless] = useState(false), stay = useRef(hush_); stay.current = hush_; const ears = useRef<FarmSound | null>(null), deaf = useRef(muted); deaf.current = muted; snd.current = (n) => { if (!hush.current) sound?.(n); };
   const wake = () => { stir?.(); ears.current?.wake(); };
   useEffect(() => {
-    try { hush.current = localStorage.getItem(HUSH) === '1'; } catch {} setQuiet(hush.current); const e = new FarmSound(() => hush.current || !!deaf.current?.()); ears.current = e; const hide = () => e.rest(document.hidden); document.addEventListener('visibilitychange', hide);
-    setSt(read()); setReady(true); return () => { document.removeEventListener('visibilitychange', hide); e.end(); };
+    try { hush.current = localStorage.getItem(HUSH) === '1'; } catch {} setQuiet(hush.current); try { const v = localStorage.getItem(SONG); mum.current = v ? v === '0' : songs?.() === false; } catch {} setSongless(mum.current); stay.current?.(true); const e = new FarmSound(() => hush.current || !!deaf.current?.(), () => mum.current); ears.current = e; const hide = () => e.rest(document.hidden); document.addEventListener('visibilitychange', hide);
+    setSt(read()); setReady(true); return () => { document.removeEventListener('visibilitychange', hide); e.end(); stay.current?.(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const song = () => { mum.current = !mum.current; setSongless(mum.current); try { localStorage.setItem(SONG, mum.current ? '0' : '1'); } catch {} ears.current?.wake(); ears.current?.hear(); };
   const begin = (sex: 'm' | 'f') => { wake(); const s = F.newFarm(sex); write(s); setSt(s); };
 
   useEffect(() => {
     if (!st || !cv.current) return;
     let late = 0; const save = () => { if (!late) late = window.setTimeout(() => { late = 0; write(st); }, 800); };
     const tell = (text: string, icon?: string) => { const id = ++seq.current; setSay({ id, text, icon }); setTimeout(() => setSay((s) => s?.id === id ? null : s), 2600); };
-    const back_ = F.away(st, Date.now());
-    const g = new FarmGame(cv.current, st, base, { hud: setHud, panel: (p) => setPanel(p), say: tell, caught: (sp, mut, how) => setCaught({ sp, mut, how }), learn: (ids, rest) => setLearn({ ids, rest }), over: (o) => setOver(o), save, sound: (n) => snd.current?.(n) }, ears.current!);
-    game.current = g; (window as unknown as { __farm?: FarmGame }).__farm = g; g.start().then(() => { g.paused = false; if (back_) tell(`Lúc bạn đi vắng, ${back_} cây đã chín`, 'h:thanhlinh'); });
+    const back_ = F.away(st, Date.now()), fresh = st.been.length < 2 && (st.done.ship || 0) > 2; let card = 0;
+    const g = new FarmGame(cv.current, st, base, { hud: setHud, panel: (p) => setPanel(p), say: tell, place: (p) => { setPlace({ ...p, id: ++seq.current }); clearTimeout(card); card = window.setTimeout(() => setPlace(null), p.first ? 4200 : 2400); }, talk: setTalk, lore: setStone, caught: (sp, mut, how) => setCaught({ sp, mut, how }), learn: (ids, rest) => setLearn({ ids, rest }), over: (o) => setOver(o), save, sound: (n) => snd.current?.(n) }, ears.current!);
+    game.current = g; (window as unknown as { __farm?: FarmGame }).__farm = g; g.start().then(() => { g.paused = false; if (back_) tell(`Lúc bạn đi vắng, ${back_} cây đã chín`, 'h:thanhlinh'); else if (fresh) tell('Vân Hải đã mở. Ra rìa đảo, bước lên mây để bay', 'vang'); });
     const fit = () => g.fit(), flush = () => write(st), hide = () => { if (document.hidden) { g.clearInput(); write(st); } };
     addEventListener('resize', fit); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', hide);
-    return () => { g.stop(); clearTimeout(late); write(st); removeEventListener('resize', fit); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hide); };
+    return () => { g.stop(); clearTimeout(late); clearTimeout(card); write(st); removeEventListener('resize', fit); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hide); };
   }, [st, base]);
 
-  const open = !!(panel || caught || morning || learn || over);
+  const open = !!(talk || stone || panel || caught || morning || learn || over);
   useEffect(() => { const g = game.current; if (!g || !hud) return; g.paused = open; if (open) { g.clearInput(); if (nub.current) nub.current.style.opacity = '0'; pad.current = null; } }, [open, hud]);
   const [deco, setDeco] = useState(false), arrange = (on: boolean) => { wake(); setDeco(on); game.current?.arrange(on); };
   const show = (p: Panel) => { game.current?.clearInput(); setPanel(p); };
@@ -60,8 +63,8 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: Fa
     const K: Record<string, string> = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
     const on = (e: KeyboardEvent) => {
       const g = game.current; if (!g) return; const isDown = e.type === 'keydown';
-      if (open) { if (isDown && e.code === 'Escape' && panel) close(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyB') show('bag'); if (e.code === 'KeyT' && !wild_()) arrange(!deco); }
+      if (open) { if (isDown && e.code === 'Escape') { if (panel) close(); setTalk(''); setStone(null); } return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyB') show('bag'); if (e.code === 'KeyT' && !wild_() && !game.current?.roam.away) arrange(!deco); if (e.code === 'KeyM' && !wild_() && !deco) show('map'); }
     };
     addEventListener('keydown', on); addEventListener('keyup', on); return () => { removeEventListener('keydown', on); removeEventListener('keyup', on); };
   });
@@ -72,7 +75,7 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: Fa
   if (!ready) return <main className="nt" />;
   if (!st) return (
     <main className="nt nt-first"><div className="nt-back">{back}</div>
-      <h1>Nông Trại<br />Tu Tiên</h1><p>Trồng linh thảo, nuôi linh thú, lên Vân Đài luyện kiếm.</p>
+      <h1>Nông Trại<br />Tu Tiên</h1><p>Trồng linh thảo, nuôi linh thú, ngự kiếm qua biển mây.</p>
       <div className="nt-pair">{(['m', 'f'] as const).map((s) => <button key={s} type="button" onClick={() => begin(s)}><Hero base={base} who={`${s}0`} /><b>{s === 'm' ? 'Nam tu' : 'Nữ tu'}</b></button>)}</div>
       <div className="nt-parade" aria-hidden="true">{['tho', 'ho', 'loc', 'bachho', 'thienloi', 'phuong', 'quy'].map((s) => <Beast key={s} base={base} name={s} go />)}</div>
     </main>
@@ -89,14 +92,15 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: Fa
             <span className="nt-chip gold"><Icon base={base} id="vang" s={1} />{fmt(h.gold)}</span></div>
           {wild ? <div className="nt-bars"><b>Ngộ {h.step}</b><Bar c="#a4e4ff" v={h.stepPct} m={100} t="Cảm ngộ" bare /></div> : <div className="nt-bars"><b>Lv{h.lv}</b><Bar c="#ffd35e" v={h.xp} m={100} t="Kinh nghiệm" bare />{h.aura > 0 && <b className="nt-aura">Linh khí {h.aura}</b>}</div>}
           {h.lord ? <div className="nt-lord"><b>{h.lord.name}</b><span><i style={{ transform: `scaleX(${h.lord.hp})` }} /></span></div>
-            : wild ? <p className="nt-quest">{h.open ? h.room === F.REST ? 'Nghỉ chân bên lư hương' : 'Cổng đã mở' : `Còn ${h.left} yêu thú`}</p> : q && <p className="nt-quest">{q.text} <b>{Math.min(q.n, st.done[q.k] || 0)}/{q.n}</b></p>}
+            : wild ? <p className="nt-quest">{h.open ? h.room === F.REST ? 'Nghỉ chân bên lư hương' : 'Cổng đã mở' : `Còn ${h.left} yêu thú`}</p> : h.away && h.note && st.quest !== 4 && st.quest !== 5 && st.quest !== 6 ? <p className="nt-quest">{h.note}</p> : q && <p className="nt-quest">{q.text} <b>{Math.min(q.n, st.done[q.k] || 0)}/{q.n}</b></p>}
         </header>
         <nav className="nt-side">
           {wild ? <><button type="button" aria-label="Tạm dừng" onClick={() => show('pause')}><em>II</em><small>Dừng</small></button>
             {!!st.bag.dan && h.hp < h.maxHp && <button type="button" aria-label="Dùng Hồi Nguyên Đan" onClick={() => game.current?.sky.potion()}><Icon base={base} id="dan" /><small>{st.bag.dan}</small></button>}</>
             : <><button type="button" aria-label="Túi đồ" onClick={() => show('bag')}><Icon base={base} id="hat" /><small>Túi</small></button>
               <button type="button" aria-label="Linh thú" onClick={() => show('beasts')}><Icon base={base} id="tim" /><small>Thú</small></button>
-              <button type="button" aria-label="Trang trí nông trại" aria-pressed={deco} onClick={() => arrange(!deco)}><Icon base={base} id="build:bonsai" s={.8} /><small>{deco ? 'Xong' : 'Bày'}</small></button>
+              {!deco && <button type="button" aria-label="Bản đồ Vân Hải" onClick={() => show('map')}><Icon base={base} id="map" /><small>Bản đồ</small></button>}
+              {(!h.away || deco) && <button type="button" aria-label="Trang trí nông trại" aria-pressed={deco} onClick={() => arrange(!deco)}><Icon base={base} id="build:bonsai" s={.8} /><small>{deco ? 'Xong' : 'Bày'}</small></button>}
               <button type="button" aria-label="Hướng dẫn" onClick={() => show('help')}><em>?</em><small>Giúp</small></button></>}
         </nav>
         {!wild && deco && <Tray base={base} st={st} ghost={h.ghost} take={(k) => game.current?.take(k)} put={() => { game.current?.put(); touch(); }} stow={() => game.current?.stow()} />}
@@ -105,7 +109,10 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: Fa
         </div>}
       </>}
       {say && <div key={say.id} className="nt-say" role="status">{say.icon && <Icon base={base} id={say.icon} s={1} />}<span>{say.text}</span></div>}
-      {panel === 'bag' && <Bag {...ctx} wild={wild} />}{panel === 'chest' && <Chest {...ctx} />}{panel === 'shop' && <Shop {...ctx} />}{panel === 'beasts' && <Beasts {...ctx} />}{panel === 'help' && <Help {...ctx} quiet={quiet} mute={() => { hush.current = !hush.current; setQuiet(hush.current); try { localStorage.setItem(HUSH, hush.current ? '1' : '0'); } catch {} ears.current?.wake(); }} onNew={() => { game.current?.stop(); try { localStorage.removeItem(SAVE); } catch {} setPanel(null); setHud(null); setSt(null); }} />}
+      {panel === 'bag' && <Bag {...ctx} wild={wild} />}{panel === 'chest' && <Chest {...ctx} />}{panel === 'shop' && <Shop {...ctx} />}{panel === 'beasts' && <Beasts {...ctx} />}{panel === 'help' && <Help {...ctx} songless={songless} song={song} quiet={quiet} mute={() => { hush.current = !hush.current; setQuiet(hush.current); try { localStorage.setItem(HUSH, hush.current ? '1' : '0'); } catch {} ears.current?.wake(); }} onNew={() => { game.current?.stop(); try { localStorage.removeItem(SAVE); } catch {} setPanel(null); setHud(null); setSt(null); }} />}
+      {panel === 'map' && <Atlas {...ctx} go={(z) => { setPanel(null); wake(); if (game.current) { game.current.paused = false; game.current.roam.jump(z); } }} />}
+      {talk && <Talk {...ctx} key={talk} id={talk} tell={(n) => snd.current?.(n)} close={() => { setTalk(''); game.current?.check(); }} />}{stone && <Lore base={base} q={stone} close={() => { setStone(null); game.current?.check(); }} />}
+      {place && !open && <Title key={place.id} p={place} />}
       {panel === 'bed' && <Box title="Nhà tranh" close={close}><p>Ngủ tới sáng mai. Linh thảo cứ lớn trong lúc bạn ngủ.</p><button type="button" className="nt-btn hot" onClick={sleep}>Đi ngủ</button><h3>Thay áo</h3><div className="nt-fits">{[0, 1, 2, 3].map((k) => <button key={k} type="button" aria-pressed={st.fit === k} aria-label={`Bộ áo ${k + 1}`} onClick={() => { st.fit = k; game.current?.dress(); touch(); }}><Hero base={base} who={`${st.sex}${k}`} s={2} /></button>)}</div></Box>}
       {panel === 'gate' && <Box title="Vân Đài" close={close}><p>Mười đài đá trên mây. Kéo để đi và né, <b>phi kiếm tự bắn</b>, đứng yên thì bắn nhanh hơn. Mỗi chuyến học thần thông mới, nhặt được gì đều mang về.</p><div className="nt-floors">{F.REGIONS.map((r, i) => { const top = Math.floor(st.deep / F.ROOMS), k = top < F.REGIONS.length ? (i <= top ? i : -1) : Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i <= top ? Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i : (Math.floor(top / F.REGIONS.length) - 1) * F.REGIONS.length + i; return <button key={r.key} type="button" disabled={k < 0} style={{ backgroundImage: `url(${base}/sky_${r.key}.png${V})` }} onClick={() => { setPanel(null); game.current?.enter(k * F.ROOMS + 1); }}><b>{k < 0 ? 'Chưa mở' : r.name}</b>{k >= 0 && <small>{k < top ? 'Đã vượt' : 'Đang tới'}{k >= F.REGIONS.length ? ` · vòng ${Math.floor(k / F.REGIONS.length) + 1}` : ''}</small>}</button>; })}</div></Box>}
       {panel === 'pause' && game.current && <Box title="Tạm dừng" close={close}><Lessons base={base} have={game.current.sky.have} /><div className="nt-two"><button type="button" className="nt-btn hot" onClick={close}>Đi tiếp</button><button type="button" className="nt-btn" onClick={() => { setPanel(null); game.current?.sky.leave(); }}>Về nhà</button></div></Box>}
@@ -120,23 +127,25 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted }: Fa
 // ---------- small pictures cut from the sheets
 const Learn = ({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) => <i className="nt-px" style={cell(`${base}/skills.png${V}`, SCENE.skills.indexOf(id) * 28, 0, 28, 28, SCENE.skills.length * 28, 28, s)} />;
 const Lessons = ({ base, have }: { base: string; have: F.Learned }) => { const k = Object.keys(have); return k.length ? <div className="nt-lessons">{k.map((id) => <div key={id}><Learn base={base} id={id} /><b>{F.SKILL(id).name}{have[id] > 1 ? ` ×${have[id]}` : ''}</b></div>)}</div> : <p className="nt-none">Chưa học thần thông nào</p>; };
-type Ctx = { base: string; st: F.Farm; touch: () => void; close: () => void; game: React.RefObject<FarmGame | null> };
-const cell = (url: string, x: number, y: number, w: number, h: number, W: number, H: number, s: number): CSSProperties => ({ width: w * s, height: h * s, backgroundImage: `url(${url})`, backgroundPosition: `${-x * s}px ${-y * s}px`, backgroundSize: `${W * s}px ${H * s}px` });
-function Icon({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) {
-  const [k, v] = id.split(':'); if (k === 'build') { const r = SCENE.build[v], z = v === 'house' ? .17 * s : v === 'chest' ? .7 * s : s; return <i className="nt-px" style={cell(`${base}/build.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.build[0], SCENE.size.build[1], z)} />; }
+export type Ctx = { base: string; st: F.Farm; touch: () => void; close: () => void; game: React.RefObject<FarmGame | null> };
+export const cell = (url: string, x: number, y: number, w: number, h: number, W: number, H: number, s: number): CSSProperties => ({ width: w * s, height: h * s, backgroundImage: `url(${url})`, backgroundPosition: `${-x * s}px ${-y * s}px`, backgroundSize: `${W * s}px ${H * s}px` });
+export function Icon({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) {
+  const [k, v] = id.split(':'); if (k === 'map') return <i className="nt-px nt-mapicon" />; if (k === 'folk') return <i className="nt-px" style={cell(`${base}/folk.png${V}`, 3, Number(v) * 40, 26, 24, 224, 600, s * .95)} />;
+  if (k === 'world') { const r = SCENE.world[v], z = Math.min(s * 1.2, 30 * s / Math.max(r[2], r[3])); return <i className="nt-px" style={cell(`${base}/world.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.world[0], SCENE.size.world[1], z)} />; }
+  if (k === 'build') { const r = SCENE.build[v], z = v === 'house' ? .17 * s : v === 'chest' ? .7 * s : s; return <i className="nt-px" style={cell(`${base}/build.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.build[0], SCENE.size.build[1], z)} />; }
   if (k === 'h' || k === 'H') return <i className={`nt-px${k === 'H' ? ' rare' : ''}`} style={cell(`${base}/herbs.png${V}`, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, 72, 260, s * .85)} />;
-  return <i className="nt-px" style={cell(`${base}/items.png${V}`, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' ? v : id) * 20, 0, 20, 20, SCENE.items.length * 20, 20, s)} />;
+  return <i className="nt-px" style={cell(`${base}/items.png${V}`, SCENE.items.indexOf(k === 's' ? 'hat' : k === 'e' || k === 'k' ? v : id) * 20, 0, 20, 20, SCENE.items.length * 20, 20, s)} />;
 }
 // A seed is its bag with the herb it grows into
 const Seed = ({ base, id }: { base: string; id: string }) => <span className="nt-seed"><Icon base={base} id={id} s={2} /><Icon base={base} id={`h:${id.slice(2)}`} s={1} /></span>;
-function Hero({ base, who, s = 3 }: { base: string; who: string; s?: number }) { return <i className="nt-px nt-hero" style={{ width: 32 * s, height: 40 * s, backgroundImage: `url(${base}/hero_${who}.png${V})`, backgroundSize: `${512 * s}px ${160 * s}px`, '--w': `${-32 * s}px` } as CSSProperties} />; }
+export function Hero({ base, who, s = 3 }: { base: string; who: string; s?: number }) { return <i className="nt-px nt-hero" style={{ width: 32 * s, height: 40 * s, backgroundImage: `url(${base}/hero_${who}.png${V})`, backgroundSize: `${512 * s}px ${160 * s}px`, '--w': `${-32 * s}px` } as CSSProperties} />; }
 const Sit = ({ base, who }: { base: string; who: string }) => <i className="nt-px" style={cell(`${base}/hero_${who}.png${V}`, 0, 122, 32, 38, 512, 160, 1.3)} />;
 function Beast({ base, name, go, s = 2, dim }: { base: string; name: string; go?: boolean; s?: number; dim?: boolean }) { const m = BEAST[name]; return <i className={`nt-px nt-beast${go ? ' go' : ''}${dim ? ' dim' : ''}`} style={{ width: m[0] * s, height: m[1] * s, backgroundImage: `url(${base}/beasts/${name}.png${V})`, backgroundSize: `${m[0] * 8 * s}px ${m[1] * s}px`, '--f': `${-m[0] * s}px` } as CSSProperties} />; }
 const Bar = ({ c, v, m, t, bare }: { c: string; v: number; m: number; t: string; bare?: boolean }) => <span className={`nt-bar${bare ? ' bare' : ''}`} role="img" aria-label={`${t} ${v}/${m}`}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, v / m))})`, background: c }} />{!bare && <small>{v}</small>}</span>;
-function Box({ title, close, children, wide }: { title: string; close?: () => void; children: ReactNode; wide?: boolean }) {
+export function Box({ title, close, children, wide }: { title: string; close?: () => void; children: ReactNode; wide?: boolean }) {
   return <div className="nt-veil" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) close?.(); }}><section className={`nt-box${wide ? ' wide' : ''}`}><header><h2>{title}</h2>{close && <button type="button" aria-label="Đóng" onClick={close}>×</button>}</header><div className="nt-body">{children}</div></section></div>;
 }
-const order = ['h', 'H', 's', 'e']; const sorted = (m: Record<string, number>) => Object.keys(m).sort((a, b) => (order.indexOf(a.split(':')[0]) + 9) % 9 - (order.indexOf(b.split(':')[0]) + 9) % 9 || a.localeCompare(b));
+const order = ['h', 'H', 'k', 's', 'e']; const sorted = (m: Record<string, number>) => Object.keys(m).sort((a, b) => (order.indexOf(a.split(':')[0]) + 9) % 9 - (order.indexOf(b.split(':')[0]) + 9) % 9 || a.localeCompare(b));
 
 function Bag({ base, st, touch, close, wild }: Ctx & { wild: boolean }) {
   const season = F.seasonOf(st.day), rest = sorted(st.bag).filter((k) => !k.startsWith('s:'));
@@ -172,12 +181,12 @@ function Beasts({ base, st, touch, close }: Ctx) {
     {tab === 1 && <><div className="nt-two"><p className="nt-sum">Đã thu phục <b>{got}/{SPECIES.length}</b></p><button type="button" className="nt-btn" aria-pressed={mut} onClick={() => setMut(!mut)}>{mut ? 'Xem bản thường' : 'Xem Dị Biến'}</button></div><div className="nt-grid small">{SPECIES.map((s) => { const n = s.id + (mut ? '_mut' : ''), k = st.seen[n]; return <div key={n} className={`nt-cell${k === 2 ? ' got' : ''}`}><Beast base={base} name={n} s={1} dim={k !== 2} /><small>{k ? s.name : '???'}</small></div>; })}</div></>}
   </Box>;
 }
-function Help({ close, onNew, quiet, mute }: Ctx & { onNew: () => void; quiet: boolean; mute: () => void }) {
+function Help({ close, onNew, quiet, mute, songless, song }: Ctx & { onNew: () => void; quiet: boolean; mute: () => void; songless: boolean; song: () => void }) {
   const [sure, setSure] = useState(false);
   return <Box title="Cách chơi" close={close}><ul>
     <li><b>Đi lại:</b> kéo ngón tay, hoặc chạm vào chỗ muốn tới. Chạm nhà, hòm, tiệm, cổng thì tới nơi sẽ tự mở.</li><li><b>Trồng trọt:</b> chọn hạt rồi đi trên ruộng. Đi qua là tự gieo, tự tưới, tự hái. Hết hạt thì tự mua.</li><li><b>Bán:</b> đi ngang Hòm Giao là linh thảo tự bay vào.</li>
-    <li><b>Tọa thiền:</b> thời gian trôi nhanh, ngồi ngắm vườn lớn. Lúc bạn đi vắng cây vẫn lớn.</li><li><b>Bày trí:</b> nút Bày để đặt cây, đèn, hồ cá. Càng đẹp thì linh khí càng cao, cây lớn càng nhanh.</li><li><b>Vân Đài:</b> phi kiếm tự bắn, đứng yên bắn nhanh hơn. Vệt đỏ là chỗ sắp bị đánh.</li><li><b>Thu phục:</b> yêu thú quỳ lại thì đứng trong vòng sáng một nhịp, tốn một lá phù.</li><li><b>Linh thú</b> đi theo khi lên Vân Đài. Ở nhà chúng ở trong chuồng, ghé qua là được vuốt ve.</li><li>Máy tính: WASD để đi, phím cách để bấm nút lớn.</li></ul>
-    <button type="button" className="nt-btn" aria-pressed={!quiet} onClick={mute}>Âm thanh: {quiet ? 'Tắt' : 'Bật'}</button>
+    <li><b>Tọa thiền:</b> thời gian trôi nhanh, ngồi ngắm vườn lớn. Lúc bạn đi vắng cây vẫn lớn.</li><li><b>Bay:</b> đi ra rìa đảo là lên phi kiếm, chạm đất liền là tự xuống đi bộ. Theo các đốm sáng thì bay nhanh hơn.</li><li><b>Vân Hải</b> có mười vùng đất. Báu vật, rương và việc nhờ của cư dân làm mới mỗi sáng. Thân ba tim sẽ được tặng quà.</li><li><b>Bản đồ:</b> nơi nào đã tới thì chạm vào là bay thẳng tới đó.</li><li><b>Bày trí:</b> nút Bày để đặt cây, đèn, hồ cá. Càng đẹp thì linh khí càng cao, cây lớn càng nhanh.</li><li><b>Vân Đài:</b> phi kiếm tự bắn, đứng yên bắn nhanh hơn. Vệt đỏ là chỗ sắp bị đánh.</li><li><b>Thu phục:</b> yêu thú quỳ lại thì đứng trong vòng sáng một nhịp, tốn một lá phù.</li><li><b>Linh thú</b> đi theo khi lên Vân Đài. Ở nhà chúng ở trong chuồng, ghé qua là được vuốt ve.</li><li>Máy tính: WASD để đi, phím cách để bấm nút lớn, M mở bản đồ.</li></ul>
+    <div className="nt-half"><button type="button" className="nt-btn" aria-pressed={!songless} onClick={song}>Nhạc: {songless ? 'Tắt' : 'Bật'}</button><button type="button" className="nt-btn" aria-pressed={!quiet} onClick={mute}>Âm thanh: {quiet ? 'Tắt' : 'Bật'}</button></div>
     <button type="button" className="nt-btn" onClick={() => sure ? onNew() : setSure(true)}>{sure ? 'Xóa hết và chơi lại?' : 'Chơi lại từ đầu'}</button></Box>;
 }
 function CaughtCard({ base, st, c, done }: Ctx & { c: Caught; done: () => void }) {

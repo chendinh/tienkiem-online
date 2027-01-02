@@ -28,6 +28,7 @@ class Engine {
   private gains = new Map<HTMLAudioElement, GainNode>();
   private loading = false;
   private fading = false;
+  private still = false;
   snap: AudioState = { ready: false, music: true, playing: false, vol: 0.35, sfx: true, track: null, tracks: [] };
 
   constructor() {
@@ -96,7 +97,7 @@ class Engine {
   }
   private level() { const t = this.tracks[this.idx]; return Math.min(1, this.prefs.vol * (t?.gain ?? 1)); }
   private async play(fade = 2600) {
-    if (!this.tracks.length || this.idx < 0 || this.prefs.vol <= 0) return;
+    if (this.still || !this.tracks.length || this.idx < 0 || this.prefs.vol <= 0) return;
     const a = this.els[this.cur], t = this.tracks[this.idx];
     if (!a.src || !a.src.endsWith(t.src)) a.src = t.src;
     try { await a.play(); this.ramp(a, this.level(), fade); this.refresh({ playing: true }); } catch { this.refresh({ playing: false }); }
@@ -107,10 +108,15 @@ class Engine {
     this.fading = true; const old = this.els[this.cur]; this.cur = 1 - this.cur; this.idx = (this.idx + dir + this.tracks.length) % this.tracks.length;
     const a = this.els[this.cur], t = this.tracks[this.idx]; a.src = t.src; a.currentTime = 0; this.setLvl(a, 0);
     this.refresh();
-    if (this.prefs.music && this.prefs.vol > 0 && this.unlocked) { a.play().then(() => { this.ramp(a, this.level(), XFADE); this.refresh({ playing: true }); }).catch(() => this.refresh({ playing: false })); }
+    if (this.prefs.music && this.prefs.vol > 0 && this.unlocked && !this.still) { a.play().then(() => { this.ramp(a, this.level(), XFADE); this.refresh({ playing: true }); }).catch(() => this.refresh({ playing: false })); }
     this.ramp(old, 0, XFADE, () => { old.pause(); this.fading = false; });
   }
   prev() { this.next(-1); }
+  /** A page with music of its own asks the playlist to wait, and lets it go on when it leaves. What the player chose stays as it is. */
+  hold(on: boolean) {
+    if (on === this.still) return; this.still = on;
+    if (on) { this.els.forEach((a) => this.ramp(a, 0, 500, () => a.pause())); this.refresh({ playing: false }); } else if (this.prefs.music && this.unlocked) this.play();
+  }
   setMusic(on: boolean) {
     this.prefs.music = on; this.save();
     if (on) { this.unlock(); this.ctx?.resume?.(); this.play(); this.refresh(); }

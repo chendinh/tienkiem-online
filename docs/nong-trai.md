@@ -1,6 +1,6 @@
 # Nông Trại Tu Tiên (`/tro-choi/nong-trai`)
 
-Trò nông trại pixel thong thả, kèm những chuyến lên Vân Đài luyện phi kiếm. Hình, bản đồ và luật đều là của Tiên Kiếm. Chơi một mình, lưu trong trình duyệt (`tutien-nt-save`). Vàng ở đây là tiền riêng, **không đổi ra Linh Thạch** và không đụng tới lưu của game chính.
+Trò nông trại pixel thong thả, kèm một biển mây mười vùng đất để bay tới và những chuyến lên Vân Đài luyện phi kiếm. Hình, bản đồ và luật đều là của Tiên Kiếm. Chơi một mình, lưu trong trình duyệt (`tutien-nt-save`). Vàng ở đây là tiền riêng, **không đổi ra Linh Thạch** và không đụng tới lưu của game chính.
 
 ## Nông trại: thả lỏng, không cày
 Nguyên tắc: **đã mắt, đã tai, không bắt chờ, không bắt làm lại**. Không có thể lực, không phải cuốc hay tưới.
@@ -11,6 +11,19 @@ Nguyên tắc: **đã mắt, đã tai, không bắt chờ, không bắt làm l�
 - **Bày trí:** nút Bày, 19 món, tối đa 60 món trên vườn. Mỗi món cộng linh khí, 1 điểm làm cây lớn nhanh hơn 1% (tối đa 50%), thêm bướm và hạc. Dời hay cất không mất tiền. Ba món mở khi vượt vùng của Vân Đài.
 - **Linh thú** ở nhà luôn trong chuồng, đi ngang là được vuốt ve. Con được chọn chỉ đi theo khi lên Vân Đài.
 - Mỗi mùa 7 ngày. Trong nhà thay được 4 bộ áo.
+
+## Vân Hải: thế giới quanh nông trại (`lib/world.ts`, `roam.ts`)
+Một bản đồ liền mạch 300 × 284 ô trên biển mây, không màn hình chờ. **Bước khỏi rìa đảo là tự lên phi kiếm, chạm đất liền là tự xuống đi bộ.**
+- **Mười vùng đất**, mỗi nơi một sắc, một khúc nhạc, một báu vật: Linh Điền Đảo (nhà), Vân Tập Trấn (chợ), Thanh Loan Sơn Thành (núi thành ba tầng, tháp, chuông), Trúc Hải, Tuyết Phong (suối nóng), Hỏa Diệm Đảo (núi lửa), Nguyệt Hồ (luôn là đêm), Vạn Kiếm Trủng, Bàn Đào Viên, Thiên Cung Cổ Tích. Thêm 16 đảo nhỏ.
+- **Đường bay:** đốm sáng nối các vùng, mỗi đốm một nốt cao dần và đẩy nhanh một đoạn. Có cá Côn bơi dưới mây, đạo hữu bay ngang.
+- **Làm mới mỗi sáng:** 12 báu vật mỗi vùng (đi qua là nhặt), 18 rương, một việc nhờ của mỗi người trong 15 cư dân. Ba tim được quà, tối đa năm tim.
+- **Sưu tầm:** 7 thứ để cưỡi, 22 tiên tích (đọc đủ được Thanh Long), gặp linh thú hoang để mở tên trong đồ giám. Không có gì bắt buộc, không có gì mất đi nếu bỏ lỡ.
+- **Bản đồ** (nút Bản đồ hoặc phím M): vùng đã tới thì bay thẳng tới được. Thiên Cung có Gương Trời để về nhà.
+- `buildWorld()` dựng thế giới từ số cố định nên ai cũng thấy như nhau. Dời hay thêm gì thì chạy `tests/world.test.ts`: kiểm tra mọi người, bia, rương, chỗ ngồi đều tới được.
+- Đất được vẽ sẵn theo mảnh 16 × 16 ô, giữ 60 mảnh gần nhất.
+
+## Nhạc (`music.ts`)
+Sáu khúc soạn riêng, ngũ cung Rê trưởng, máy tự chơi bằng Web Audio (đàn tranh, sáo trúc, dàn dây, trầm, trống): nhà, phố chợ, núi cao, nơi tĩnh lặng, bay, Vân Đài. Đổi vùng thì khúc cũ nhỏ dần, khúc mới vào. Nhạc của trang web tự ngừng khi vào đây và chơi tiếp khi rời đi (`getAudio().hold`), không đổi cài đặt của người chơi. Tắt bật riêng trong Giúp (`tutien-nt-music`).
 
 ## Âm thanh (`sound.ts`)
 Tổng hợp bằng Web Audio, không có tệp: đàn tranh (Karplus-Strong) cho mỗi cây hái được, hái liền tay thì giai điệu leo dần; tiếng nước, thác theo khoảng cách, chim ban ngày, dế ban đêm, mưa. Tất cả theo thang ngũ cung Rê trưởng như nhạc của game. Theo công tắc âm thanh chung, và có nút riêng trong Giúp.
