@@ -1,5 +1,5 @@
 // Vân Hải, the cloud sea of Nông Trại Tu Tiên: ten lands afloat and the islets between them, who lives there, and the ways through the air.
-// Nothing here draws or moves: buildWorld() lays out tiles and things from fixed seeds, so the world is the same for everybody.
+// Nothing here draws or moves: buildWorld() lays out tiles and things from fixed seeds, so a day's world is the same for everybody.
 const h32 = (...n: number[]) => { let h = 2166136261; for (const v of n) { h ^= v | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; } return (h >>> 0) / 4294967296; };
 
 // The map is counted from the farm: its own corner is (0, 0), so the land to the north and west has negative numbers.
@@ -75,15 +75,26 @@ const ISLET_STORIES: [string, string][] = [
   ['Cá Côn', 'Nó bơi dưới mây để tìm biển. Không ai nỡ nói biển đã hóa thành mây.'], ['Hòn đảo đi lạc', 'Đảo này trước ở phía nam. Nó thích gió bắc nên tự dời nhà.'], ['Ngọn đèn', 'Thắp cho người bay đêm. Dầu cạn thì đom đóm thay phiên.'],
   ['Cây cô đơn', 'Nó mọc một mình nên vươn rất thẳng. Chim đậu lại kể chuyện cho nó nghe.'], ['Lời hẹn', 'Ta chờ ở đây tới khi hoa nở. Hoa nở rồi, ta lại chờ tới khi hoa tàn.'],
 ];
+/** Every old stone there is. Those of the small islands come and go with them. */
+export const STONE_LIST: { title: string; text: string; z: number }[] = [...STELES.map((q) => ({ title: q.title, text: q.text, z: isleOf(q.isle) })).sort((a, b) => a.z - b.z), ...ISLET_STORIES.map(([title, text]) => ({ title, text, z: 99 }))];
+export const STONES = STONE_LIST.map((q) => q.title);
 /** The roads of light between the lands: pairs of ids. */
 export const TRAILS: [string, string][] = [['nha', 'tran'], ['nha', 'son'], ['nha', 'truc'], ['nha', 'kiem'], ['tran', 'cung'], ['tran', 'tuyet'], ['tran', 'hoa'], ['truc', 'dao'], ['truc', 'nguyet'], ['son', 'tuyet'], ['son', 'dao'], ['kiem', 'nguyet'], ['kiem', 'hoa']];
 
 // ---------- laying it all out
 export type Thing = { k: string; s: 't' | 'b' | 'w'; x: number; y: number; z: number };   // s: which sheet (things, build, world); x, y in pixels at the foot; z: the land it stands on
 export type Spot = { x: number; y: number; r: number; kind: 'sit'; name: string };
+/** The small islands drift: every morning there are others. They are on no map. */
+export type Drift = 'ruong' | 'bia' | 'vuon' | 'tinh' | 'thuong' | 'suoi' | 'hat' | 'phe' | 'thu' | 'cong';
+export type Islet = { x: number; y: number; r: number; look: string; kind: Drift; name: string; sub: string };
+const DRIFT: Record<Drift, { n: number; sub: string; names: string[] }> = {
+  ruong: { n: 3, sub: 'Ai đó bỏ quên một chiếc rương', names: ['Đảo Rương Quên', 'Cồn Vô Chủ', 'Đảo Của Rơi'] }, bia: { n: 3, sub: 'Có một phiến bia cũ', names: ['Đảo Chữ Mờ', 'Cồn Kể Chuyện', 'Đảo Nhớ'] }, vuon: { n: 2, sub: 'Quả ngọt rụng đầy gốc cây', names: ['Vườn Trôi', 'Đảo Trái Chín'] }, tinh: { n: 1, sub: 'Linh tinh mọc thành cụm', names: ['Đảo Tinh Quang', 'Cồn Lấp Lánh'] }, thuong: { n: 1, sub: 'Hàng lạ, giá mềm', names: ['Sạp Trên Mây'] },
+  suoi: { n: 1, sub: 'Nước ấm, khói nhẹ', names: ['Suối Mơ', 'Hồ Ấm'] }, hat: { n: 1, sub: 'Gió gom hạt giống về đây', names: ['Đảo Gieo Mây', 'Cồn Hạt Gió'] }, phe: { n: 2, sub: 'Nhà cũ của một vị tiên', names: ['Phế Viên', 'Nhà Cũ Trên Mây'] }, thu: { n: 1, sub: 'Linh thú đang nghỉ chân', names: ['Đảo Ngủ Trưa', 'Cồn Vuốt Ve'] }, cong: { n: 1, sub: 'Bước qua là tới đảo khác', names: ['Cổng Trăng Lạc'] },
+};
+const LOOKS = ['xuan', 'ha', 'thu', 'dong', 'thanhvan', 'hannguyet', 'xichviem', 'loivan', 'thankhu'];
 export type World = {
   tiles: Uint8Array; zone: Uint8Array; solid: Uint8Array; things: Thing[]; lamps: [number, number, number][]; npcs: { npc: Npc; x: number; y: number }[]; steles: { x: number; y: number; title: string; text: string; z: number }[]; boxes: { x: number; y: number; z: number }[];
-  spots: Spot[]; orbs: [number, number][]; ports: [number, number][]; finds: [number, number][][]; steam: [number, number][]; islets: { x: number; y: number; r: number }[];
+  spots: Spot[]; orbs: [number, number][]; ports: [number, number][]; finds: [number, number][][]; steam: [number, number][]; islets: Islet[]; loot: { x: number; y: number; z: number; id: string }[]; gates: { x: number; y: number; z: number }[]; stalls: { x: number; y: number; z: number }[];
 };
 export const idx = (x: number, y: number) => (y + WORLD.oy) * WORLD.w + x + WORLD.ox;
 export const inside = (x: number, y: number) => x >= -WORLD.ox && y >= -WORLD.oy && x < WORLD.w - WORLD.ox && y < WORLD.h - WORLD.oy;
@@ -93,18 +104,46 @@ export const YARD = { x: -1, y: -1, w: 29, h: 38 };
 /** Where the World Tree stands, in the meadow on the way to the east shore. */
 export const GREAT = { x: 31, y: 32 };
 
-let made: World | null = null;
-export function buildWorld(): World {
+let made: World | null = null, last = 1; const days = new Map<number, World>();
+/** The world of a day: the great lands, which never change, and the islands of that morning. Without a day, the one asked for last. */
+export function buildWorld(day = last): World {
+  last = day; let w = days.get(day); if (!w) { w = drift(lands(), day); if (days.size > 3) days.delete(days.keys().next().value!); days.set(day, w); } return w;
+}
+function drift(b: World, day: number): World {
+  const w: World = { ...b, tiles: b.tiles.slice(), zone: b.zone.slice(), solid: b.solid.slice(), things: [...b.things], lamps: [...b.lamps], steles: [...b.steles], boxes: [...b.boxes], spots: [...b.spots], steam: [...b.steam], islets: [], loot: [], gates: [], stalls: [] }, h = (...n: number[]) => h32(day, 4177, ...n);
+  const kinds = (Object.keys(DRIFT) as Drift[]).flatMap((k) => Array<Drift>(DRIFT[k].n).fill(k)), stories = [...ISLET_STORIES].sort((a, c) => h(a[0].length, a[1].length, 9) - h(c[0].length, c[1].length, 9)); let told = 0;
+  for (let i = 0; i < 900 && w.islets.length < kinds.length; i++) {
+    const x = Math.floor(-90 + h(i, 1) * 278), y = Math.floor(-110 + h(i, 2) * 264), r = 3.8 + h(i, 3) * 1.8; if (ISLES.some((q) => Math.hypot((x - q.cx) / (q.rx + 12), (y - q.cy) / (q.ry + 12)) < 1) || w.islets.some((q) => Math.hypot(q.x - x, q.y - y) < 24)) continue;
+    const n = w.islets.length, z = 10 + n, kind = kinds[n], D = DRIFT[kind], a0 = h(i, 4) * 6; w.islets.push({ x, y, r, kind, look: LOOKS[Math.floor(h(i, 5) * LOOKS.length)], name: D.names[Math.floor(h(i, 6) * D.names.length)], sub: D.sub });
+    for (let Y = Math.floor(y - r * 1.5); Y <= y + r * 1.5; Y++) for (let X = Math.floor(x - r * 1.9); X <= x + r * 1.9; X++) { if (!inside(X, Y)) continue; const a = Math.atan2((Y - y) / r, (X - x) / r / 1.25), d = Math.hypot((X - x) / r / 1.25, (Y - y) / r); if (d < 1 + .09 * Math.sin(3 * a + a0) + .05 * Math.sin(5 * a + a0 * 2)) { w.tiles[idx(X, Y)] = TILE.grass; w.zone[idx(X, Y)] = z; } }
+    const on = (X: number, Y: number) => inside(X, Y) && w.zone[idx(X, Y)] === z && !w.solid[idx(X, Y)] && w.tiles[idx(X, Y)] === TILE.grass, used = new Set<string>([`${x},${y + 2}`]);
+    const put = (s: Thing['s'], k: string, X: number, Y: number, bw = 1) => { w.things.push({ k, s, x: X * 16 + 8, y: Y * 16 + 15, z }); for (let q = 0; q < bw; q++) { const A = X - (bw - 1 >> 1) + q; if (inside(A, Y)) w.solid[idx(A, Y)] = 1; used.add(`${A},${Y}`); } }, lamp = (X: number, Y: number, q: number) => w.lamps.push([X * 16 + 8, Y * 16 - 6, q]);
+    const pool = (cx: number, cy: number, rx: number, ry: number) => { for (let Y = Math.floor(cy - ry); Y <= cy + ry; Y++) for (let X = Math.floor(cx - rx); X <= cx + rx; X++) if (((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2 < 1 && on(X, Y)) { w.tiles[idx(X, Y)] = TILE.water; w.solid[idx(X, Y)] = 1; } };
+    const lay = (id: (j: number) => string, m: number) => { for (let j = 0, c = 0; j < 60 && c < m; j++) { const X = x + Math.round((h(i, j, 11) - .5) * r * 1.9), Y = y + Math.round((h(i, j, 12) - .5) * r * 1.4); if (!on(X, Y) || used.has(`${X},${Y}`)) continue; used.add(`${X},${Y}`); w.loot.push({ x: X, y: Y, z, id: id(c) }); c++; } };
+    const gems = Object.keys(FINDS), one = Math.floor(h(i, 21) * gems.length);
+    if (kind === 'ruong') { put('t', ['giant', 'tree', 'pine', 'bamboo'][i % 4], x - 2, y - 1); w.boxes.push({ x: x + 1, y, z }); w.solid[idx(x + 1, y)] = 1; used.add(`${x + 1},${y}`); put('b', 'lantern', x + 3, y - 1); lamp(x + 3, y - 1, 46); }
+    if (kind === 'bia') { const [title, text] = stories[told++ % stories.length]; w.steles.push({ x: x + 1, y, title, text, z }); put('w', 'stele', x + 1, y); put('t', ['pine', 'tree2', 'bamboo'][i % 3], x - 2, y - 1); }
+    if (kind === 'vuon') { put('t', 'giant', x, y - 1, 3); lay(() => `k:${gems[one]}`, 7); }
+    if (kind === 'tinh') { for (const [a, c] of [[-2, -1], [1, -2], [3, 0]]) { put('b', 'crystal', x + a, y + c); lamp(x + a, y + c, 40); } lay((j) => `e:${['kim', 'moc', 'thuy', 'hoa', 'tho', 'loi', 'am', 'duong'][Math.floor(h(i, j, 22) * 8)]}`, 5); }
+    if (kind === 'thuong') { put('w', ['stall2', 'stall3'][i % 2], x, y - 1, 4); w.stalls.push({ x, y: y - 1, z }); lamp(x, y - 1, 60); put('t', 'bush', x - 4, y); }
+    if (kind === 'suoi') { pool(x, y - 1, r * .7, r * .42); w.spots.push({ x: x * 16 + 8, y: (y + 2) * 16 + 4, r: 30, kind: 'sit', name: 'Hơi nước ấm vờn quanh' }); for (let j = 0; j < 5; j++) w.steam.push([(x - 2 + j) * 16, (y - 1 + j % 2) * 16]); put('t', 'rock', x - 4, y); }
+    if (kind === 'hat') { put('t', 'tree', x - 2, y - 2); lay((j) => `s:${['tuvan', 'uminh', 'tuvan'][j % 3]}`, 6); }
+    if (kind === 'phe') { put('t', 'pillar', x - 3, y - 1); put('t', 'pillar', x + 3, y - 1); put('t', 'rock', x - 2, y + 1); w.loot.push({ x, y, z, id: `d:${RUIN[Math.floor(h(i, 23) * RUIN.length)]}` }); used.add(`${x},${y}`); lay(() => `k:${gems[one]}`, 2); }
+    if (kind === 'thu') { put('t', 'tree', x - 3, y - 1); put('t', 'bush', x + 3, y - 1); }
+    if (kind === 'cong') { put('w', 'moon_gate', x, y - 1, 1); w.gates.push({ x, y: y - 1, z }); lamp(x, y - 2, 70); }
+    for (let j = 0; j < 26; j++) { const X = x + Math.round((h(i, j, 31) - .5) * r * 2.4), Y = y + Math.round((h(i, j, 32) - .5) * r * 2); if (on(X, Y) && !used.has(`${X},${Y}`)) { used.add(`${X},${Y}`); w.things.push({ k: ['flowers', 'flowers2', 'tuft', 'fern'][Math.floor(h(i, j, 33) * 4)], s: 't', x: X * 16 + 5 + Math.floor(h(i, j, 34) * 7), y: Y * 16 + 13, z }); } }
+  }
+  w.orbs = b.orbs.filter(([x, y]) => w.tiles[idx(Math.floor(x / 16), Math.floor(y / 16))] === TILE.cloud); return w;
+}
+const RUIN = ['truc', 'tra', 'sen', 'nguyet', 'tuyet', 'hoa', 'kiem', 'cung'].flatMap((s) => ['ghe', 'den', 'ban', 'co', 'chau', 'binh'].map((f) => `${s}_${f}`));
+function lands(): World {
   if (made) return made; const n = WORLD.w * WORLD.h, tiles = new Uint8Array(n).fill(TILE.cloud), zone = new Uint8Array(n).fill(255), solid = new Uint8Array(n), keep = new Uint8Array(n);
-  const w: World = { tiles, zone, solid, things: [], lamps: [], npcs: [], steles: [], boxes: [], spots: [], orbs: [], ports: [], finds: ISLES.map(() => []), steam: [], islets: [] };
+  const w: World = { tiles, zone, solid, things: [], lamps: [], npcs: [], steles: [], boxes: [], spots: [], orbs: [], ports: [], finds: ISLES.map(() => []), steam: [], islets: [], loot: [], gates: [], stalls: [] };
   const at = (x: number, y: number) => inside(x, y) ? tiles[idx(x, y)] : TILE.cloud, land = (x: number, y: number) => at(x, y) !== TILE.cloud;
   const shore = (x: number, y: number, r: number) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!land(x + i, y + j)) return true; return false; };
   const blob = (z: number, cx: number, cy: number, rx: number, ry: number, seed: number, rough = 1) => { for (let y = Math.floor(cy - ry * 1.4); y <= cy + ry * 1.4; y++) for (let x = Math.floor(cx - rx * 1.4); x <= cx + rx * 1.4; x++) { if (!inside(x, y)) continue; const a = Math.atan2((y - cy) / ry, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d < 1 + rough * (.1 * Math.sin(3 * a + seed) + .07 * Math.sin(5 * a + seed * 2.3) + .035 * Math.sin(11 * a + seed * 4))) { tiles[idx(x, y)] = TILE.grass; zone[idx(x, y)] = z; } } };
   ISLES.forEach((i, z) => blob(z, i.cx, i.cy, i.rx, i.ry, z * 1.7 + 1));
   for (let y = -4; y < 41; y++) for (let x = -4; x < 32; x++) { tiles[idx(x, y)] = TILE.grass; zone[idx(x, y)] = 0; }
-  // the smaller pieces of the broken land, wherever there is room
-  for (let i = 0; i < 400 && w.islets.length < 16; i++) { const x = Math.floor(-88 + h32(i, 1) * 264), y = Math.floor(-104 + h32(i, 2) * 250), r = 3.4 + h32(i, 3) * 2.2; if (ISLES.some((q) => Math.hypot((x - q.cx) / (q.rx + 13), (y - q.cy) / (q.ry + 13)) < 1) || w.islets.some((q) => Math.hypot(q.x - x, q.y - y) < 30)) continue; w.islets.push({ x, y, r }); blob(10 + w.islets.length - 1, x, y, r * 1.25, r, i, .8); }
-
   const hold = (x: number, y: number, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) keep[idx(i, j)] = 1; };
   const wall = (x: number, y: number, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) { solid[idx(i, j)] = 1; keep[idx(i, j)] = 1; } };
   const lay = (x: number, y: number, a: number, b: number, t: number) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (land(i, j) && tiles[idx(i, j)] !== TILE.wall && tiles[idx(i, j)] !== TILE.steps) { tiles[idx(i, j)] = t; keep[idx(i, j)] = 1; if (t === TILE.water) solid[idx(i, j)] = 1; else solid[idx(i, j)] = 0; } };
@@ -158,8 +197,6 @@ export function buildWorld(): World {
     const { z, x, y } = C('dao'); lay(x - 1, y - 2, 2, 24, path); lay(x - 14, y + 7, 28, 2, path); pond(x + 9, y - 1, 4.6, 3); for (const [a, b] of [[-1, -5], [-11, -3], [-8, 13], [9, 13], [10, -9], [-13, -12]]) if (!shore(x + a, y + b, 2)) put(z, 't', 'giant', x + a, y + b, 3, 1, 1); put(z, 'b', 'pavilion', x - 6, y + 4, 5, 2, 1); sit(x - 1, y - 3, 'Gốc đào nghìn năm'); light(z, x + 3, y + 10); light(z, x - 4, y + 10); box('dao', 14, 4); }
   { // the old court of the immortals
     const { z, x, y } = C('cung'); cliff(z, (a) => 1 + Math.cos(a * .2) * .6, [[-2, 5]]); lay(x - 9, y + 5, 19, 8, plaza); lay(x - 2, y - 4, 5, 28, plaza); lay(x - 24, y + 8, 46, 2, plaza); lay(x - 8, y - 4, 17, 4, plaza); put(z, 'w', 'court', x, y - 5, 10, 4, 1); lamp(x * 16 + 8, (y - 7) * 16, 90); for (const a of [-7, 8]) for (const b of [6, 11]) put(z, 't', 'pillar', x + a, y + b); for (const a of [-11, 12]) put(z, 'w', 'moon_gate', x + a, y - 5, 5, 1, 1); for (const [a, b] of [[-5, 5], [5, 5]]) put(z, 'b', 'urn', x + a, y + b); box('cung', 15, 5); sit(x, y - 2, 'Trước Gương Trời'); }
-  // the islets: a tree, and a story or a chest
-  w.islets.forEach((q, i) => { const z = 10 + i; hold(q.x - 1, q.y, 3, 3); if (i % 2) w.boxes.push({ x: q.x + 1, y: q.y + 1, z }); else { const [title, text] = ISLET_STORIES[(i / 2) % ISLET_STORIES.length]; w.steles.push({ x: q.x + 1, y: q.y + 1, title, text, z }); } put(z, 't', ['giant', 'pine', 'tree', 'bamboo'][i % 4], q.x - 1, q.y - 1, i % 4 ? 1 : 3, 1); if (i % 3 === 0) light(z, q.x + 2, q.y - 1); });
   for (const q of NPCS) { const c = C(q.isle); w.npcs.push({ npc: q, x: c.x + q.at[0], y: c.y + q.at[1] }); } for (const q of STELES) { const c = C(q.isle); w.steles.push({ x: c.x + q.at[0], y: c.y + q.at[1], title: q.title, text: q.text, z: c.z }); }
   // what grows wild, land by land
   const G: [string, [string, Thing['s'], number][], string[]][] = [
@@ -168,7 +205,7 @@ export function buildWorld(): World {
     ['tuyet', [['pine', 't', .08], ['tree2', 't', .02], ['rock', 't', .02]], ['tuft', 'flowers2', 'tuft']], ['hoa', [['boulder', 't', .03], ['rock', 't', .05], ['tree2', 't', .025], ['pine', 't', .015]], ['tuft', 'flowers']],
     ['nguyet', [['pine', 't', .05], ['tree', 't', .03], ['bush', 't', .03]], ['flowers2', 'flowers', 'tuft', 'fern']], ['kiem', [['rock', 't', .025], ['tree2', 't', .02], ['boulder', 't', .01]], ['tuft', 'tuft', 'flowers2']],
     ['dao', [['tree', 't', .06], ['tree2', 't', .05], ['bush', 't', .02]], ['flowers', 'flowers2', 'flowers', 'tuft']], ['cung', [['tree', 't', .03], ['pine', 't', .03], ['rock', 't', .02]], ['flowers', 'tuft', 'fern']]];
-  for (const [id, kinds, low] of G) { const q = ISLES[isleOf(id)]; grow(isleOf(id), q.cx, q.cy, q.rx, q.ry, kinds, low, isleOf(id) * 10 + 3); } w.islets.forEach((q, i) => grow(10 + i, q.x, q.y, q.r * 1.3, q.r, [], ['flowers', 'flowers2', 'tuft', 'fern'], 200 + i));
+  for (const [id, kinds, low] of G) { const q = ISLES[isleOf(id)]; grow(isleOf(id), q.cx, q.cy, q.rx, q.ry, kinds, low, isleOf(id) * 10 + 3); }
   for (const q of w.steles) { w.things.push({ k: 'stele', s: 'w', x: q.x * 16 + 8, y: q.y * 16 + 15, z: q.z }); solid[idx(q.x, q.y)] = 1; } for (const q of w.boxes) solid[idx(q.x, q.y)] = 1;
   // where treasures may lie: open ground away from the yard and the streets
   ISLES.forEach((q, z) => { if (!q.find) return; for (let y = q.cy - 30; y < q.cy + 30; y++) for (let x = q.cx - 40; x < q.cx + 40; x++) if (inside(x, y) && zone[idx(x, y)] === z && at(x, y) === TILE.grass && !solid[idx(x, y)] && !keep[idx(x, y)] && h32(x, y, 77) < .2) w.finds[z].push([x, y]); });

@@ -1,7 +1,8 @@
 // Nông Trại Tu Tiên (/tro-choi/nong-trai): the rules, with no screen in them. The screen is components/minigames/farm.
 // Everything is kept in this browser only; gold here is the farm's own coin and never becomes Linh Thạch.
 import { SPECIES, type Species } from './content';
-import { buildWorld, FINDS, findsToday, HEARTS, ISLES, MOUNTS, NPCS, type Npc } from './world';
+import { DECOR, decorOf, FENCES, FLOORS, patternOf, tilesOf } from './decor';
+import { buildWorld, FINDS, findsToday, STONES, HEARTS, ISLES, MOUNTS, NPCS, type Npc } from './world';
 
 export const SEASONS = ['Xuân', 'Hạ', 'Thu', 'Đông'] as const;
 export const SEASON_KEY = ['xuan', 'ha', 'thu', 'dong'] as const;
@@ -81,7 +82,7 @@ export const DAN = { id: 'dan', name: 'Hồi Nguyên Đan', price: 40, heal: 0.5
 export function itemName(id: string): string {
   const [k, v] = id.split(':');
   if (k === 'h') return herbOf(v).name; if (k === 'H') return `${herbOf(v).name} Dị Biến`; if (k === 's') return `Hạt ${herbOf(v).name}`; if (k === 'e') return ESSENCE[v].name;
-  if (k === 'k') return FINDS[v].name;
+  if (k === 'k') return FINDS[v].name; if (k === 'd') return decorOf(v).name;
   return id === 'dan' ? DAN.name : id === 'go' ? 'Gỗ' : id === 'da' ? 'Đá' : PHU.find((p) => p.id === id)?.name || id;
 }
 export function sellPrice(id: string): number {
@@ -99,7 +100,7 @@ export type Farm = {
   plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
   fit: number; sky: 1; map: 3; at: number; decor: Decor[]; store: Record<string, number>; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
-  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
+  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2; own: string[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; star: number;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
   world: 1; been: string[]; lore: string[]; friend: Record<string, number>; mounts: string[]; mount: string; today: { d: number; got: string[]; box: number[]; fav: string[] };   // the cloud sea: lands seen, stones read, hearts, what one rides, and what is used up until tomorrow
 };
 // the land that can be tilled, in tiles of the farm map: all of it, and what has been opened with the hoe so far
@@ -113,8 +114,8 @@ export const key = (x: number, y: number) => `${x},${y}`;
 export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
     v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { phu0: 5, dan: 2 }, chest: {},
-    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
-    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2,
+    beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1, tra_ban: 1, tra_ghe: 2, truc_den: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
+    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2, own: ['flowers', 'lantern', 'tra_ghe', 'tra_ban', 'truc_den'], floor: {}, fence: {}, cut: [], star: 0,
     world: 1, been: ['nha'], lore: [], friend: {}, mounts: ['kiem'], mount: 'kiem', today: { d: 1, got: [], box: [], fav: [] },
   };
   // a corner the last owner left: two ripe rows in three colours
@@ -142,9 +143,11 @@ export function readFarm(v: unknown): Farm | null {
   } else {
     for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = plot(p);
     for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
-    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y }));
-    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); for (const d of st.decor.filter((d) => inField(d.x, d.y))) give(st.store, d.k); st.decor = st.decor.filter((d) => !inField(d.x, d.y));   // the field has grown over their place
+    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y, ...(d.f ? { f: 1 as const } : {}) }));
+    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); const wet = (d: Decor) => tilesOf(d).some(([x, y]) => inField(x, y)); for (const d of st.decor.filter(wet)) give(st.store, d.k); st.decor = st.decor.filter((d) => !wet(d));   // the field has grown over their place
   }
+  if (Array.isArray(o.own)) st.own = [...new Set(o.own.filter((k) => typeof k === 'string' && (!!decorOf(k) || !!patternOf(k))))]; else for (const k of ['tra_ban', 'tra_ghe', 'tra_ghe', 'truc_den']) give(st.store, k);   // a first present for a farm from before the bazaar
+  for (const k of [...Object.keys(st.store), ...st.decor.map((d) => d.k)]) if (!st.own.includes(k)) st.own.push(k); const pats = (m: unknown, ok: { id: string }[]) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, v]) => /^-?\d+,-?\d+$/.test(k) && !at(k) && ok.some((p) => p.id === v)).slice(0, TILES_MAX)) as Record<string, string>; st.floor = pats(o.floor, FLOORS); st.fence = pats(o.fence, FENCES); st.cut = [...new Set((Array.isArray(o.cut) ? o.cut : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)))].slice(0, 900); st.star = Math.floor(num(o.star, 0, 5, 0));
   st.at = num(o.at, 0, 1e14, 0);
   const ids = new Set(SPECIES.map((s) => s.id));
   st.beasts = (Array.isArray(o.beasts) ? o.beasts : []).filter((b) => b && ids.has(b.sp)).map((b, i) => ({ id: i + 1, sp: b.sp, ...(b.mut ? { mut: 1 as const } : {}), lv: Math.floor(num(b.lv, 1, 99, 1)), xp: num(b.xp, 0, 1e9, 0), love: num(b.love, 0, 100, 0), ...(b.pet ? { pet: 1 as const } : {}) }));
@@ -158,7 +161,7 @@ export function readFarm(v: unknown): Farm | null {
   st.been = strs(['nha', ...(Array.isArray(o.been) ? o.been : [])], (s) => ISLES.some((i) => i.id === s)); st.lore = strs(o.lore, (s) => s.length < 60).slice(0, 60); st.mounts = strs(['kiem', ...(Array.isArray(o.mounts) ? o.mounts : [])], (s) => MOUNTS.some((m) => m.id === s)); st.mount = st.mounts.includes(o.mount) ? o.mount : 'kiem';
   st.arrays = strs(o.arrays, (s) => ARRAYS.some((a) => a.id === s));
   for (const q of NPCS) { const n = Math.floor(num(o.friend?.[q.id], 0, HEARTS, 0)); if (n) st.friend[q.id] = n; }
-  const td = o.today; st.today = td && td.d === st.day ? { d: st.day, got: strs(td.got, () => true).slice(0, 200), box: (Array.isArray(td.box) ? td.box : []).filter(Number.isInteger).slice(0, 60), fav: strs(td.fav, (s) => NPCS.some((q) => q.id === s)) } : { d: st.day, got: [], box: [], fav: [] };
+  const td = o.today; st.today = td && td.d === st.day ? { d: st.day, got: strs(td.got, () => true).slice(0, 600), box: (Array.isArray(td.box) ? td.box : []).filter(Number.isInteger).slice(0, 60), fav: strs(td.fav, (s) => NPCS.some((q) => q.id === s)) } : { d: st.day, got: [], box: [], fav: [] };
   for (const [k, n] of Object.entries(o.herbs || {})) if (HERBS.some((h) => h.id === k)) st.herbs[k] = Math.floor(num(n, 0, 1e9, 0));
   for (const [k, n] of Object.entries(o.seen || {})) if (ids.has(k.replace('_mut', ''))) st.seen[k] = n === 2 ? 2 : 1;
   for (const [k, n] of Object.entries(o.done || {})) st.done[k] = num(n, 0, 1e9, 0);
@@ -290,7 +293,7 @@ export function feed(s: Farm): { gave?: string; grew: boolean } {
 export const guest = (s: Farm): Npc | null => s.tree.lv < 4 ? null : NPCS[Math.floor(hash(s.day, 55) * NPCS.length)];
 
 /** How fast the land grows: the spring under it, the beauty around it, formations, and rain. */
-export const aura = (s: Farm) => s.decor.reduce((a, d) => a + (DECOR.find((x) => x.id === d.k)?.aura || 0), 0) + TREE_AURA[s.tree.lv] + Math.floor(Object.values(s.plots).filter((p) => rings(p) && ripe(p)).length / 2);
+export const aura = (s: Farm) => s.decor.reduce((a, d) => a + (decorOf(d.k)?.aura || 0), 0) + TREE_AURA[s.tree.lv] + Math.floor(Object.values(s.plots).filter((p) => rings(p) && ripe(p)).length / 2);
 export const vigor = (s: Farm) => 1 + 0.25 * (s.tools.binh - 1) + Math.min(0.5, aura(s) * 0.01) + (rainy(s.day) ? 0.25 : 0) + (active(s, 'vu') ? .25 : 0) + (active(s, 'nguhanh') ? .35 : 0) + (active(s, 'batquai') ? .5 : 0);
 /** Time passes over the field; the colour of the season grows faster, and so does what one has never seen. Says which plots came ripe. */
 export function grow(s: Farm, min: number, rnd: () => number = Math.random): string[] {
@@ -320,25 +323,25 @@ export function sleep(s: Farm): Morning {
 }
 
 // ---------- making the place beautiful. Each piece adds to the air of the land (linh khí), and herbs grow faster in good air
-export type Decor = { k: string; x: number; y: number };
-export type DecorKind = { id: string; name: string; price: number; aura: number; solid?: 1; build?: 1; after?: number };   // after: regions of Vân Đài passed
-export const DECOR: DecorKind[] = [
-  { id: 'flowers', name: 'Khóm hoa dại', price: 60, aura: 1 }, { id: 'flowers2', name: 'Khóm hoa lam', price: 60, aura: 1 }, { id: 'fern', name: 'Dương xỉ', price: 40, aura: 1 }, { id: 'bush', name: 'Bụi hoa', price: 120, aura: 1, solid: 1 },
-  { id: 'rock', name: 'Đá cảnh', price: 90, aura: 1, solid: 1 }, { id: 'tree2', name: 'Cây non', price: 320, aura: 2, solid: 1 }, { id: 'tree', name: 'Đại thụ', price: 560, aura: 3, solid: 1 }, { id: 'pine', name: 'Tùng xanh', price: 560, aura: 3, solid: 1 }, { id: 'bamboo', name: 'Khóm trúc', price: 480, aura: 3, solid: 1 },
-  { id: 'lantern', name: 'Đèn đá', price: 400, aura: 2, solid: 1, build: 1 }, { id: 'bonsai', name: 'Bồn cảnh', price: 700, aura: 3, solid: 1, build: 1 }, { id: 'chime', name: 'Giá phong linh', price: 1000, aura: 4, solid: 1, build: 1 }, { id: 'tea', name: 'Bàn trà', price: 1300, aura: 4, solid: 1, build: 1 },
-  { id: 'koi', name: 'Chum cá vàng', price: 1600, aura: 5, solid: 1, build: 1 }, { id: 'arch', name: 'Cổng hoa', price: 1900, aura: 5, build: 1 }, { id: 'toad', name: 'Thiềm thừ đá', price: 2400, aura: 6, solid: 1, build: 1 },
-  { id: 'urn', name: 'Lư hương', price: 1800, aura: 5, solid: 1, build: 1, after: 1 }, { id: 'crystal', name: 'Linh tinh trụ', price: 3000, aura: 7, solid: 1, build: 1, after: 2 }, { id: 'pillar', name: 'Cột rồng', price: 4200, aura: 8, solid: 1, after: 3 },
-];
-export const DECOR_MAX = 60;
-export const decorOf = (id: string) => DECOR.find((d) => d.id === id)!;
+export type Decor = { k: string; x: number; y: number; f?: 1 };   // f: turned the other way
+export { DECOR, decorOf, type DecorKind } from './decor';
+export const DECOR_MAX = 240, TILES_MAX = 900;
 export const decorOpen = (s: Farm, id: string) => s.deep >= (decorOf(id).after || 0) * ROOMS;
 /** Puts a piece down: from the store if there is one, else bought now. */
-export function place(s: Farm, k: string, x: number, y: number): boolean {
+export function place(s: Farm, k: string, x: number, y: number, f?: 1): boolean {
   const d = decorOf(k); if (!d || s.decor.length >= DECOR_MAX || s.decor.some((q) => q.x === x && q.y === y)) return false;
-  if (s.store[k]) give(s.store, k, -1); else { if (!decorOpen(s, k) || s.gold < d.price) return false; s.gold -= d.price; }
-  s.decor.push({ k, x, y }); mark(s, 'decor'); return true;
+  if (s.store[k]) give(s.store, k, -1); else { if (d.set || !decorOpen(s, k) || s.gold < d.price) return false; s.gold -= d.price; }
+  s.decor.push({ k, x, y, ...(f ? { f } : {}) }); if (!s.own.includes(k)) s.own.push(k); mark(s, 'decor'); return true;
 }
 export function lift(s: Farm, x: number, y: number): string | null { const i = s.decor.findIndex((d) => d.x === x && d.y === y); if (i < 0) return null; const [d] = s.decor.splice(i, 1); give(s.store, d.k); return d.k; }
+
+/** Draws a floor or a fence on a tile, or wipes it ('' ). Patterns one has are free to use. */
+export function draw(s: Farm, what: 'floor' | 'fence', id: string, x: number, y: number): boolean {
+  const m = s[what], k = key(x, y); if (!id) { if (!m[k]) return false; delete m[k]; return true; } const p = (what === 'floor' ? FLOORS : FENCES).find((q) => q.id === id); if (!p || (!p.free && !s.own.includes(`${what === 'floor' ? 'nen' : 'rao'}:${id}`)) || m[k] === id || Object.keys(m).length >= TILES_MAX || inField(x, y)) return false; m[k] = id; mark(s, 'decor'); return true;
+}
+
+/** A wild tree or stone of the home island makes room, and leaves its wood. */
+export function fell(s: Farm, x: number, y: number, stone = false): string | null { const k = key(x, y); if (s.cut.includes(k)) return null; s.cut.push(k); const id = stone ? 'da' : 'go'; give(s.bag, id); mark(s, 'fell'); return id; }
 
 // ---------- the shop
 export type Up = { name: string; max: number; note: string[]; cost: { gold: number; go?: number; da?: number; e?: number }[] };
@@ -467,9 +470,12 @@ export function questDone(s: Farm): Quest | null {
 // ---------- out on the cloud sea (the lands and their people are in lib/world.ts)
 /** What has been used up today; empty again every morning. */
 export function today(s: Farm) { if (s.today.d !== s.day) s.today = { d: s.day, got: [], box: [], fav: [] }; return s.today; }
-/** The treasures of a land still lying there today. */
-export const lying = (s: Farm, z: number): [number, number][] => ISLES[z]?.find ? findsToday(buildWorld(), z, s.day).filter(([x, y]) => !today(s).got.includes(key(x, y))) : [];
-export function gather(s: Farm, z: number, x: number, y: number): string | null { const f = ISLES[z]?.find; if (!f || !lying(s, z).some((q) => q[0] === x && q[1] === y)) return null; today(s).got.push(key(x, y)); give(s.bag, `k:${f}`); mark(s, 'find'); return `k:${f}`; }
+/** What lies on a land and has not been picked up today: its own treasure, or on a small island whatever the day brought. */
+export type Lying = [x: number, y: number, id: string];
+export function lying(s: Farm, z: number): Lying[] { const w = buildWorld(s.day), got = today(s).got, all: Lying[] = z >= 10 ? w.loot.filter((q) => q.z === z).map((q) => [q.x, q.y, q.id]) : ISLES[z]?.find ? findsToday(w, z, s.day).map(([x, y]) => [x, y, `k:${ISLES[z].find}`]) : []; return all.filter(([x, y]) => !got.includes(key(x, y))); }
+export function gather(s: Farm, z: number, x: number, y: number): string | null { const q = lying(s, z).find((q) => q[0] === x && q[1] === y); if (!q) return null; today(s).got.push(key(x, y)); const id = q[2]; if (id[0] === 'd') { const k = id.slice(2); give(s.store, k); if (!s.own.includes(k)) s.own.push(k); } else give(s.bag, id); mark(s, 'find'); return id; }
+/** Sets foot on one of the day's small islands; true the first time today. */
+export function strand(s: Farm, z: number): boolean { const k = `i:${z}`; if (today(s).got.includes(k)) return false; today(s).got.push(k); mark(s, 'islet'); return true; }
 /** The first steps on a land. */
 export function arrive(s: Farm, id: string): boolean { if (s.been.includes(id)) return false; s.been.push(id); mark(s, 'isle'); return true; }
 export type Favor = { id: string; n: number; gold: number; done: boolean; ready: boolean };
@@ -481,17 +487,17 @@ export function favor(s: Farm, q: Npc): Favor {
 export type Thanks = { gold: number; hearts: number; mount?: string; decor?: [string, number] };
 export function help(s: Farm, q: Npc): Thanks | null {
   const f = favor(s, q); if (f.done || !f.ready) return null; give(s.bag, f.id, -f.n); today(s).fav.push(q.id); mark(s, 'favor'); const was = s.friend[q.id] || 0, hearts = Math.min(HEARTS, was + 1), r: Thanks = { gold: f.gold, hearts }; s.friend[q.id] = hearts;
-  if (was < 3 && hearts >= 3 && q.gift) { if (q.gift.gold) r.gold += q.gift.gold; if (q.gift.mount && ride(s, q.gift.mount)) r.mount = q.gift.mount; if (q.gift.decor) { give(s.store, q.gift.decor[0], q.gift.decor[1]); r.decor = q.gift.decor; } }
+  if (was < 3 && hearts >= 3 && q.gift) { if (q.gift.gold) r.gold += q.gift.gold; if (q.gift.mount && ride(s, q.gift.mount)) r.mount = q.gift.mount; if (q.gift.decor) { give(s.store, q.gift.decor[0], q.gift.decor[1]); if (!s.own.includes(q.gift.decor[0])) s.own.push(q.gift.decor[0]); r.decor = q.gift.decor; } }
   s.gold += r.gold; return r;
 }
 /** Gets something new to fly on. */
 export function ride(s: Farm, id: string): boolean { if (s.mounts.includes(id) || !MOUNTS.some((m) => m.id === id)) return false; s.mounts.push(id); s.mount = id; return true; }
 export function buyMount(s: Farm, id: string): boolean { const m = MOUNTS.find((x) => x.id === id); if (!m?.price || s.gold < m.price || !ride(s, id)) return false; s.gold -= m.price; return true; }
 /** An old stone. Whoever has read them all is given the dragon. */
-export function learnStone(s: Farm, title: string): { first: boolean; dragon: boolean } { const first = !s.lore.includes(title); if (first) { s.lore.push(title); mark(s, 'lore'); } return { first, dragon: buildWorld().steles.every((q) => s.lore.includes(q.title)) && ride(s, 'rong') }; }
+export function learnStone(s: Farm, title: string): { first: boolean; dragon: boolean } { const first = !s.lore.includes(title); if (first) { s.lore.push(title); mark(s, 'lore'); } return { first, dragon: STONES.every((q) => s.lore.includes(q)) && ride(s, 'rong') }; }
 /** A chest: full again each morning. i: its place in World.boxes. */
 export function openBox(s: Farm, i: number): { gold: number; item: [string, number]; decor?: string } | null {
-  const b = buildWorld().boxes[i]; if (!b || today(s).box.includes(i)) return null; today(s).box.push(i); mark(s, 'box'); const r = hash(s.day, i, 91), find = ISLES[b.z]?.find, gold = 70 + Math.floor(hash(s.day, i, 92) * 90) + s.lv * 12; s.gold += gold;
-  if (r < .16) { const open = DECOR.filter((d) => decorOpen(s, d.id)), d = open[Math.floor(hash(s.day, i, 93) * open.length)]; give(s.store, d.id); return { gold, item: ['', 0], decor: d.id }; }
+  const b = buildWorld(s.day).boxes[i]; if (!b || today(s).box.includes(i)) return null; today(s).box.push(i); mark(s, 'box'); const r = hash(s.day, i, 91), find = ISLES[b.z]?.find, gold = 70 + Math.floor(hash(s.day, i, 92) * 90) + s.lv * 12; s.gold += gold;
+  if (r < .22) { const open = DECOR.filter((d) => decorOpen(s, d.id) && !d.form?.startsWith('lon')), d = open[Math.floor(hash(s.day, i, 93) * open.length)]; give(s.store, d.id); if (!s.own.includes(d.id)) s.own.push(d.id); return { gold, item: ['', 0], decor: d.id }; }
   const own = HERBS.filter((h) => s.lv + 2 >= h.lv), item: [string, number] = r < .5 && find ? [`k:${find}`, 1] : r < .7 ? [`e:${Object.keys(ESSENCE)[Math.floor(hash(s.day, i, 94) * Object.keys(ESSENCE).length)]}`, 2] : r < .85 ? ['dan', 1] : [`s:${own[Math.floor(hash(s.day, i, 95) * own.length)].id}`, 5]; give(s.bag, item[0], item[1]); return { gold, item };
 }

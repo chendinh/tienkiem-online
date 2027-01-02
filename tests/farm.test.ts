@@ -53,7 +53,7 @@ test('farm: the pixel sheets have every creature, herb and item the rules name',
   for (const sp of SPECIES) for (const n of [sp.id, `${sp.id}_mut`]) { assert.ok(beasts[n], n); assert.ok(fs.existsSync(path.join(dir, 'beasts', `${n}.png`)), n); }
   assert.deepEqual(scene.herbs, F.HERBS.map((h) => h.id)); for (const k of [...Object.keys(F.ESSENCE), ...F.PHU.map((p) => p.id), 'dan', 'go', 'da']) assert.ok(scene.items.includes(k), k);
   for (const k of [...F.SEASON_KEY, ...F.REGIONS.map((r) => r.key)]) assert.ok(fs.existsSync(path.join(dir, `ground_${k}.png`)) && fs.existsSync(path.join(dir, `things_${k}.png`)), k);
-  for (const d of F.DECOR) assert.ok(d.build ? scene.build[d.id] : scene.things[d.id], d.id);
+  for (const d of F.DECOR) if (!d.set) assert.ok(d.build ? scene.build[d.id] : scene.things[d.id], d.id);
   for (const r of F.REGIONS) for (const k of ['sky', 'floor', 'cloud']) assert.ok(fs.existsSync(path.join(dir, `${k}_${r.key}.png`)), r.key);
 });
 test('farm: lessons offered are different, never past their limit, and run out quietly', () => {

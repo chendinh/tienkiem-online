@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as F from '@/lib/farm';
-import { buildWorld, HEARTS, ISLES, isleOf, MOUNTS, NPCS, TILE, WORLD } from '@/lib/world';
+import { buildWorld, HEARTS, ISLES, isleOf, MOUNTS, NPCS, STONE_LIST, TILE, WORLD } from '@/lib/world';
 import { V } from './art';
 import { Box, cell, fmt, Hero, Icon, type Ctx } from './Farm';
 
@@ -36,7 +36,7 @@ export function Atlas({ base, st, touch, close, game, go }: Ctx & { go: (z: numb
     const g = cv.current?.getContext('2d'); if (!g) return; const im = g.createImageData(WORLD.w, WORLD.h), rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const put = (i: number, c: number[]) => { im.data.set([...c, 255], i * 4); };
     for (let i = 0; i < w.tiles.length; i++) {
-      const t = w.tiles[i], z = w.zone[i], x = i % WORLD.w, y = Math.floor(i / WORLD.w); if (t === TILE.cloud) { let d = 0; for (let k = 1; k < 4; k++) if (y >= k && w.tiles[i - k * WORLD.w] !== TILE.cloud) d = d || k; put(i, d ? rgb(d > 2 ? '#6f9fd0' : '#5a80b0') : rgb((Math.sin(x * .21 + y * .05) + Math.sin(y * .33 - x * .07) > 1.1) ? '#c4e0f6' : '#9cc8ee')); continue; }
+      const z = w.zone[i], t = z > 9 ? TILE.cloud : w.tiles[i], x = i % WORLD.w, y = Math.floor(i / WORLD.w); if (t === TILE.cloud) { let d = 0; for (let k = 1; k < 4; k++) if (y >= k && w.tiles[i - k * WORLD.w] !== TILE.cloud && w.zone[i - k * WORLD.w] < 10) d = d || k; put(i, d ? rgb(d > 2 ? '#6f9fd0' : '#5a80b0') : rgb((Math.sin(x * .21 + y * .05) + Math.sin(y * .33 - x * .07) > 1.1) ? '#c4e0f6' : '#9cc8ee')); continue; }
       const isle = ISLES[z], seen = !isle || st.been.includes(isle.id), [a, b] = TONE[isle?.look ?? 'ha'] || TONE['']; let c = a; if (!seen) c = (x + y) % 2 ? '#b8cde4' : '#aabfda'; else if (t === 2 || t === 3) c = isle?.look === 'xichviem' ? '#ff8a3c' : '#4a9fd8'; else if (t === 1 || t === 5 || t === 8) c = '#f0dcae'; else if (t === 7) c = '#6a5860'; else if (w.solid[i]) c = b; put(i, rgb(c));
     } g.putImageData(im, 0, 0);
     if (G) for (const k in st.plots) { const [x, y] = k.split(',').map(Number); g.fillStyle = '#8a5a3c'; g.fillRect(x + WORLD.ox, y + WORLD.oy, 1, 1); }
@@ -45,7 +45,7 @@ export function Atlas({ base, st, touch, close, game, go }: Ctx & { go: (z: numb
     {tab === 0 && <><div className="nt-map"><canvas ref={cv} width={WORLD.w} height={WORLD.h} /><i className="me" style={{ left: `${me[0] / WORLD.w * 100}%`, top: `${me[1] / WORLD.h * 100}%` }} />{ISLES.map((i, z) => <button key={i.id} type="button" aria-pressed={z === pick} aria-label={st.been.includes(i.id) ? i.name : 'Vùng đất chưa tới'} style={{ left: `${(i.cx + WORLD.ox) / WORLD.w * 100}%`, top: `${(i.cy + WORLD.oy) / WORLD.h * 100}%` }} onClick={() => setPick(z)}>{st.been.includes(i.id) ? i.name : '?'}</button>)}</div>
       <div className="nt-ask land"><div><b>{been ? q.name : 'Chưa từng tới'}</b><small>{been ? q.about : `Từ nhà bay về phía ${way(pick)}, theo các đốm sáng`}</small></div>{been && <button type="button" className="nt-btn hot" disabled={!!G?.roam.up === false && here === pick} onClick={() => go(pick)}>{here === pick && !G?.roam.up ? 'Đang ở đây' : 'Bay tới'}</button>}</div></>}
     {tab === 1 && <div className="nt-steeds">{MOUNTS.map((m) => { const have = st.mounts.includes(m.id); return <button key={m.id} type="button" disabled={!have} aria-pressed={st.mount === m.id} onClick={() => { st.mount = m.id; touch(); }}><Steed base={base} id={m.id} s={1.5} dim={!have} /><span><b>{m.name}</b><small>{have ? st.mount === m.id ? 'Đang cưỡi' : 'Chạm để cưỡi' : m.how}</small></span></button>; })}</div>}
-    {tab === 2 && <><p className="nt-sum">Tiên tích đã đọc <b>{w.steles.filter((s) => st.lore.includes(s.title)).length}/{w.steles.length}</b></p><div className="nt-tales">{[...w.steles].sort((a, b) => a.z - b.z).map((s) => { const on = st.lore.includes(s.title); return <div key={s.title} className={on ? '' : 'no'}><b>{on ? s.title : '???'}</b><small>{on ? s.text : s.z < ISLES.length ? st.been.includes(ISLES[s.z].id) ? `Còn ở ${ISLES[s.z].name}` : 'Ở một vùng đất xa' : 'Trên một hòn đảo nhỏ'}</small></div>; })}</div></>}
+    {tab === 2 && <><p className="nt-sum">Tiên tích đã đọc <b>{STONE_LIST.filter((s) => st.lore.includes(s.title)).length}/{STONE_LIST.length}</b></p><div className="nt-tales">{STONE_LIST.map((s) => { const on = st.lore.includes(s.title); return <div key={s.title} className={on ? '' : 'no'}><b>{on ? s.title : '???'}</b><small>{on ? s.text : s.z < ISLES.length ? st.been.includes(ISLES[s.z].id) ? `Còn ở ${ISLES[s.z].name}` : 'Ở một vùng đất xa' : 'Trên một hòn đảo trôi'}</small></div>; })}</div></>}
     {tab === 3 && <div className="nt-folk">{NPCS.map((n) => { const on = st.been.includes(n.isle); return <div key={n.id} className={on ? '' : 'no'}>{on ? <Folk base={base} look={n.look} s={1.5} /> : <em>?</em>}<div><b>{on ? n.name : 'Chưa gặp'}</b><small>{on ? `${n.role}, ${ISLES[isleOf(n.isle)].name}` : 'Còn nhiều nơi chưa tới'}</small>{on && <Hearts base={base} n={st.friend[n.id] || 0} />}</div></div>; })}</div>}
   </Box>;
 }

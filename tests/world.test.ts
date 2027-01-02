@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as F from '../lib/farm';
-import { buildWorld, FINDS, findsToday, idx, ISLES, isleOf, MOUNTS, NPCS, TILE, TRAILS, WORLD } from '../lib/world';
+import { buildWorld, FINDS, findsToday, idx, ISLES, isleOf, MOUNTS, NPCS, STONES, TILE, TRAILS, WORLD } from '../lib/world';
 import { PIECES, readSong, songLength } from '../components/minigames/farm/music';
 
 const w = buildWorld(), scene = JSON.parse(fs.readFileSync('public/art/pixel/scene.json', 'utf8'));
@@ -25,7 +25,7 @@ test('favours, treasures and chests: once a day, and friends give something to r
   const s = F.newFarm('f'), q = NPCS.find((n) => n.id === 'tralao')!; assert.equal(F.help(s, q), null);
   for (let d = 1; d <= 3; d++) { s.day = d; const f = F.favor(s, q); s.bag[f.id] = f.n; const r = F.help(s, q)!; assert.ok(r.gold > 0); assert.equal(r.hearts, d); s.bag[f.id] = 99; assert.equal(F.help(s, q), null); assert.equal(r.mount, d === 3 ? 'may' : undefined); } assert.equal(s.mount, 'may');
   const z = isleOf('truc'), [x, y] = F.lying(s, z)[0]; assert.equal(F.gather(s, z, x, y), 'k:mang'); assert.equal(F.gather(s, z, x, y), null); assert.equal(F.lying(s, z).length, 11); const g = s.gold; assert.ok(F.openBox(s, 2)!.gold > 0); assert.ok(s.gold > g); assert.equal(F.openBox(s, 2), null); s.day++; assert.ok(F.openBox(s, 2)); assert.equal(F.lying(s, z).length, 12);
-  for (const t of w.steles) F.learnStone(s, t.title); assert.ok(s.mounts.includes('rong')); s.gold = 5000; assert.ok(!F.buyMount(s, 'holo')); s.gold = 6000; assert.ok(F.buyMount(s, 'holo')); assert.equal(s.gold, 0);
+  for (const t of STONES) F.learnStone(s, t); assert.ok(s.mounts.includes('rong')); s.gold = 5000; assert.ok(!F.buyMount(s, 'holo')); s.gold = 6000; assert.ok(F.buyMount(s, 'holo')); assert.equal(s.gold, 0);
   const back = F.readFarm(JSON.parse(JSON.stringify(s)))!; assert.deepEqual([back.mounts, back.friend, back.lore, back.today, back.bag], [s.mounts, s.friend, s.lore, s.today, s.bag]);
 });
 test('a save from before the cloud sea keeps its place among the errands', () => {

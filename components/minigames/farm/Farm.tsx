@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from 'react';
 import * as F from '@/lib/farm';
 import { SPECIES } from '@/lib/content';
-import { BEAST, SCENE, V } from './art';
+import { BEAST, DECO, SCENE, V } from './art';
+import type { Shop as Place_ } from '@/lib/bazaar';
+import { DecoBar, Market, SellBack, SetBook, Strange, Tray } from './Deco';
 import { Field, Fresh, TreeBox } from './Garden';
 import { FarmGame, type Hud, type RunEnd } from './game';
 import { FarmSound } from './sound';
@@ -10,7 +12,7 @@ import { Atlas, Lore, Talk, Title, type Place, type Stone } from './World';
 
 // Nông Trại Tu Tiên: buttons, panels and the save. The land (game.ts) and the terraces over the clouds (sky.ts) are one canvas. The save stays in this browser.
 const SAVE = 'tutien-nt-save', HUSH = 'tutien-nt-quiet', SONG = 'tutien-nt-music';
-type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | 'pause' | 'map' | 'field' | 'tree' | null;
+type Panel = 'chest' | 'shop' | 'bed' | 'gate' | 'bag' | 'beasts' | 'help' | 'pause' | 'map' | 'field' | 'tree' | 'sets' | null;
 type Caught = { sp: string; mut: boolean; how: 'new' | 'same' | 'full' };
 export type FarmProps = { base?: string; back?: ReactNode; sound?: (n: string) => void; wake?: () => void; muted?: () => boolean; hold?: (on: boolean) => void; songs?: () => boolean };   // hold: the page's own playlist waits while this is open; songs: whether the player has music on there
 const read = (): F.Farm | null => { try { return F.readFarm(JSON.parse(localStorage.getItem(SAVE) || 'null')); } catch { return null; } };
@@ -48,7 +50,9 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted, hold
 
   const open = !!(talk || stone || panel || caught || morning || learn || over);
   useEffect(() => { const g = game.current; if (!g || !hud) return; g.paused = open; if (open) { g.clearInput(); if (nub.current) nub.current.style.opacity = '0'; pad.current = null; } }, [open, hud]);
-  const [deco, setDeco] = useState(false), arrange = (on: boolean) => { wake(); setDeco(on); game.current?.arrange(on); };
+  const [deco, setDeco] = useState(false), arrange = (on: boolean) => { wake(); setDeco(on); game.current?.arrange(on); }, tune = (n: string) => snd.current?.(n);
+  /** From a shop straight to the land, with the thing in hand. */
+  const setOut = (id: string) => { const g = game.current; if (!g) return; setPanel(null); g.paused = false; if (!deco) arrange(true); const [k, v] = id.split(':'); if (v) g.paint({ t: k === 'nen' ? 'floor' : 'fence', id: v }); else g.take(id); };
   const show = (p: Panel) => { game.current?.clearInput(); setPanel(p); };
   const close = () => { game.current?.refreshPals(); game.current?.check(); setPanel(null); };
   const touch = () => { if (st) { write(st); game.current?.push(); redraw((n) => n + 1); } };
@@ -56,16 +60,17 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted, hold
   const wakeUp = () => { setMorning(null); game.current?.wake(); game.current?.check(); };
 
   // the stick appears where the thumb lands, anywhere on the picture
-  const down = (e: PE) => { if (open || pad.current) return; wake(); pad.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); const n = nub.current!; n.style.opacity = '0'; n.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; (n.firstChild as HTMLElement).style.transform = ''; };
-  const move = (e: PE) => { const d = pad.current; if (!d || d.id !== e.pointerId) return; let x = e.clientX - d.x, y = e.clientY - d.y; const m = Math.hypot(x, y), R = 34; if (!d.far) { if (m < 9) return; d.far = true; nub.current!.style.opacity = '1'; } if (m > R) { x *= R / m; y *= R / m; if (m > R * 1.7) { d.x = e.clientX - x * 1.7; d.y = e.clientY - y * 1.7; nub.current!.style.transform = `translate(${d.x}px, ${d.y}px)`; } } (nub.current!.firstChild as HTMLElement).style.transform = `translate(${x}px, ${y}px)`; game.current?.setStick(x / R, y / R); };
-  const up = (e: PE) => { const d = pad.current; if (d?.id !== e.pointerId) return; if (!d.far && e.type === 'pointerup' && performance.now() - d.t < 450) { const r = stage.current!.getBoundingClientRect(); game.current?.tapAt(d.x0 - r.left, d.y0 - r.top); } pad.current = null; game.current?.setStick(0, 0); nub.current!.style.opacity = '0'; };
+  const spot = (e: PE): [number, number] => { const r = stage.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const down = (e: PE) => { if (open || pad.current) return; wake(); if (deco) { pad.current = { id: e.pointerId, x: 0, y: 0, x0: 0, y0: 0, t: 0, far: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); game.current?.touch('down', ...spot(e)); return; } pad.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); const n = nub.current!; n.style.opacity = '0'; n.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; (n.firstChild as HTMLElement).style.transform = ''; };
+  const move = (e: PE) => { const d = pad.current; if (!d || d.id !== e.pointerId) return; if (deco) { game.current?.touch('move', ...spot(e)); return; } let x = e.clientX - d.x, y = e.clientY - d.y; const m = Math.hypot(x, y), R = 34; if (!d.far) { if (m < 9) return; d.far = true; nub.current!.style.opacity = '1'; } if (m > R) { x *= R / m; y *= R / m; if (m > R * 1.7) { d.x = e.clientX - x * 1.7; d.y = e.clientY - y * 1.7; nub.current!.style.transform = `translate(${d.x}px, ${d.y}px)`; } } (nub.current!.firstChild as HTMLElement).style.transform = `translate(${x}px, ${y}px)`; game.current?.setStick(x / R, y / R); };
+  const up = (e: PE) => { const d = pad.current; if (d?.id !== e.pointerId) return; if (deco) { pad.current = null; game.current?.touch('up', ...spot(e)); return; } if (!d.far && e.type === 'pointerup' && performance.now() - d.t < 450) { const r = stage.current!.getBoundingClientRect(); game.current?.tapAt(d.x0 - r.left, d.y0 - r.top); } pad.current = null; game.current?.setStick(0, 0); nub.current!.style.opacity = '0'; };
   useEffect(() => {
     const wild_ = () => game.current?.mode === 'sky';
     const K: Record<string, string> = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
     const on = (e: KeyboardEvent) => {
       const g = game.current; if (!g) return; const isDown = e.type === 'keydown';
       if (open) { if (isDown && e.code === 'Escape') { if (panel) close(); setTalk(''); setStone(null); } return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyB') show('bag'); if (e.code === 'KeyT' && !wild_() && !game.current?.roam.away) arrange(!deco); if (e.code === 'KeyM' && !wild_() && !deco) show('map'); }
+      if (deco && isDown && e.code === 'Escape') { arrange(false); return; } if (K[e.code]) { g.key(K[e.code], isDown); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { if (!e.repeat) { wake(); g.hold(isDown); } e.preventDefault(); } else if (isDown && !e.repeat) { if (e.code === 'KeyB') show('bag'); if (e.code === 'KeyT' && !wild_() && !game.current?.roam.away) arrange(!deco); if (e.code === 'KeyM' && !wild_() && !deco) show('map'); }
     };
     addEventListener('keydown', on); addEventListener('keyup', on); return () => { removeEventListener('keydown', on); removeEventListener('keyup', on); };
   });
@@ -83,38 +88,39 @@ export function Farm({ base = '/art/pixel', back, sound, wake: stir, muted, hold
   );
   const h = hud, q = F.QUESTS[st.quest], wild = h?.mode === 'sky';
   return (
-    <main className={`nt${wild ? ' wild' : ''}`}>
+    <main className={`nt${wild ? ' wild' : ''}${deco ? ' deco' : ''}`}>
       <div ref={stage} className="nt-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><canvas ref={cv} /></div>
       <div ref={nub} className="nt-stick" aria-hidden="true"><i /></div>
       {h && <>
-        <header className="nt-top">
+        {deco && h.view && <DecoBar view={h.view} done={() => arrange(false)} book={() => show('sets')} shop={() => { if (game.current) game.current.roam.where = 'nha'; show('shop'); }} />}
+        {!deco && <header className="nt-top">
           <div className="nt-line"><div className="nt-back">{back}</div>
             {wild ? <span className="nt-chip">{F.regionOf(h.floor).name} {h.room}/{F.ROOMS}</span> : <span className="nt-chip">{F.SEASONS[F.seasonOf(h.day)]} {F.dayOf(h.day)} · {clock(h.min)}{h.rain ? ' · Mưa' : ''}</span>}
             <span className="nt-chip gold"><Icon base={base} id="vang" s={1} />{fmt(h.gold)}</span></div>
           {wild ? <div className="nt-bars"><b>Ngộ {h.step}</b><Bar c="#a4e4ff" v={h.stepPct} m={100} t="Cảm ngộ" bare /></div> : <div className="nt-bars"><b>Lv{h.lv}</b><Bar c="#ffd35e" v={h.xp} m={100} t="Kinh nghiệm" bare />{h.aura > 0 && <b className="nt-aura">Linh khí {h.aura}</b>}</div>}
           {h.lord ? <div className="nt-lord"><b>{h.lord.name}</b><span><i style={{ transform: `scaleX(${h.lord.hp})` }} /></span></div>
             : wild ? <p className="nt-quest">{h.open ? h.room === F.REST ? 'Nghỉ chân bên lư hương' : 'Cổng đã mở' : `Còn ${h.left} yêu thú`}</p> : h.away && h.note && st.quest !== 4 && st.quest !== 5 && st.quest !== 6 ? <p className="nt-quest">{h.note}</p> : q && <p className="nt-quest">{q.text} <b>{Math.min(q.n, st.done[q.k] || 0)}/{q.n}</b></p>}
-        </header>
-        <nav className="nt-side">
+        </header>}
+        {!deco && <nav className="nt-side">
           {wild ? <><button type="button" aria-label="Tạm dừng" onClick={() => show('pause')}><em>II</em><small>Dừng</small></button>
             {!!st.bag.dan && h.hp < h.maxHp && <button type="button" aria-label="Dùng Hồi Nguyên Đan" onClick={() => game.current?.sky.potion()}><Icon base={base} id="dan" /><small>{st.bag.dan}</small></button>}</>
             : <><button type="button" aria-label="Túi đồ" onClick={() => show('bag')}><Icon base={base} id="hat" /><small>Túi</small></button>
               <button type="button" aria-label="Linh thú" onClick={() => show('beasts')}><Icon base={base} id="tim" /><small>Thú</small></button>
-              {!deco && <button type="button" aria-label="Bản đồ Vân Hải" onClick={() => show('map')}><Icon base={base} id="map" /><small>Bản đồ</small></button>}
-              {(!h.away || deco) && <button type="button" aria-label="Trang trí nông trại" aria-pressed={deco} onClick={() => arrange(!deco)}><Icon base={base} id="build:bonsai" s={.8} /><small>{deco ? 'Xong' : 'Bày'}</small></button>}
+              {<button type="button" aria-label="Bản đồ Vân Hải" onClick={() => show('map')}><Icon base={base} id="map" /><small>Bản đồ</small></button>}
+              {!h.away && <button type="button" aria-label="Trang trí nông trại" onClick={() => arrange(true)}><Icon base={base} id="build:bonsai" s={.8} /><small>Bày</small></button>}
               <button type="button" aria-label="Hướng dẫn" onClick={() => show('help')}><em>?</em><small>Giúp</small></button></>}
-        </nav>
-        {!wild && deco && <Tray base={base} st={st} ghost={h.ghost} take={(k) => game.current?.take(k)} put={() => { game.current?.put(); touch(); }} stow={() => game.current?.stow()} />}
+        </nav>}
+        {!wild && deco && <Tray base={base} st={st} hud={h} take={(k) => game.current?.take(k)} paint={(b) => game.current?.paint(b)} flip={() => game.current?.flip()} put={() => { game.current?.put(); touch(); }} stow={() => game.current?.stow()} shelve={() => { game.current?.shelve(); touch(); }} shop={() => { if (game.current) game.current.roam.where = 'nha'; show('shop'); }} />}
         {!wild && !deco && <div className="nt-pad">
           <button type="button" className={`nt-b big${h.act.kind === 'sit' || h.act.kind === 'up' || !h.act.kind ? ' off' : ''}`} aria-label={h.act.label || 'Hành động'} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}>{h.act.icon === 'sit' ? <Sit base={base} who={`${st.sex}${st.fit}`} /> : h.act.icon && <Icon base={base} id={h.act.icon === 'nha' ? 'build:house' : h.act.icon === 'hom' ? 'build:chest' : h.act.icon} s={2} />}<b>{h.act.label || 'Đi dạo'}</b></button>
         </div>}
       </>}
       {say && <div key={say.id} className="nt-say" role="status">{say.icon && <Icon base={base} id={say.icon} s={1} />}<span>{say.text}</span></div>}
-      {panel === 'bag' && <Bag {...ctx} />}{panel === 'chest' && <Chest {...ctx} />}{panel === 'shop' && <Shop {...ctx} />}{panel === 'beasts' && <Beasts {...ctx} />}{panel === 'help' && <Help {...ctx} songless={songless} song={song} quiet={quiet} mute={() => { hush.current = !hush.current; setQuiet(hush.current); try { localStorage.setItem(HUSH, hush.current ? '1' : '0'); } catch {} ears.current?.wake(); }} onNew={() => { game.current?.stop(); try { localStorage.removeItem(SAVE); } catch {} setPanel(null); setHud(null); setSt(null); }} />}
+      {panel === 'bag' && <Bag {...ctx} />}{panel === 'chest' && <Chest {...ctx} />}{panel === 'shop' && <Shop {...ctx} at={game.current?.roam.where || 'nha'} go={setOut} tell={tune} />}{panel === 'sets' && <SetBook {...ctx} />}{panel === 'beasts' && <Beasts {...ctx} />}{panel === 'help' && <Help {...ctx} songless={songless} song={song} quiet={quiet} mute={() => { hush.current = !hush.current; setQuiet(hush.current); try { localStorage.setItem(HUSH, hush.current ? '1' : '0'); } catch {} ears.current?.wake(); }} onNew={() => { game.current?.stop(); try { localStorage.removeItem(SAVE); } catch {} setPanel(null); setHud(null); setSt(null); }} />}
       {panel === 'map' && <Atlas {...ctx} go={(z) => { setPanel(null); wake(); if (game.current) { game.current.paused = false; game.current.roam.jump(z); } }} />}
       {talk && <Talk {...ctx} key={talk} id={talk} tell={(n) => snd.current?.(n)} close={() => { setTalk(''); game.current?.check(); }} />}{stone && <Lore base={base} q={stone} close={() => { setStone(null); game.current?.check(); }} />}
       {panel === 'field' && <Field {...ctx} />}{panel === 'tree' && <TreeBox {...ctx} />}{bloom && !open && <Fresh key={bloom} base={base} st={st} id={bloom} />}
-      {place && !open && <Title key={place.id} p={place} />}
+      {place && !open && !deco && <Title key={place.id} p={place} />}
       {panel === 'bed' && <Box title="Nhà tranh" close={close}><p>Ngủ tới sáng mai. Linh thảo cứ lớn trong lúc bạn ngủ.</p><button type="button" className="nt-btn hot" onClick={sleep}>Đi ngủ</button><h3>Thay áo</h3><div className="nt-fits">{[0, 1, 2, 3].map((k) => <button key={k} type="button" aria-pressed={st.fit === k} aria-label={`Bộ áo ${k + 1}`} onClick={() => { st.fit = k; game.current?.dress(); touch(); }}><Hero base={base} who={`${st.sex}${k}`} s={2} /></button>)}</div></Box>}
       {panel === 'gate' && <Box title="Vân Đài" close={close}><p>Mười đài đá trên mây. Kéo để đi và né, <b>phi kiếm tự bắn</b>, đứng yên thì bắn nhanh hơn. Mỗi chuyến học thần thông mới, nhặt được gì đều mang về.</p><div className="nt-floors">{F.REGIONS.map((r, i) => { const top = Math.floor(st.deep / F.ROOMS), k = top < F.REGIONS.length ? (i <= top ? i : -1) : Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i <= top ? Math.floor(top / F.REGIONS.length) * F.REGIONS.length + i : (Math.floor(top / F.REGIONS.length) - 1) * F.REGIONS.length + i; return <button key={r.key} type="button" disabled={k < 0} style={{ backgroundImage: `url(${base}/sky_${r.key}.png${V})` }} onClick={() => { setPanel(null); game.current?.enter(k * F.ROOMS + 1); }}><b>{k < 0 ? 'Chưa mở' : r.name}</b>{k >= 0 && <small>{k < top ? 'Đã vượt' : 'Đang tới'}{k >= F.REGIONS.length ? ` · vòng ${Math.floor(k / F.REGIONS.length) + 1}` : ''}</small>}</button>; })}</div></Box>}
       {panel === 'pause' && game.current && <Box title="Tạm dừng" close={close}><Lessons base={base} have={game.current.sky.have} /><div className="nt-two"><button type="button" className="nt-btn hot" onClick={close}>Đi tiếp</button><button type="button" className="nt-btn" onClick={() => { setPanel(null); game.current?.sky.leave(); }}>Về nhà</button></div></Box>}
@@ -132,7 +138,7 @@ const Lessons = ({ base, have }: { base: string; have: F.Learned }) => { const k
 export type Ctx = { base: string; st: F.Farm; touch: () => void; close: () => void; game: React.RefObject<FarmGame | null> };
 export const cell = (url: string, x: number, y: number, w: number, h: number, W: number, H: number, s: number): CSSProperties => ({ width: w * s, height: h * s, backgroundImage: `url(${url})`, backgroundPosition: `${-x * s}px ${-y * s}px`, backgroundSize: `${W * s}px ${H * s}px` });
 export function Icon({ base, id, s = 1.5 }: { base: string; id: string; s?: number }) {
-  const [k, v] = id.split(':'); if (k === 'five') return <span className="nt-five" aria-hidden="true">{(['M', 'H', 'O', 'K', 'T'] as const).map((e) => <i key={e} style={{ background: F.EL_RGB[e] }} />)}</span>; if (k === 'map') return <i className="nt-px nt-mapicon" />; if (k === 'folk') return <i className="nt-px" style={cell(`${base}/folk.png${V}`, 3, Number(v) * 40, 26, 24, 224, 600, s * .95)} />;
+  const [k, v] = id.split(':'); if (k === 'five') return <span className="nt-five" aria-hidden="true">{(['M', 'H', 'O', 'K', 'T'] as const).map((e) => <i key={e} style={{ background: F.EL_RGB[e] }} />)}</span>; if (k === 'd') return <i className="nt-px" style={{ ...cell(`${base}/decor.png${V}`, ...(DECO.decor[v] as [number, number, number, number]), DECO.size[0], DECO.size[1], Math.min(1.5, 22 * s / Math.max(DECO.decor[v][2], DECO.decor[v][3]))) }} />; if (k === 'map') return <i className="nt-px nt-mapicon" />; if (k === 'folk') return <i className="nt-px" style={cell(`${base}/folk.png${V}`, 3, Number(v) * 40, 26, 24, 224, 600, s * .95)} />;
   if (k === 'world') { const r = SCENE.world[v], z = Math.min(s * 1.2, 30 * s / Math.max(r[2], r[3])); return <i className="nt-px" style={cell(`${base}/world.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.world[0], SCENE.size.world[1], z)} />; }
   if (k === 'build') { const r = SCENE.build[v], z = v === 'house' ? .17 * s : v === 'chest' ? .7 * s : s; return <i className="nt-px" style={cell(`${base}/build.png${V}`, r[0], r[1], r[2], r[3], SCENE.size.build[0], SCENE.size.build[1], z)} />; }
   if (k === 'h' || k === 'H') return <i className={`nt-px${k === 'H' ? ' rare' : ''}`} style={cell(`${base}/herbs.png${V}`, 54, SCENE.herbs.indexOf(v) * 26, 18, 26, 72, SCENE.herbs.length * 26, s * .85)} />;
@@ -157,12 +163,15 @@ function Chest({ base, st, touch, close }: Ctx) {
     {have.length ? <div className="nt-grid">{have.map((k) => <button key={k} type="button" className="nt-cell" onClick={() => { F.sell(st, k, 1); touch(); }}><Icon base={base} id={k} s={2} /><b>{F.itemName(k)}</b><small>{F.sellPrice(k)} vàng</small><em>{st.bag[k]}</em></button>)}</div> : <p className="nt-none">Trong túi chưa có gì để bán</p>}
     <p className="nt-sum"><Icon base={base} id="vang" s={1} /> <b>{fmt(st.gold)}</b> vàng</p></Box>;
 }
-function Shop({ base, st, touch, close, game }: Ctx) {
+function Shop(all: Ctx & { at: Place_; go: (id: string) => void; tell: (n: string) => void }) {
+  const { base, st, touch, close, game, at, go, tell } = all, far = at === 'may' || at === 'thuyen', tabs = far ? ['Mua', 'Bán lại'] : ['Mua', 'Bán lại', 'Hộp lạ', 'Đồ nghề'], name = { nha: 'Tiệm', tran: 'Kỳ Trân Các', may: 'Sạp trên mây', thuyen: 'Thương thuyền' }[at];
   const [tab, setTab] = useState(0); const line = (id: string, name: string, note: string, n: number, pic: ReactNode, lock = '') => { const c = F.shopPrice(id) * n; return <div key={id + n} className="nt-row">{pic}<div><b>{name}</b><small>{note}</small></div><button type="button" className="nt-btn" disabled={!!lock || st.gold < c} onClick={() => { F.buy(st, id, n); touch(); }}>{lock || <><Icon base={base} id="vang" s={1} />{fmt(c)}</>}</button></div>; };
-  return <Box title="Tiệm" close={close} wide><p className="nt-sum"><Icon base={base} id="vang" s={1} /> <b>{fmt(st.gold)}</b> vàng</p>
-    <div className="nt-tabs" role="tablist">{['Nâng cấp', 'Phù, đan'].map((t, i) => <button key={t} type="button" role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{t}</button>)}</div>
-    {tab === 1 && <>{F.PHU.map((f) => line(f.id, f.name, f.mul === 1 ? 'Thu phục yêu thú' : `Dễ thu phục gấp ${String(f.mul).replace('.', ',')}`, 1, <Icon base={base} id={f.id} s={2} />, st.lv < f.lv ? `Lv${f.lv}` : ''))}{line('dan', F.DAN.name, 'Hồi nửa sinh lực', 1, <Icon base={base} id="dan" s={2} />)}</>}
-    {tab === 0 && (Object.keys(F.UPGRADES) as F.Tool[]).map((t) => { const u = F.UPGRADES[t], lv = st.tools[t], c = F.nextCost(st, t); return <div key={t} className="nt-row"><Icon base={base} id={t === 'chuong' ? 'build:post' : t} s={2} /><div><b>{u.name} {lv}{c ? ` → ${lv + 1}` : ''}</b><small>{c ? u.note[lv] : `${u.note[lv - 1]}, cao nhất`}</small>{c && <small className="nt-cost">{[['go', c.go, st.bag.go || 0, 'gỗ'], ['da', c.da, st.bag.da || 0, 'đá'], ['e', c.e, F.essences(st), 'tinh']].filter((x) => x[1]).map((x) => <span key={x[0] as string} className={(x[2] as number) < (x[1] as number) ? 'no' : ''}>{x[2]}/{x[1]} {x[3]}</span>)}</small>}</div>{c && <button type="button" className="nt-btn" disabled={!F.canUp(st, t)} onClick={() => { F.upgrade(st, t); if (t === 'cuoc') game.current?.opened(); touch(); }}><Icon base={base} id="vang" s={1} />{fmt(c.gold)}</button>}</div>; })}
+  return <Box title={name} close={close} wide>
+    <div className="nt-tabs" role="tablist">{tabs.map((t, i) => <button key={t} type="button" role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{t}</button>)}</div>
+    {tab === 0 && <Market {...all} />}{tab === 1 && <SellBack {...all} />}{tab === 2 && <Strange {...all} go={go} tell={tell} />}
+    {tab === 3 && <p className="nt-sum"><Icon base={base} id="vang" s={1} /> <b>{fmt(st.gold)}</b> vàng</p>}
+    {tab === 3 && (Object.keys(F.UPGRADES) as F.Tool[]).map((t) => { const u = F.UPGRADES[t], lv = st.tools[t], c = F.nextCost(st, t); return <div key={t} className="nt-row"><Icon base={base} id={t === 'chuong' ? 'build:post' : t} s={2} /><div><b>{u.name} {lv}{c ? ` → ${lv + 1}` : ''}</b><small>{c ? u.note[lv] : `${u.note[lv - 1]}, cao nhất`}</small>{c && <small className="nt-cost">{[['go', c.go, st.bag.go || 0, 'gỗ'], ['da', c.da, st.bag.da || 0, 'đá'], ['e', c.e, F.essences(st), 'tinh']].filter((x) => x[1]).map((x) => <span key={x[0] as string} className={(x[2] as number) < (x[1] as number) ? 'no' : ''}>{x[2]}/{x[1]} {x[3]}</span>)}</small>}</div>{c && <button type="button" className="nt-btn" disabled={!F.canUp(st, t)} onClick={() => { F.upgrade(st, t); if (t === 'cuoc') game.current?.opened(); touch(); }}><Icon base={base} id="vang" s={1} />{fmt(c.gold)}</button>}</div>; })}
+    {tab === 3 && <>{F.PHU.map((f) => line(f.id, f.name, f.mul === 1 ? 'Thu phục yêu thú' : `Dễ thu phục gấp ${String(f.mul).replace('.', ',')}`, 1, <Icon base={base} id={f.id} s={2} />, st.lv < f.lv ? `Lv${f.lv}` : ''))}{line('dan', F.DAN.name, 'Hồi nửa sinh lực', 1, <Icon base={base} id="dan" s={2} />)}</>}
   </Box>;
 }
 function Beasts({ base, st, touch, close }: Ctx) {
@@ -180,7 +189,7 @@ function Beasts({ base, st, touch, close }: Ctx) {
 function Help({ close, onNew, quiet, mute, songless, song }: Ctx & { onNew: () => void; quiet: boolean; mute: () => void; songless: boolean; song: () => void }) {
   const [sure, setSure] = useState(false);
   return <Box title="Cách chơi" close={close}><ul>
-    <li><b>Đi:</b> kéo ngón tay, hoặc chạm vào chỗ muốn tới.</li><li><b>Ruộng:</b> cứ đi qua là tự hái và tự gieo năm màu. Hai màu cạnh nhau thỉnh thoảng pha ra giống mới.</li><li><b>Sang mùa:</b> chỉ cây đã chín ở lại.</li><li><b>Bán:</b> đi ngang Hòm Giao.</li><li><b>Bay:</b> bước khỏi rìa đảo. Nơi đã tới thì chạm trên Bản đồ.</li><li><b>Cây Thế Giới:</b> đem báu vật nhặt ở Vân Hải tới gần, cây tự nhận.</li><li><b>Vân Đài:</b> phi kiếm tự bắn, chỉ cần né vệt đỏ.</li><li><b>Tọa thiền:</b> thời gian trôi nhanh, gió chơi nhạc trên ruộng.</li></ul>
+    <li><b>Đi:</b> kéo ngón tay, hoặc chạm vào chỗ muốn tới.</li><li><b>Ruộng:</b> cứ đi qua là tự hái và tự gieo năm màu. Hai màu cạnh nhau thỉnh thoảng pha ra giống mới.</li><li><b>Sang mùa:</b> chỉ cây đã chín ở lại.</li><li><b>Bán:</b> đi ngang Hòm Giao.</li><li><b>Vật cản:</b> cứ đi thẳng vào, nhân vật tự nhảy, lướt hay bay qua.</li><li><b>Bay:</b> bước khỏi rìa đảo. Nơi đã tới thì chạm trên Bản đồ. Đảo nhỏ mỗi sáng trôi chỗ khác.</li><li><b>Bày trí:</b> nút Bày ở nhà. Giá tiệm đổi bốn buổi một ngày, hàng đổi mỗi sáng. Bốn món cùng bộ sẽ hiện linh cảnh.</li><li><b>Cây Thế Giới:</b> đem báu vật nhặt ở Vân Hải tới gần, cây tự nhận.</li><li><b>Vân Đài:</b> phi kiếm tự bắn, chỉ cần né vệt đỏ.</li><li><b>Tọa thiền:</b> thời gian trôi nhanh, gió chơi nhạc trên ruộng.</li></ul>
     <div className="nt-half"><button type="button" className="nt-btn" aria-pressed={!songless} onClick={song}>Nhạc: {songless ? 'Tắt' : 'Bật'}</button><button type="button" className="nt-btn" aria-pressed={!quiet} onClick={mute}>Âm thanh: {quiet ? 'Tắt' : 'Bật'}</button></div>
     <button type="button" className="nt-btn" onClick={() => sure ? onNew() : setSure(true)}>{sure ? 'Xóa hết và chơi lại?' : 'Chơi lại từ đầu'}</button></Box>;
 }
@@ -198,16 +207,4 @@ function Over({ base, st, o, have, go }: { base: string; st: F.Farm; o: RunEnd; 
     <div className="nt-stand trip" style={{ backgroundImage: `url(${base}/sky_${F.regionOf(o.floor).key}.png${V})` }}>{o.won ? <i className="nt-px nt-cheer" style={{ width: 96, height: 120, backgroundImage: `url(${base}/hero_${st.sex}${st.fit}.png${V})`, backgroundSize: '1536px 480px' }} /> : <i className="nt-px" style={{ width: 96, height: 120, backgroundImage: `url(${base}/hero_${st.sex}${st.fit}.png${V})`, backgroundSize: '1536px 480px', backgroundPosition: '0 -360px' }} />}{o.tamed.map((n, i) => <Beast key={n + i} base={base} name={n} go />)}</div>
     <p>{o.rooms} đài, hạ {o.kills} yêu thú.{o.won ? ' Cổng sang vùng mới đã mở.' : ''}</p>{loot.length > 0 && <div className="nt-loot">{loot.map((k) => <span key={k}><Icon base={base} id={k} />{fmt(o.loot[k])}</span>)}</div>}
     <Lessons base={base} have={have} /><button type="button" className="nt-btn hot" onClick={go}>Về nông trại</button></div></section></div>;
-}
-/** Arranging the land: a strip of pieces to choose from, and where to put the one in hand. */
-function Tray({ base, st, ghost, take, put, stow }: { base: string; st: F.Farm; ghost: Hud['ghost']; take: (k: string) => void; put: () => void; stow: () => void }) {
-  return <div className="nt-tray">
-    {ghost ? <div className="nt-hand"><b>{F.decorOf(ghost.k).name}</b><small>{ghost.ok ? ghost.have ? 'Có sẵn' : `${fmt(F.decorOf(ghost.k).price)} vàng` : 'Chỗ này vướng'}</small><button type="button" className="nt-btn" onClick={stow}>Cất</button><button type="button" className="nt-btn hot" disabled={!ghost.ok || (!ghost.have && st.gold < F.decorOf(ghost.k).price)} onClick={put}>Đặt</button></div>
-      : <p>Chọn một món để bày, hoặc chạm món đã bày để dời</p>}
-    <div className="nt-strip">{F.DECOR.map((d) => { const open = F.decorOpen(st, d.id), have = st.store[d.id] || 0; return <button key={d.id} type="button" disabled={!open && !have} aria-pressed={ghost?.k === d.id} aria-label={d.name} onClick={() => take(d.id)}><Piece base={base} st={st} d={d} /><small>{have ? `Có ${have}` : open ? fmt(d.price) : `Vượt ${d.after} vùng`}</small></button>; })}</div>
-  </div>;
-}
-function Piece({ base, st, d }: { base: string; st: F.Farm; d: F.DecorKind }) {
-  const r = (d.build ? SCENE.build : SCENE.things)[d.id], size = d.build ? SCENE.size.build : SCENE.size.things, z = Math.min(1.5, 46 / r[3], 52 / r[2]), key = F.SEASON_KEY[F.seasonOf(st.day)];
-  return <i className="nt-px" style={d.build ? cell(`${base}/build.png${V}`, r[0], r[1], r[2], r[3], size[0], size[1], z) : cell(`${base}/things_${key}.png${V}`, r[0], r[1], r[2], r[3], size[0], size[1], z)} />;
 }

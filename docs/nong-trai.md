@@ -31,7 +31,19 @@ Một bản đồ liền mạch 300 × 284 ô trên biển mây, không màn hì
 - **Sưu tầm:** 8 thứ để cưỡi, 22 tiên tích (đọc đủ được Thanh Long), gặp linh thú hoang để mở tên trong đồ giám. Không có gì bắt buộc, không có gì mất đi nếu bỏ lỡ.
 - **Bản đồ** (nút Bản đồ hoặc phím M): vùng đã tới thì bay thẳng tới được. Thiên Cung có Gương Trời để về nhà.
 - `buildWorld()` dựng thế giới từ số cố định nên ai cũng thấy như nhau. Dời hay thêm gì thì chạy `tests/world.test.ts`: kiểm tra mọi người, bia, rương, chỗ ngồi đều tới được.
+- **Đảo trôi** (`drift` trong `world.ts`): mỗi sáng khoảng 17 đảo nhỏ ở chỗ mới, mười kiểu (rương, bia, vườn quả, linh tinh, sạp hàng, suối ấm, hạt giống, phế viên có nội thất, linh thú, cổng trăng). Không có trên bản đồ. `buildWorld(day)` ghép chúng lên mười vùng đất cố định.
+- **Sự kiện khi bay** (`flight.ts`): đèn trời chở quà, mưa sao băng, đàn hạc, vòng linh quang, Kim Long, cá chép nhảy mây, thương thuyền. Mỗi lúc một sự kiện, bỏ qua cũng không sao.
 - Đất được vẽ sẵn theo mảnh 16 × 16 ô, giữ 60 mảnh gần nhất.
+
+## Trang trí đảo (`lib/decor.ts`, `lib/bazaar.ts`, `Deco.tsx`)
+- **Danh mục** (`decor.ts`): 8 bộ × 8 món (`<bộ>_<dáng>`: ghe, den, ban, co, chau, binh, lon1, lon2), 19 món cây cảnh cũ, 8 nền (`nen:`), 5 hàng rào (`rao:`). Nền và rào mua một lần, vẽ không giới hạn. `w`, `h` là số ô món chiếm; `gap` là đi xuyên được; `sit` là ngồi được.
+- **Giá** (`bazaar.ts`, `rate`): một ngày bốn buổi, mỗi bộ có sóng riêng, từ 0,55 đến 1,7 lần giá gốc, tính từ hạt giống nên hỏi lại không đổi. Bán lại được 60% giá lúc đó.
+- **Kệ hàng** đổi mỗi sáng: tiệm nhà 6 món, Kỳ Trân Các ở trấn 9, sạp trên mây 4 (rẻ 30%), thương thuyền 3 món lớn (rẻ 20%). **Hộp lạ**: 3 hộp một ngày, luôn ra món chưa có.
+- **Cảnh đảo** 1 đến 5 sao (`scenery`), mỗi sao một quà và một vị khách dạo chơi biết khen và cho vàng. 4 món khác nhau cùng bộ thì hiện linh cảnh.
+- **Bày:** kéo để dời, chạm để nhặt hay đặt, kéo đất trống để ngắm; nền, rào, dọn cây thì kéo ngón tay. Thoát bằng nút Xong hoặc Esc; món đang cầm về chỗ cũ.
+
+## Vượt vật cản (`vault` trong `game.ts`)
+Đẩy thẳng vào vật cản là tự qua: thấp thì nhảy (có lúc lộn vòng), thân cây thì lướt, nước thì đạp nước, nhà và vách núi thì bay kiếm; lách qua góc thì nép người. Chỉ ở ngoài trận.
 
 ## Nhạc (`music.ts`)
 Sáu khúc soạn riêng, ngũ cung Rê trưởng, máy tự chơi bằng Web Audio (đàn tranh, sáo trúc, dàn dây, trầm, trống): nhà, phố chợ, núi cao, nơi tĩnh lặng, bay, Vân Đài. Đổi vùng thì khúc cũ nhỏ dần, khúc mới vào. Nhạc của trang web tự ngừng khi vào đây và chơi tiếp khi rời đi (`getAudio().hold`), không đổi cài đặt của người chơi. Tắt bật riêng trong Giúp (`tutien-nt-music`).
@@ -53,6 +65,7 @@ Nhìn xa gấp đôi ở nhà (người và thú nhỏ bằng một nửa), đà
 - Dừng hẳn khi mở bảng hoặc ẩn trang.
 
 ## Hình
+- `python3 scripts/gen-pixel-decor.py`: nội thất, nền, hàng rào, đèn trời, hộp lạ. Dùng lại cọ vẽ của `gen-pixel-scene.py`.
 - `python3 scripts/gen-pixel-hero.py`: nhân vật 32 × 40, 8 bộ áo, mỗi bộ 56 khung (thở, đi 6 khung, làm việc, xuất kiếm, tọa thiền, giơ tay, vui).
 - `python3 scripts/gen-pixel-scene.py`: đất, cây theo bốn mùa và năm vùng, nhà, thác, đình, cầu, trời mây và đài đá, cá koi, bướm, chim, hạc, phi kiếm, 20 hình thần thông. Chạy sau `gen-pixel-hero.py` cũng được, hai bộ không phụ thuộc nhau.
 - `python3 scripts/gen-pixel-beasts.py <isnet-general-use.onnx> [id ...]`: linh thú từ `public/art/monsters`, mỗi con 8 khung, sáu kiểu thân (`KIND`). Con mới mà quay mặt sang trái thì thêm vào `LEFT`.
