@@ -193,3 +193,5 @@ html:has(.nt) { overflow: hidden; scrollbar-gutter: auto; }
 .nt-sets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; } .nt .nt-sets button { display: grid; place-items: center; gap: 2px; min-height: 52px; padding: 3px 0; background: #ead3a2; box-shadow: 0 0 0 2px var(--wood); } .nt .nt-sets button[aria-selected='true'] { background: #ffe9a0; box-shadow: 0 0 0 3px #c8503f; } .nt-sets small { font-size: 16px; line-height: 14px; }
 @media (prefers-reduced-motion: reduce) { .nt-strange .ray, .nt-strange.shake .box { animation: none; } }
 .nt.deco .nt-say { bottom: auto; top: calc(78px + env(safe-area-inset-top)); } .nt-strange.open > .nt-floor { scale: 2; } .nt-strip .more .nt-px { align-self: center; }
+.nt-auto { display: flex; align-items: center; gap: 8px; padding: 0 12px; } .nt-auto > p { flex: 1; margin: 0; font-size: 18px; line-height: 17px; } .nt-auto .hot { flex: 1; } .nt .nt-auto .nt-btn { padding-left: 10px; padding-right: 10px; }
+.nt-tray.deco.drop { background: #ffe9a0; } .nt-tray.deco .nt-drop { display: grid; place-items: center; min-height: 40px; font-size: 22px; }
