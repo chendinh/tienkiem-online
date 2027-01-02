@@ -40,9 +40,11 @@ Một bản đồ liền mạch 300 × 284 ô trên biển mây, không màn hì
 - **Giá** (`bazaar.ts`, `rate`): một ngày bốn buổi, mỗi bộ có sóng riêng, từ 0,55 đến 1,7 lần giá gốc, tính từ hạt giống nên hỏi lại không đổi. Bán lại được 60% giá lúc đó.
 - **Kệ hàng** đổi mỗi sáng: tiệm nhà 6 món, Kỳ Trân Các ở trấn 9, sạp trên mây 4 (rẻ 30%), thương thuyền 3 món lớn (rẻ 20%). **Hộp lạ**: 3 hộp một ngày, luôn ra món chưa có.
 - **Cảnh đảo** 1 đến 5 sao (`scenery`), mỗi sao một quà và một vị khách dạo chơi biết khen và cho vàng. 4 món khác nhau cùng bộ thì hiện linh cảnh.
-- **Tự về chỗ** (`lib/plots.ts`): chín góc 9 × 7 ô (`PLACES`), mỗi bộ một bố cục vẽ tay (`CORNERS`), mỗi món có đúng một chỗ. `settle` chạy khi ở nhà và kho có món mới: đặt món, dọn cây dại trong góc, lát nền (từ 2 món) và dựng rào (từ 4 món) bằng mẫu đẹp nhất đang có. Món không có chỗ riêng thì nhờ `lib/arrange.ts`.
-- **Ngắm** (nút ở nhà): ống kính tự lướt qua từng góc, món còn thiếu hiện bóng mờ. `Đổi kiểu` hoán vị trí các góc, lật bố cục, đổi nền. Món đặt tay (`h`) và ô vẽ tay (`hand`) được giữ nguyên; món cất bằng tay (`rest`) không tự bày lại cho tới lần Đổi kiểu sau.
-- **Bản lưu cũ:** món đang đứng giữ nguyên chỗ, bấm Đổi kiểu một lần là vào góc.
+- **Bát Cảnh Viên** (`lib/plots.ts`, đất dựng trong `lands()` của `lib/world.ts`): khu vườn phía nam đảo nhà. Đại lộ ba ô, trục x = 8; tám sân 13 × 9 ô cùng một khuôn xếp bốn hàng hai bên, rào kín, cổng quay ra đại lộ; cuối đường là quảng trường tròn cho đồ sân vườn cũ.
+- **Khuôn một sân** (`COURTS`): món lớn giữa phía sau, hai cánh hai bên, bàn trên trục, đèn, đôn, cờ, chậu đứng thành đôi. Có một món là món sinh đôi (`t`, không tính vào kho) tự đứng đối xứng. Món chưa có thì cây, bụi, hoa đứng thay (`stand`).
+- **Tự về chỗ** (`settle`): chạy khi ở nhà và kho có món mới. Nền, rào (`dress`) lấy mẫu đẹp nhất đang có, sân trống dùng đá cuội và rào trúc.
+- **Ngắm** (nút ở nhà): ống kính tự lướt qua tám sân. `Đổi kiểu` đổi chỗ các sân, lật cánh, đổi nền. Món đặt tay (`h`) và ô vẽ tay (`hand`) được giữ nguyên; món cất bằng tay (`rest`) ở lại kho tới lần Đổi kiểu sau.
+- **Bản lưu trước khu vườn** (không có `yard`): đồ không đặt tay được nhấc hết và tự về vườn, cây dại trên đảo nhà mọc lại.
 - **Tự tay** (trong Ngắm): đặt ngón lên món rồi kéo, thả là đặt (tự nhích vào chỗ trống gần nhất), thả xuống khay là cất, kéo đất trống để ngắm. `Hoàn tác` nhớ 40 bước, `Cất hết` dọn sạch đảo. Nền, rào, dọn cây dại thì kéo ngón tay. Thoát bằng nút Xong hoặc Esc; món đang cầm về chỗ cũ.
 
 ## Vượt vật cản (`vault` trong `game.ts`)

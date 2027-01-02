@@ -100,7 +100,7 @@ export type Farm = {
   plots: Record<string, Plot>; junk: Record<string, Junk>; bag: Record<string, number>; chest: Record<string, number>;
   beasts: Beast[]; mate: number; nextId: number; tools: Record<Tool, number>; deep: number;
   fit: number; sky: 1; map: 3; at: number; decor: Decor[]; store: Record<string, number>; herbs: Record<string, number>; seen: Record<string, 1 | 2>; quest: number; done: Record<string, number>;
-  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2; own: string[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; rest: string[]; hand: string[]; style: number; star: number;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
+  plan: Record<string, string>; arrays: string[]; tree: { lv: number; fed: number }; past: number; garden: 2; own: string[]; floor: Record<string, string>; fence: Record<string, string>; cut: string[]; rest: string[]; hand: string[]; style: number; yard: number; star: number;   // what is to grow where (all else sows itself), formations known, the World Tree, errands already paid before new ones came in
   world: 1; been: string[]; lore: string[]; friend: Record<string, number>; mounts: string[]; mount: string; today: { d: number; got: string[]; box: number[]; fav: string[] };   // the cloud sea: lands seen, stones read, hearts, what one rides, and what is used up until tomorrow
 };
 // the land that can be tilled, in tiles of the farm map: all of it, and what has been opened with the hoe so far
@@ -115,7 +115,7 @@ export function newFarm(sex: 'm' | 'f'): Farm {
   const st: Farm = {
     v: 1, sex, day: 1, min: DAY_START + 60, gold: 120, en: 0, hp: 0, lv: 1, xp: 0, plots: {}, junk: {}, bag: { phu0: 5, dan: 2 }, chest: {},
     beasts: [], mate: 0, nextId: 1, tools: { cuoc: 1, binh: 1, kiem: 1, chuong: 1 }, deep: 0, fit: 0, sky: 1, map: 3, at: 0, decor: [], store: { flowers: 2, lantern: 1, tra_ban: 1, tra_ghe: 2, truc_den: 1 }, herbs: {}, seen: {}, quest: 0, done: {},
-    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2, own: ['flowers', 'lantern', 'tra_ghe', 'tra_ban', 'truc_den'], floor: {}, fence: {}, cut: [], rest: [], hand: [], style: 0, star: 0,
+    plan: {}, arrays: [], tree: { lv: 0, fed: 0 }, past: 0, garden: 2, own: ['flowers', 'lantern', 'tra_ghe', 'tra_ban', 'truc_den'], floor: {}, fence: {}, cut: [], rest: [], hand: [], style: 0, yard: 1, star: 0,
     world: 1, been: ['nha'], lore: [], friend: {}, mounts: ['kiem'], mount: 'kiem', today: { d: 1, got: [], box: [], fav: [] },
   };
   // a corner the last owner left: two ripe rows in three colours
@@ -143,11 +143,13 @@ export function readFarm(v: unknown): Farm | null {
   } else {
     for (const [k, p] of Object.entries(o.plots || {})) if (at(k) && p) st.plots[k] = plot(p);
     for (const [k, j] of Object.entries(o.junk || {})) if (at(k) && !st.plots[k] && ['rock', 'stump', 'weed'].includes(j)) st.junk[k] = j;
-    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y, ...(d.f ? { f: 1 as const } : {}), ...(d.h ? { h: 1 as const } : {}) }));
-    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); const wet = (d: Decor) => tilesOf(d).some(([x, y]) => inField(x, y)); for (const d of st.decor.filter(wet)) give(st.store, d.k); st.decor = st.decor.filter((d) => !wet(d));   // the field has grown over their place
+    st.decor = (Array.isArray(o.decor) ? o.decor : []).filter((d) => d && DECOR.some((x) => x.id === d.k) && Number.isInteger(d.x) && Number.isInteger(d.y)).slice(0, DECOR_MAX).map((d) => ({ k: d.k, x: d.x, y: d.y, ...(d.f ? { f: 1 as const } : {}), ...(d.h ? { h: 1 as const } : {}), ...(d.t ? { t: 1 as const } : {}) }));
+    st.store = Object.fromEntries(Object.entries(o.store || {}).filter(([k, n]) => DECOR.some((x) => x.id === k) && Number.isInteger(n) && n > 0)); const wet = (d: Decor) => tilesOf(d).some(([x, y]) => inField(x, y)); for (const d of st.decor.filter(wet)) if (!d.t) give(st.store, d.k); st.decor = st.decor.filter((d) => !wet(d));   // the field has grown over their place
   }
   if (Array.isArray(o.own)) st.own = [...new Set(o.own.filter((k) => typeof k === 'string' && (!!decorOf(k) || !!patternOf(k))))]; else for (const k of ['tra_ban', 'tra_ghe', 'tra_ghe', 'truc_den']) give(st.store, k);   // a first present for a farm from before the bazaar
   for (const k of [...Object.keys(st.store), ...st.decor.map((d) => d.k)]) if (!st.own.includes(k)) st.own.push(k); const pats = (m: unknown, ok: { id: string }[]) => Object.fromEntries(Object.entries(m && typeof m === 'object' ? m : {}).filter(([k, v]) => /^-?\d+,-?\d+$/.test(k) && !at(k) && ok.some((p) => p.id === v)).slice(0, TILES_MAX)) as Record<string, string>; st.floor = pats(o.floor, FLOORS); st.fence = pats(o.fence, FENCES); st.rest = (Array.isArray(o.rest) ? o.rest : []).filter((k) => typeof k === 'string' && !!decorOf(k)); st.hand = (Array.isArray(o.hand) ? o.hand : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)).slice(0, 900); st.style = Math.floor(num(o.style, -1, 999, -1)); st.cut = [...new Set((Array.isArray(o.cut) ? o.cut : []).filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)))].slice(0, 900); st.star = Math.floor(num(o.star, 0, 5, 0));
+  // before the garden was laid out things stood all over the island: they come up, and the wild trees grow back
+  st.yard = o.yard ? 1 : 0; if (!st.yard) { for (const d of st.decor) if (!d.h) give(st.store, d.k); st.decor = st.decor.filter((d) => d.h); for (const m of [st.floor, st.fence]) for (const k in m) if (!st.hand.includes(k)) delete m[k]; st.rest = []; st.style = 0; if (!st.decor.length && !st.hand.length) st.cut = []; }
   st.at = num(o.at, 0, 1e14, 0);
   const ids = new Set(SPECIES.map((s) => s.id));
   st.beasts = (Array.isArray(o.beasts) ? o.beasts : []).filter((b) => b && ids.has(b.sp)).map((b, i) => ({ id: i + 1, sp: b.sp, ...(b.mut ? { mut: 1 as const } : {}), lv: Math.floor(num(b.lv, 1, 99, 1)), xp: num(b.xp, 0, 1e9, 0), love: num(b.love, 0, 100, 0), ...(b.pet ? { pet: 1 as const } : {}) }));
@@ -323,7 +325,7 @@ export function sleep(s: Farm): Morning {
 }
 
 // ---------- making the place beautiful. Each piece adds to the air of the land (linh khí), and herbs grow faster in good air
-export type Decor = { k: string; x: number; y: number; f?: 1; h?: 1 };   // f: turned the other way; h: put there by hand
+export type Decor = { k: string; x: number; y: number; f?: 1; h?: 1; t?: 1 };   // f: turned the other way; h: put there by hand; t: the twin of another, not counted
 export { DECOR, decorOf, type DecorKind } from './decor';
 export const DECOR_MAX = 240, TILES_MAX = 900;
 export const decorOpen = (s: Farm, id: string) => s.deep >= (decorOf(id).after || 0) * ROOMS;
@@ -333,7 +335,7 @@ export function place(s: Farm, k: string, x: number, y: number, f?: 1, h?: 1): b
   if (s.store[k]) give(s.store, k, -1); else { if (d.set || !decorOpen(s, k) || s.gold < d.price) return false; s.gold -= d.price; }
   s.decor.push({ k, x, y, ...(f ? { f } : {}), ...(h ? { h } : {}) }); if (h) s.rest = s.rest.filter((q) => q !== k); if (!s.own.includes(k)) s.own.push(k); mark(s, 'decor'); return true;
 }
-export function lift(s: Farm, x: number, y: number): string | null { const i = s.decor.findIndex((d) => d.x === x && d.y === y); if (i < 0) return null; const [d] = s.decor.splice(i, 1); give(s.store, d.k); return d.k; }
+export function lift(s: Farm, x: number, y: number): string | null { const i = s.decor.findIndex((d) => d.x === x && d.y === y); if (i < 0) return null; const [d] = s.decor.splice(i, 1); if (!d.t) { give(s.store, d.k); s.decor = s.decor.filter((q) => q.k !== d.k || !q.t); } return d.k; }
 
 /** Draws a floor or a fence on a tile, or wipes it ('' ). Patterns one has are free to use. */
 export function draw(s: Farm, what: 'floor' | 'fence', id: string, x: number, y: number): boolean {

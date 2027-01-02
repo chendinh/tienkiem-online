@@ -15,7 +15,7 @@ export const ISLES: Isle[] = [
   { id: 'tuyet', name: 'Tuyết Phong', sub: 'Tuyết không bao giờ tan', look: 'dong', cx: 96, cy: -64, rx: 24, ry: 21, tune: 'still', find: 'daobang', els: ['Thủy', 'Dương'], about: 'Có suối nước nóng giữa trời tuyết.' },
   { id: 'hoa', name: 'Hỏa Diệm Đảo', sub: 'Lửa ngủ dưới chân', look: 'xichviem', cx: 90, cy: 92, rx: 24, ry: 21, tune: 'high', find: 'hoangoc', els: ['Hỏa'], dusk: .1, about: 'Ngọn núi lửa già, thợ rèn nào cũng mơ tới một lần.' },
   { id: 'nguyet', name: 'Nguyệt Hồ', sub: 'Nơi trăng xuống tắm', look: 'hannguyet', cx: -50, cy: 84, rx: 25, ry: 21, tune: 'still', find: 'nguyetchau', els: ['Âm', 'Thủy'], dusk: .3, about: 'Ở đây lúc nào cũng là đêm, mặt hồ giữ một vầng trăng.' },
-  { id: 'kiem', name: 'Vạn Kiếm Trủng', sub: 'Kiếm ngủ, người đã đi', look: 'loivan', cx: 18, cy: 108, rx: 24, ry: 18, tune: 'high', find: 'kiemtuy', els: ['Lôi', 'Kim'], dusk: .2, about: 'Nghìn thanh kiếm cắm xuống đất sau trận chiến xưa.' },
+  { id: 'kiem', name: 'Vạn Kiếm Trủng', sub: 'Kiếm ngủ, người đã đi', look: 'loivan', cx: 18, cy: 137, rx: 24, ry: 18, tune: 'high', find: 'kiemtuy', els: ['Lôi', 'Kim'], dusk: .2, about: 'Nghìn thanh kiếm cắm xuống đất sau trận chiến xưa.' },
   { id: 'dao', name: 'Bàn Đào Viên', sub: 'Đào nở ba nghìn năm một lần', look: 'xuan', cx: -52, cy: -64, rx: 22, ry: 20, tune: 'still', find: 'tiendao', els: ['Mộc', 'Dương'], about: 'Vườn đào của tiên, cánh hoa rơi mãi không hết.' },
   { id: 'cung', name: 'Thiên Cung Cổ Tích', sub: 'Cung điện bỏ quên của tiên nhân', look: 'thankhu', cx: 160, cy: 16, rx: 21, ry: 19, tune: 'high', find: 'tienngoc', els: ['Dương', 'Kim'], dusk: .05, about: 'Cột ngọc vẫn đứng, gương trời vẫn sáng.' },
 ];
@@ -113,7 +113,7 @@ function drift(b: World, day: number): World {
   const w: World = { ...b, tiles: b.tiles.slice(), zone: b.zone.slice(), solid: b.solid.slice(), things: [...b.things], lamps: [...b.lamps], steles: [...b.steles], boxes: [...b.boxes], spots: [...b.spots], steam: [...b.steam], islets: [], loot: [], gates: [], stalls: [] }, h = (...n: number[]) => h32(day, 4177, ...n);
   const kinds = (Object.keys(DRIFT) as Drift[]).flatMap((k) => Array<Drift>(DRIFT[k].n).fill(k)), stories = [...ISLET_STORIES].sort((a, c) => h(a[0].length, a[1].length, 9) - h(c[0].length, c[1].length, 9)); let told = 0;
   for (let i = 0; i < 900 && w.islets.length < kinds.length; i++) {
-    const x = Math.floor(-90 + h(i, 1) * 278), y = Math.floor(-110 + h(i, 2) * 264), r = 3.8 + h(i, 3) * 1.8; if (ISLES.some((q) => Math.hypot((x - q.cx) / (q.rx + 12), (y - q.cy) / (q.ry + 12)) < 1) || w.islets.some((q) => Math.hypot(q.x - x, q.y - y) < 24)) continue;
+    const x = Math.floor(-90 + h(i, 1) * 278), y = Math.floor(-110 + h(i, 2) * 264), r = 3.8 + h(i, 3) * 1.8; if ((x > -28 && x < 44 && y > 36 && y < 120) || ISLES.some((q) => Math.hypot((x - q.cx) / (q.rx + 12), (y - q.cy) / (q.ry + 12)) < 1) || w.islets.some((q) => Math.hypot(q.x - x, q.y - y) < 24)) continue;
     const n = w.islets.length, z = 10 + n, kind = kinds[n], D = DRIFT[kind], a0 = h(i, 4) * 6; w.islets.push({ x, y, r, kind, look: LOOKS[Math.floor(h(i, 5) * LOOKS.length)], name: D.names[Math.floor(h(i, 6) * D.names.length)], sub: D.sub });
     for (let Y = Math.floor(y - r * 1.5); Y <= y + r * 1.5; Y++) for (let X = Math.floor(x - r * 1.9); X <= x + r * 1.9; X++) { if (!inside(X, Y)) continue; const a = Math.atan2((Y - y) / r, (X - x) / r / 1.25), d = Math.hypot((X - x) / r / 1.25, (Y - y) / r); if (d < 1 + .09 * Math.sin(3 * a + a0) + .05 * Math.sin(5 * a + a0 * 2)) { w.tiles[idx(X, Y)] = TILE.grass; w.zone[idx(X, Y)] = z; } }
     const on = (X: number, Y: number) => inside(X, Y) && w.zone[idx(X, Y)] === z && !w.solid[idx(X, Y)] && w.tiles[idx(X, Y)] === TILE.grass, used = new Set<string>([`${x},${y + 2}`]);
@@ -144,6 +144,9 @@ function lands(): World {
   const blob = (z: number, cx: number, cy: number, rx: number, ry: number, seed: number, rough = 1) => { for (let y = Math.floor(cy - ry * 1.4); y <= cy + ry * 1.4; y++) for (let x = Math.floor(cx - rx * 1.4); x <= cx + rx * 1.4; x++) { if (!inside(x, y)) continue; const a = Math.atan2((y - cy) / ry, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d < 1 + rough * (.1 * Math.sin(3 * a + seed) + .07 * Math.sin(5 * a + seed * 2.3) + .035 * Math.sin(11 * a + seed * 4))) { tiles[idx(x, y)] = TILE.grass; zone[idx(x, y)] = z; } } };
   ISLES.forEach((i, z) => blob(z, i.cx, i.cy, i.rx, i.ry, z * 1.7 + 1));
   for (let y = -4; y < 41; y++) for (let x = -4; x < 32; x++) { tiles[idx(x, y)] = TILE.grass; zone[idx(x, y)] = 0; }
+  // Bát Cảnh Viên, drawn with a ruler: straight edges, round corners, a round end
+  const yard = (x: number, y: number) => { const a = Math.abs(x - 8), side = 20 + .7 * Math.sin(y * .7), b = y - 90; return (y > 38 && y <= 90 && a <= side - Math.max(0, 43 - y) * 3) || (b > 0 && (a / 20) ** 2 + (b / 19) ** 2 < 1); };
+  for (let y = 38; y < 111; y++) for (let x = -14; x < 31; x++) if (yard(x, y) && !land(x, y)) { tiles[idx(x, y)] = TILE.grass; zone[idx(x, y)] = 0; }
   const hold = (x: number, y: number, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) keep[idx(i, j)] = 1; };
   const wall = (x: number, y: number, a = 1, b = 1) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (inside(i, j)) { solid[idx(i, j)] = 1; keep[idx(i, j)] = 1; } };
   const lay = (x: number, y: number, a: number, b: number, t: number) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (land(i, j) && tiles[idx(i, j)] !== TILE.wall && tiles[idx(i, j)] !== TILE.steps) { tiles[idx(i, j)] = t; keep[idx(i, j)] = 1; if (t === TILE.water) solid[idx(i, j)] = 1; else solid[idx(i, j)] = 0; } };
@@ -171,6 +174,10 @@ function lands(): World {
 
   { // the farm's island: an orchard to the west, a meadow to the south, a beach of cloud to the east
     hold(YARD.x, YARD.y, YARD.w, YARD.h); lay(-16, 9, 18, 2, path); lay(8, 29, 2, 18, path); lay(17, 23, 25, 2, path); lay(-9, 11, 2, 12, path); lay(-9, 21, 5, 2, path);
+    // the avenue, a way to each courtyard, blossom at even steps, a lamp on each side of every door
+    lay(7, 43, 3, 49, TILE.plaza); for (let y = 88; y < 107; y++) for (let x = -2; x < 19; x++) { const d = Math.hypot(x - 8, y - 97); if (d < 8.4) lay(x, y, 1, 1, TILE.plaza); }
+    for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + (i + .5) / 16 * Math.PI * 2; if (i && i < 15) put(0, 't', 'bush', Math.round(8 + Math.cos(a) * 9.6 - (Math.cos(a) < 0 ? .01 : -.01)), Math.round(97 + Math.sin(a) * 9.2)); } hold(-14, 42, 45, 70);
+    for (const y of [47, 58, 69, 80]) for (const q of [-1, 1]) { lay(q < 0 ? 5 : 10, y + 3, 2, 3, TILE.plaza); put(0, 't', 'tree', 8 + q * 3, y + 1); put(0, 't', 'tree', 8 + q * 3, y + 8); for (const j of [1, 7]) put(0, 't', 'pine', 8 + q * 18, y + j); for (const j of [2, 6]) light(0, 8 + q * 2, y + j); }
     for (let y = 13; y < 32; y += 4) for (let x = -7; x < -2; x += 3) if (!shore(x, y, 2) && !keep[idx(x, y)]) put(0, 't', 'tree', x, y); for (const x of [-12, -5]) light(0, x, 8); for (const y of [32, 39]) light(0, 11, y); light(0, 33, 22); box('nha', 0, 23); lay(GREAT.x, 25, 1, 8, path); hold(GREAT.x - 5, 27, 11, 9); wall(GREAT.x, GREAT.y - 1); light(0, GREAT.x - 3, 26); light(0, GREAT.x + 4, 26); pond(32, 14, 4.3, 3.3); put(0, 't', 'giant', -11, 27, 3, 1, 1); sit(-11, 29, 'Gốc đào sau vườn'); }
   { // the market town
     const { z, x, y } = C('tran'); lay(x - 30, y + 2, 60, 3, plaza); lay(x - 7, y + 1, 15, 9, plaza); lay(x - 1, y + 9, 3, 16, path); lay(x - 20, y + 14, 40, 2, path); lay(x + 15, y - 14, 2, 16, path); lay(x - 20, y - 8, 36, 2, path);

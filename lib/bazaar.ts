@@ -57,10 +57,10 @@ export const STARS = [18, 50, 100, 180, 300];
 export const STAR_GIFT = ['nen:hoa', 'rao:go', 'sen_lon1', 'nen:vang', 'cung_lon2'];
 export type View = { score: number; star: number; next: number; tip: string };
 export function scenery(s: Farm): View {
-  const n = new Map<string, number>(); let score = 0; for (const d of s.decor) { const k = n.get(d.k) || 0; n.set(d.k, k + 1); score += decorOf(d.k).aura * [1, .7, .4][Math.min(k, 2)] * (k > 7 ? 0 : 1); }   // the same thing again and again says less
+  const n = new Map<string, number>(); let score = 0; for (const d of s.decor) { if (d.t) continue; const k = n.get(d.k) || 0; n.set(d.k, k + 1); score += decorOf(d.k).aura * [1, .7, .4][Math.min(k, 2)] * (k > 7 ? 0 : 1); }   // the same thing again and again says less
   let near: { name: string; n: number } | null = null; for (const q of SETS) { const k = shownOf(s, q.id); if (k >= 8) score += 40; else if (k >= CHARM) score += 14; if (k < CHARM && k > (near?.n || 0)) near = { name: q.name, n: k }; }
-  const floor = Object.keys(s.floor).length, fence = Object.keys(s.fence).length; score = Math.round(score + Math.min(18, floor / 5) + Math.min(10, fence / 4)); const star = STARS.filter((v) => score >= v).length;
-  const tip = star >= 5 ? 'Tiên cảnh trong truyền thuyết' : floor < 12 ? 'Lát vài lối đi cho khách dạo' : near ? `Thêm ${CHARM - near.n} món bộ ${near.name} để có linh cảnh` : n.size < 10 ? 'Bày thêm nhiều món khác nhau' : fence < 10 ? 'Rào quanh một góc vườn' : 'Ghép trọn một bộ tám món';
+score = Math.round(score + Math.min(16, s.hand.length / 5)); const star = STARS.filter((v) => score >= v).length;
+  const tip = star >= 5 ? 'Tiên cảnh trong truyền thuyết' : near ? `Thêm ${CHARM - near.n} món bộ ${near.name} để có linh cảnh` : n.size < 10 ? 'Bày thêm nhiều món khác nhau' : 'Ghép trọn một bộ tám món';
   return { score, star, next: STARS[star] || STARS[4], tip };
 }
 /** Stars one has not been thanked for yet: each brings a present, once. */
