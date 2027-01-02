@@ -47,7 +47,7 @@ test('farm: a save survives the round trip, a damaged one does not break the gam
   for (const v of [null, 3, {}, { v: 1 }, { v: 2, sex: 'm' }]) assert.equal(F.readFarm(v), null);
   const bad = F.readFarm({ v: 1, sex: 'm', gold: 'x', bag: { zz: 1, 'h:camlo': -2, go: 3 }, map: 3, plots: { '99,99': {}, '5,13': { h: 'nope' } }, beasts: [{ sp: 'nope' }, null], quest: 999 })!;
   assert.equal(F.readFarm({ v: 1, sex: 'm', deep: 12 })!.deep, 20); { const old = F.readFarm({ v: 1, sex: 'm', plots: Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`${i},20`, { h: 'camlo', g: 1 }])) })!; assert.equal(Object.keys(old.plots).length, 77); assert.equal(old.bag['s:camlo'], 3); }   // a save of the first version keeps its regions
-  assert.deepEqual([bad.gold, bad.bag, bad.plots, bad.beasts, bad.quest], [0, { go: 3 }, { '5,13': {} }, [], F.QUESTS.length]);
+  assert.deepEqual([bad.gold, bad.bag, bad.plots, bad.beasts, bad.quest], [0, { go: 3 }, { '5,13': {} }, [], 11]);
 });
 test('farm: the pixel sheets have every creature, herb and item the rules name', () => {
   const dir = path.join(process.cwd(), 'public/art/pixel'), beasts = JSON.parse(fs.readFileSync(path.join(dir, 'beasts.json'), 'utf8')), scene = JSON.parse(fs.readFileSync(path.join(dir, 'scene.json'), 'utf8'));

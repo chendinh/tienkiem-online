@@ -29,7 +29,7 @@ export const FINDS: Record<string, { name: string; sell: number; isle: string }>
 export type Mount = { id: string; name: string; how: string; price?: number };
 export const MOUNTS: Mount[] = [   // in the order of public/art/pixel/mounts.png
   { id: 'kiem', name: 'Phi Kiếm', how: 'Có sẵn' }, { id: 'may', name: 'Cân Đẩu Vân', how: 'Kết thân với Trà Lão ở Vân Tập Trấn' }, { id: 'holo', name: 'Tử Kim Hồ Lô', how: 'Mua ở Vạn Bảo Các, Vân Tập Trấn', price: 6000 },
-  { id: 'sen', name: 'Liên Diệp', how: 'Kết thân với Nguyệt Cô ở Nguyệt Hồ' }, { id: 'hac', name: 'Hạc Giấy', how: 'Kết thân với Đào Tiên ở Bàn Đào Viên' }, { id: 'but', name: 'Thần Bút', how: 'Kết thân với Trúc Âm ở Trúc Hải' }, { id: 'rong', name: 'Thanh Long', how: 'Đọc đủ các Tiên Tích' },
+  { id: 'sen', name: 'Liên Diệp', how: 'Kết thân với Nguyệt Cô ở Nguyệt Hồ' }, { id: 'hac', name: 'Hạc Giấy', how: 'Kết thân với Đào Tiên ở Bàn Đào Viên' }, { id: 'but', name: 'Thần Bút', how: 'Kết thân với Trúc Âm ở Trúc Hải' }, { id: 'rong', name: 'Thanh Long', how: 'Đọc đủ các Tiên Tích' }, { id: 'kimdiep', name: 'Kim Diệp Thuyền', how: 'Nuôi Cây Thế Giới tới khi chạm trời' },
 ];
 
 // ---------- the people. want: what they may ask for; gift: what comes with the third heart
@@ -90,6 +90,9 @@ export const inside = (x: number, y: number) => x >= -WORLD.ox && y >= -WORLD.oy
 /** The ground of the farm itself, kept clear for it: game.ts builds the house, the field, the pen and the pond there. */
 export const YARD = { x: -1, y: -1, w: 29, h: 38 };
 
+/** Where the World Tree stands, in the meadow on the way to the east shore. */
+export const GREAT = { x: 31, y: 32 };
+
 let made: World | null = null;
 export function buildWorld(): World {
   if (made) return made; const n = WORLD.w * WORLD.h, tiles = new Uint8Array(n).fill(TILE.cloud), zone = new Uint8Array(n).fill(255), solid = new Uint8Array(n), keep = new Uint8Array(n);
@@ -129,7 +132,7 @@ export function buildWorld(): World {
 
   { // the farm's island: an orchard to the west, a meadow to the south, a beach of cloud to the east
     hold(YARD.x, YARD.y, YARD.w, YARD.h); lay(-16, 9, 18, 2, path); lay(8, 29, 2, 18, path); lay(17, 23, 25, 2, path); lay(-9, 11, 2, 12, path); lay(-9, 21, 5, 2, path);
-    for (let y = 13; y < 32; y += 4) for (let x = -7; x < -2; x += 3) if (!shore(x, y, 2) && !keep[idx(x, y)]) put(0, 't', 'tree', x, y); for (const x of [-12, -5]) light(0, x, 8); for (const y of [32, 39]) light(0, 11, y); light(0, 33, 22); light(0, 33, 27); box('nha', 0, 23); pond(32, 14, 4.3, 3.3); put(0, 't', 'giant', -11, 27, 3, 1, 1); sit(-11, 29, 'Gốc đào sau vườn'); }
+    for (let y = 13; y < 32; y += 4) for (let x = -7; x < -2; x += 3) if (!shore(x, y, 2) && !keep[idx(x, y)]) put(0, 't', 'tree', x, y); for (const x of [-12, -5]) light(0, x, 8); for (const y of [32, 39]) light(0, 11, y); light(0, 33, 22); box('nha', 0, 23); lay(GREAT.x, 25, 1, 8, path); hold(GREAT.x - 5, 27, 11, 9); wall(GREAT.x, GREAT.y - 1); light(0, GREAT.x - 3, 26); light(0, GREAT.x + 4, 26); pond(32, 14, 4.3, 3.3); put(0, 't', 'giant', -11, 27, 3, 1, 1); sit(-11, 29, 'Gốc đào sau vườn'); }
   { // the market town
     const { z, x, y } = C('tran'); lay(x - 30, y + 2, 60, 3, plaza); lay(x - 7, y + 1, 15, 9, plaza); lay(x - 1, y + 9, 3, 16, path); lay(x - 20, y + 14, 40, 2, path); lay(x + 15, y - 14, 2, 16, path); lay(x - 20, y - 8, 36, 2, path);
     put(z, 'w', 'tea_house', x, y - 1, 9, 4, 1); put(z, 'w', 'shop3', x - 15, y, 6, 3, 1); put(z, 'w', 'shop1', x - 23, y, 6, 3, 1); put(z, 'w', 'shop2', x + 10, y, 6, 3, 1); put(z, 'w', 'shop1', x + 20, y, 6, 3, 1); for (const [k, a] of [['stall2', -14], ['stall3', -9], ['stall4', 10], ['stall2', 15]] as [string, number][]) put(z, 'w', k, x + a, y + 8, 4, 2, 1);

@@ -12,12 +12,20 @@ Nguyên tắc: **đã mắt, đã tai, không bắt chờ, không bắt làm l�
 - **Linh thú** ở nhà luôn trong chuồng, đi ngang là được vuốt ve. Con được chọn chỉ đi theo khi lên Vân Đài.
 - Mỗi mùa 7 ngày. Trong nhà thay được 4 bộ áo.
 
+## Ruộng có chiều sâu (`grove.ts`, `Garden.tsx`)
+- **Bàn vẽ:** đứng trên ruộng bấm nút lớn, kéo ngón tay tô cây lên 77 ô rồi bấm Gieo. Ô đã vẽ tự gieo lại đúng loại sau mỗi lần hái (`plan`; `''` là để trống).
+- **Lai giống:** 30 giống (`MIXES`). Ô trống kề hai cây chín hợp nhau có 40% mọc mầm lạ lúc cây chín, 50% mỗi sáng. Hái cây đứng cạnh cây hợp cũng có thể rơi hạt lạ (lần đầu 40%, sau 5%), hạt này tự gieo trước. Hái lần đầu được 3 hạt, Tiệm bắt đầu bán.
+- **Cây có tính cách:** nhân sâm chạy trốn, nấm đi dạo ban đêm, cây phát sáng, hoa ngoảnh theo người, bướm, mây, sao rơi... **Phong Linh Hoa** không hái được: ruộng thành hộp nhạc, mỗi cột là một phách, hàng trên là nốt cao; tọa thiền ở nhà thì gió tự chơi.
+- **Trận pháp:** 8 hình (`ARRAYS`), linh nghiệm khi hình còn đứng. Hình lộ ra khi trồng trúng, hoặc khi đọc bia ở Vân Hải.
+- **Cây Thế Giới:** 5 lần lớn, ăn báu vật các vùng và linh thảo lai. Lần hai mở bốn mùa cùng nở, lần bốn có nhà trên cây và khách ghé mỗi ngày, lần năm có cực quang và Kim Diệp Thuyền.
+- Hòm Giao chừa lại phần cây và cư dân đang cần (`spare`).
+
 ## Vân Hải: thế giới quanh nông trại (`lib/world.ts`, `roam.ts`)
 Một bản đồ liền mạch 300 × 284 ô trên biển mây, không màn hình chờ. **Bước khỏi rìa đảo là tự lên phi kiếm, chạm đất liền là tự xuống đi bộ.**
 - **Mười vùng đất**, mỗi nơi một sắc, một khúc nhạc, một báu vật: Linh Điền Đảo (nhà), Vân Tập Trấn (chợ), Thanh Loan Sơn Thành (núi thành ba tầng, tháp, chuông), Trúc Hải, Tuyết Phong (suối nóng), Hỏa Diệm Đảo (núi lửa), Nguyệt Hồ (luôn là đêm), Vạn Kiếm Trủng, Bàn Đào Viên, Thiên Cung Cổ Tích. Thêm 16 đảo nhỏ.
 - **Đường bay:** đốm sáng nối các vùng, mỗi đốm một nốt cao dần và đẩy nhanh một đoạn. Có cá Côn bơi dưới mây, đạo hữu bay ngang.
 - **Làm mới mỗi sáng:** 12 báu vật mỗi vùng (đi qua là nhặt), 18 rương, một việc nhờ của mỗi người trong 15 cư dân. Ba tim được quà, tối đa năm tim.
-- **Sưu tầm:** 7 thứ để cưỡi, 22 tiên tích (đọc đủ được Thanh Long), gặp linh thú hoang để mở tên trong đồ giám. Không có gì bắt buộc, không có gì mất đi nếu bỏ lỡ.
+- **Sưu tầm:** 8 thứ để cưỡi, 22 tiên tích (đọc đủ được Thanh Long), gặp linh thú hoang để mở tên trong đồ giám. Không có gì bắt buộc, không có gì mất đi nếu bỏ lỡ.
 - **Bản đồ** (nút Bản đồ hoặc phím M): vùng đã tới thì bay thẳng tới được. Thiên Cung có Gương Trời để về nhà.
 - `buildWorld()` dựng thế giới từ số cố định nên ai cũng thấy như nhau. Dời hay thêm gì thì chạy `tests/world.test.ts`: kiểm tra mọi người, bia, rương, chỗ ngồi đều tới được.
 - Đất được vẽ sẵn theo mảnh 16 × 16 ô, giữ 60 mảnh gần nhất.

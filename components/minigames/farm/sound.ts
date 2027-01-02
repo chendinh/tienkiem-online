@@ -45,6 +45,9 @@ export class FarmSound {
   set() { if (this.ok('set', .05)) { this.tone(260, 130, .1, .26); this.pluck(8, .4, .03); this.pluck(10, .34, .1); } }
   heart() { if (this.ok('heart', .1)) { this.pluck(12, .32); this.pluck(14, .3, .08); } }
   bloom() { if (this.ok('bloom', .22)) this.pluck(15 + Math.floor(Math.random() * 5), .12); }
+  /** A little bell of bronze. */
+  bell(i: number, vol = .24) { if (!this.c || this.c.state !== 'running' || this.quiet()) return; const f = hz(i); this.tone(f, f * .999, 1.5, vol * .5); this.tone(f * 2.76, f * 2.75, .7, vol * .16); this.tone(f * 5.4, f * 5.38, .28, vol * .07); this.pluck(i, vol * .7); }
+  squeak() { if (this.ok('squeak', .2)) { this.tone(620, 1250, .11, .14, 'triangle'); this.tone(900, 1500, .09, .1, 'triangle', .13); } }
   shoot() { if (this.ok('shoot', .07)) this.hush(2600 + Math.random() * 500, 1100, .09, .055, 1.6); }
   hit() { if (this.ok('hit', .045)) this.tone(300 + Math.random() * 80, 130, .05, .1, 'triangle'); }
   fell(n: number) { if (this.ok('fell', .05)) { this.pluck(5 + n % 11, .3); this.hush(700, 180, .16, .12); } }

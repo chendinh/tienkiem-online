@@ -505,6 +505,79 @@ def skills():
 
 # ---------- spirit herbs: four stages each (seed, sprout, leaves, ripe), 16 x 24, standing on the lower edge
 HERBS = ['thanhlinh', 'camlo', 'xichviem', 'kimlien', 'linhchi', 'nhansam', 'tuyetlien', 'bangtam', 'tuvan', 'uminh']
+# what comes of crossing: id, leaf tones, flower tones (deep, plain, light, heart), shape
+LF = {'g': ['#1f5a3c', '#37894a', '#66b85a', '#b4e27a'], 't': ['#1a5a5c', '#2c8a80', '#5cc0a4', '#b4f0d0'], 'b': ['#2a4a8c', '#4478bc', '#7cb0e4', '#d0ecff'], 'v': ['#3c2a6a', '#6444a0', '#9468d0', '#d0a8f8'], 'r': ['#5a2430', '#8c3c3c', '#c06450', '#f0a078'], 'n': ['#1e2450', '#34407c', '#5668b0', '#98a8e8'], 'y': ['#5c5420', '#8c8430', '#c0b848', '#f0ec94']}
+MIX = [('phonglinh', 't', '#2c5cae #5c9cec #b0dcff #fff2a0', 'bells'), ('nguyetquang', 't', '#5a8cc8 #a0d4f8 #e8faff #ffffff', 'moon'), ('hoalan', 'g', '#a82418 #f0602c #ffb050 #fff0a0', 'orchid'), ('nhatquy', 'g', '#c07814 #f8b828 #ffe878 #7a4220', 'sun'), ('mieuthao', 'g', '#a8683c #e0a060 #ffdca0 #3c2420', 'tail'), ('ngocnhan', 'g', '#3c9c74 #84dcae #d8ffe8 #2c5a48', 'man'), ('bangdiep', 'b', '#4c84d0 #94ccff #e0f6ff #ffffff', 'wings'), ('suongti', 'b', '#88a8d0 #c8e0f4 #ffffff #ffffff', 'mist'),
+       ('hodiep', 'v', '#a03c9c #e874c8 #ffc4ec #fff0a0', 'wings'), ('bingan', 'r', '#941430 #e0283c #ff7468 #ffd8a0', 'spider'), ('vanmien', 'g', '#a8b8e0 #e0e8fc #ffffff #ffffff', 'cotton'), ('baoviem', 'r', '#8c1c2c #e0382c #ff9044 #fff2a0', 'bombs'), ('longnhan', 'y', '#8c4c14 #e08c24 #ffcc54 #c8281c', 'eyes'), ('kimchung', 'g', '#a06c14 #e8b02c #ffe478 #fffbe0', 'bells'), ('danglung', 'r', '#a82c1c #f0602c #ffb44c #fff2b0', 'lamps'), ('tinhdau', 'n', '#4c3cb0 #8c7cf4 #d4ccff #fffbe0', 'stars'),
+       ('huyetchi', 'r', '#78142c #c02c44 #f4707c #ffd0d0', 'caps'), ('daquang', 'n', '#186c68 #2cb898 #94ffdc #f0fff8', 'caps'), ('longtu', 'g', '#a8741c #e8b43c #fff09c #d8403c', 'beard'), ('bangtinh', 'b', '#3478c4 #74c0f8 #d4f4ff #ffffff', 'crystal'), ('tuyetho', 'b', '#9cb4d8 #dce8f8 #ffffff #ff9c6c', 'tail'), ('amduong', 'n', '#16142c #34304c #f4f0ff #ffffff', 'yinyang'), ('thatsac', 'g', '#e84850 #ffd040 #58b8f8 #ffffff', 'rainbow'), ('nhatnguyet', 't', '#d88c1c #ffd458 #a8d0ff #ffffff', 'sunmoon'),
+       ('bangviem', 'v', '#e04434 #ff9c5c #78c4ff #ffffff', 'twin'), ('xuanthu', 'g', '#c84c1c #f49440 #f49cc0 #ffe8a0', 'fruit'), ('tiensam', 'y', '#c0904c #f4d490 #fff6d4 #d8343c', 'king'), ('phuongvu', 'r', '#c02828 #ff7c2c #ffd854 #48d0c0', 'phoenix'), ('nganha', 'n', '#2c2c84 #6c6ce4 #ccd4ff #ffffff', 'galaxy'), ('longhon', 't', '#146c50 #34c48c #b4ffd0 #ffe060', 'dragon'), ('honnguyen', 'v', '#7c48d8 #ffb8f0 #ffffff #ffe890', 'origin')]
+def bloom(a, kind, T, C, ell, line, leaf):
+    """The ripe form of a crossed herb, in an 18 x 26 cell."""
+    D, M, L, H_ = C; dot = lambda x, y, c: a.__setitem__((int(y), int(x)), (*c, 255)); W = hx('#ffffff'); K = hx('#2c1c34')
+    def stem(top=12, lv=1): line(a, 9, 23, 9, top, T[1]); [(leaf(a, 9, 21 - k * 5, 1, 6 - k, T), leaf(a, 8, 21 - k * 5, -1, 6 - k, T)) for k in range(lv)]
+    def petals(cx, cy, n, r, pr, c, c2=None, off=0., sq=1.): [ell(a, cx + math.cos(off + k * math.tau / n) * r, cy + math.sin(off + k * math.tau / n) * r * sq, pr, pr, c if k % 2 == 0 or c2 is None else c2) for k in range(n)]
+    if kind == 'bells':
+        line(a, 9, 23, 9, 7, T[1]); line(a, 9, 7, 4, 5, T[1]); line(a, 9, 6, 14, 4, T[1]); leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T)
+        for x, y in ((4, 7), (14, 6), (9, 10)): ell(a, x, y + 2, 2.2, 2.6, M, L); rect(a, x - 3, y + 4, x + 3, y + 5, D); rect(a, x - 2, y + 4, x + 1, y + 5, M); dot(x, y + 6, H_); dot(x - 1, y + 1, W)
+    elif kind == 'moon': stem(13, 2); ell(a, 9, 8, 5.6, 5.6, M, L); ell(a, 11.4, 6.6, 4., 4., T[0]); ell(a, 11.6, 6.4, 1.3, 1.3, W); dot(5, 7, W); dot(15, 12, L); dot(3, 14, L)
+    elif kind == 'orchid': line(a, 9, 23, 10, 14, T[1]); line(a, 10, 14, 6, 5, T[1]); leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T); [(ell(a, x, y, 3, 1.8, D), ell(a, x, y - 1.4, 1.5, 2.2, M), ell(a, x, y + .6, 1.3, 1.3, L), dot(x, y, H_)) for x, y in ((11, 14), (7, 9.5), (11, 6), (5, 4))]
+    elif kind == 'sun': stem(14, 2); petals(9, 8, 12, 5.2, 1.8, M, D); petals(9, 8, 12, 3.9, 1.6, L, M, .2); ell(a, 9, 8, 3.1, 3.1, H_, hx('#a86838')); dot(8, 8, K); dot(10, 8, K); dot(9, 10, hx('#ffb0a0'))
+    elif kind == 'tail':
+        leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T)
+        for k in range(18): x = 9 + math.sin(k * .22) * 3.4; w = 1.4 + 2.5 * math.sin(min(1, k / 17) * 2.5); ell(a, x, 22 - k, w, 1.5, M if k < 13 else L); dot(x - w * .5, 22 - k, L); dot(min(16, x + w * .6), 22 - k, D)
+        for k in (4, 8, 12): x = 9 + math.sin(k * .22) * 3.4; [dot(np.clip(x + j, 1, 16), 22 - k - (abs(j) < 2), D if H_ != hx('#3c2420') else H_) for j in range(-3, 4)]
+        x = 9 + math.sin(18 * .22) * 3.4; ell(a, x, 4, 2.2, 2, H_ if H_ != hx('#3c2420') else hx('#fff2dc')); [dot(np.clip(x + q, 1, 16), yy_, L) for q, yy_ in ((-3, 8), (-4, 12), (3, 9), (4, 14))]
+    elif kind in ('man', 'king'):
+        line(a, 6, 21, 3, 17, M); line(a, 12, 21, 15, 17, M); ell(a, 9, 20, 3.6, 4, M, L); ell(a, 9, 14, 3.8, 3.5, M, L); dot(7, 14, K); dot(10, 14, K); dot(6, 16, hx('#ff9c9c')); dot(11, 16, hx('#ff9c9c')); rect(a, 6, 23, 8, 25, D); rect(a, 10, 23, 12, 25, D); line(a, 9, 11, 9, 8, T[1]); leaf(a, 9, 9, 1, 5, T); leaf(a, 8, 9, -1, 5, T)
+        if kind == 'king': rect(a, 5, 9, 13, 11, hx('#f2c030')); [rect(a, x, 7, x + 2, 9, hx('#ffe890')) for x in (5, 8, 11)]; ell(a, 9, 4, 2.6, 2.4, H_, hx('#ff9a8c')); ell(a, 5, 5, 1.4, 1.4, H_); ell(a, 13, 5, 1.4, 1.4, H_)
+        else: ell(a, 9, 5, 1.8, 1.8, W)
+    elif kind == 'wings': stem(13, 2); [(ell(a, 9 + q * 4, 7, 3.6, 3.4, M, L), ell(a, 9 + q * 3, 12, 2.6, 2.4, D, M), dot(9 + q * 5, 7, W)) for q in (-1, 1)]; rect(a, 8, 5, 10, 14, T[0]); dot(7, 3, T[0]); dot(11, 3, T[0]); dot(8, 4, T[0]); dot(10, 4, T[0]); dot(9, 9, H_)
+    elif kind == 'mist':
+        for x, t, q in ((9, 3, 0), (6, 7, -1), (12, 6, 1), (3, 12, -1), (15, 11, 1)):
+            for k in range(23 - t): xx = x + q * (k * k // 90) * -1; dot(np.clip(xx, 1, 16), t + k, [L, M, D, T[2], T[1]][min(4, k // 5)])
+            ell(a, x, t + 1, 1.4, 1.4, W)
+    elif kind == 'spider':
+        line(a, 9, 23, 9, 9, T[1])
+        for k in range(8): an = math.pi + k * math.pi / 7; [dot(np.clip(9 + math.cos(an) * u * 7.6, 1, 16), np.clip(10 + math.sin(an) * u * 7 + u * u * 2.5, 1, 22), M if u < .8 else L) for u in np.arange(.1, 1.02, .07)]
+        petals(9, 9, 6, 2.6, 1.6, D, M); ell(a, 9, 9, 1.5, 1.5, L); [dot(x, y, H_) for x, y in ((6, 4), (12, 4), (9, 3))]
+    elif kind == 'cotton': line(a, 9, 23, 9, 12, hx('#8a5a3c')); line(a, 9, 16, 4, 11, hx('#8a5a3c')); line(a, 9, 15, 14, 10, hx('#8a5a3c')); leaf(a, 9, 22, 1, 6, T); leaf(a, 8, 22, -1, 6, T); [(ell(a, x, y + 1, 3.3, 2.7, D), ell(a, x, y, 3.3, 2.7, M, W)) for x, y in ((4, 10), (14, 9), (9, 6))]
+    elif kind == 'bombs': ell(a, 9, 17, 6.6, 5.6, T[1], T[2]); [(ell(a, x, y, 2.9, 2.9, D), ell(a, x - .3, y - .3, 2.4, 2.4, M, L), dot(x, y - 3, K), dot(x + 1, y - 4, H_)) for x, y in ((5, 11), (13, 12), (9, 16), (9, 8))]
+    elif kind == 'eyes': line(a, 9, 23, 9, 6, hx('#8a5a3c')); line(a, 9, 14, 4, 9, hx('#8a5a3c')); line(a, 9, 12, 14, 8, hx('#8a5a3c')); [leaf(a, x, y, q, 5, T) for x, y, q in ((9, 22, 1), (8, 22, -1), (9, 6, 1), (8, 6, -1))]; [(ell(a, x, y, 3, 3, M, L), ell(a, x, y, 1.4, 2, H_), dot(x, y, K)) for x, y in ((4, 11), (14, 11), (9, 15), (9, 8))]
+    elif kind == 'lamps': line(a, 9, 23, 9, 3, T[1]); line(a, 9, 4, 4, 6, T[1]); line(a, 9, 5, 14, 8, T[1]); leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T); [(ell(a, x, y, 2.9, 3.5, D), ell(a, x, y, 2, 3, M), ell(a, x, y + .4, 1.2, 1.9, H_), dot(x, y - 4, T[0])) for x, y in ((4, 11), (14, 13), (9, 15))]
+    elif kind == 'stars':
+        line(a, 9, 23, 9, 8, T[1]); line(a, 9, 15, 5, 11, T[1]); line(a, 9, 13, 13, 10, T[1]); leaf(a, 9, 21, 1, 6, T); leaf(a, 8, 21, -1, 6, T)
+        for x, y, q in ((9, 6, 4), (4, 11, 2), (14, 9, 2)): line(a, x - q, y, x + q, y, M); line(a, x, y - q, x, y + q, M); ell(a, x, y, q * .5 + .2, q * .5 + .2, L); dot(x, y, H_)
+    elif kind == 'caps': [(line(a, int(x), int(y), int(x), 23, L), line(a, int(x) + 1, int(y), int(x) + 1, 23, M), ell(a, x, y, q, q * .62, D), ell(a, x, y - 1, q * .88, q * .46, M, L), dot(x - q * .4, y - 1, H_), dot(x + q * .4, y, H_), dot(x, y - 2, H_)) for x, y, q in ((9, 9, 6.4), (4.5, 17, 3.5), (13.5, 16, 3.7))]; rect(a, 8, 13, 9, 14, K); rect(a, 11, 13, 12, 14, K)
+    elif kind == 'beard':
+        leaf(a, 9, 23, 1, 6, T); leaf(a, 8, 23, -1, 6, T); line(a, 9, 23, 9, 8, T[1])
+        for q, c in ((1, D), (.78, M), (.5, L), (-1, D), (-.78, M), (-.5, L)):
+            for u in np.arange(0, 1.01, .04): dot(np.clip(9 + q * 7.4 * u, 1, 16), np.clip(7 - math.sin(u * 2.1) * 3.4 * (1.5 - abs(q) * .6) + u * u * 13 * abs(q), 2, 23), c)
+            ell(a, np.clip(9 + q * 7.4, 2, 16), np.clip(7 - math.sin(2.1) * 3.4 * (1.5 - abs(q) * .6) + 13 * abs(q), 3, 22), 1.3, 1.3, H_, hx('#ffc0a8'))
+        ell(a, 9, 7, 2.2, 1.8, L, W)
+    elif kind == 'crystal':
+        leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T)
+        for k in range(5): an = -math.pi + k * math.pi / 4; n = 8 if k in (0, 4) else 9; [dot(np.clip(9 + math.cos(an) * u + j * .8, 1, 16), np.clip(13 + math.sin(an) * u, 1, 23), (L if j < 0 else M if j == 0 else D) if u < n - 2 else W) for u in np.arange(1, n, .6) for j in (-1, 0, 1)]
+        line(a, 9, 23, 9, 15, T[1]); line(a, 10, 23, 10, 16, T[0]); ell(a, 9.5, 13.5, 2.6, 2.6, M, W)
+    elif kind == 'yinyang':
+        leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T); line(a, 9, 23, 9, 15, T[1]); [ell(a, 9 + math.cos(an) * 5, 11 + math.sin(an) * 5, 2.3, 3, c) for an, c in ((-2.9, D), (-2.3, D), (-1.9, M), (-1.2, hx('#c8c0e8')), (-.8, L), (-.2, L))]; ell(a, 9, 10, 4, 4, L); a[6:14, 9:13][((np.mgrid[6:14, 9:13][1] + .5 - 9) ** 2 + (np.mgrid[6:14, 9:13][0] + .5 - 10) ** 2) < 16] = (*D, 255); ell(a, 9, 8, 2, 2, L); ell(a, 9, 12, 2, 2, D); dot(9, 8, D); dot(9, 12, L)
+    elif kind == 'rainbow': stem(14, 2); [ell(a, 9 + math.cos(k * math.tau / 7 - 1.5) * 4.6, 8 + math.sin(k * math.tau / 7 - 1.5) * 4.6, 2.3, 2.3, hx(c)) for k, c in enumerate(('#f04858', '#ff9c3c', '#ffe04c', '#64d070', '#50c0f0', '#5c78f0', '#b868f0'))]; ell(a, 9, 8, 2.3, 2.3, W); dot(9, 8, hx('#ffd84c'))
+    elif kind == 'sunmoon': leaf(a, 9, 22, 1, 8, T); leaf(a, 8, 22, -1, 8, T); line(a, 9, 22, 9, 15, T[1]); [ell(a, x, 12 - abs(x - 9) * -.25, 2.5, 5, c) for x, c in ((3.5, D), (14.5, hx('#5c8cd8')), (6, M), (12, L), (9, W))]; ell(a, 6, 6, 2.6, 2.6, M, W); ell(a, 12.6, 5.6, 2.6, 2.6, L); ell(a, 13.8, 4.8, 1.9, 1.9, T[0])
+    elif kind == 'twin': leaf(a, 9, 22, 1, 7, T); leaf(a, 8, 22, -1, 7, T); line(a, 9, 22, 9, 14, T[1]); [ell(a, 9 + math.cos(an) * 5, 11 + math.sin(an) * 5.4, 2.1, 3, (D if an < -2.2 else M) if an < -1.57 else (hx('#3c7cd0') if an > -.9 else L)) for an in (-3, -2.5, -2, -1.15, -.65, -.14)]; ell(a, 7.6, 10, 1.7, 2.8, hx('#ffe070')); ell(a, 10.6, 10, 1.7, 2.8, W)
+    elif kind == 'fruit': line(a, 9, 23, 9, 6, hx('#8a5a3c')); line(a, 9, 13, 4, 9, hx('#8a5a3c')); line(a, 9, 11, 14, 8, hx('#8a5a3c')); [ell(a, x, y, 2.4, 2, c) for x, y, c in ((3, 7, L), (7, 4, L), (5, 5, hx('#ffd0e0')), (11, 4, D), (15, 7, M), (13, 5, M))]; ell(a, 5, 13, 3, 3, L, W); ell(a, 13, 13, 3, 3, M, H_); leaf(a, 9, 22, 1, 5, T); leaf(a, 8, 22, -1, 5, T)
+    elif kind == 'phoenix':
+        leaf(a, 9, 23, 1, 5, T); leaf(a, 8, 23, -1, 5, T)
+        for an, n in ((-2.7, 9), (-2.15, 12), (-1.57, 14), (-1., 12), (-.45, 9)): X, Y = 9 + math.cos(an) * n * .62, 19 + math.sin(an) * n; line(a, 9, 20, int(round(X)), int(round(Y)), D); ell(a, X, Y, 1.9, 2.5, M, L); dot(np.clip(X, 1, 16), np.clip(Y, 1, 24), H_)
+        ell(a, 9, 18, 2.4, 3.2, M, L)
+    elif kind == 'galaxy':
+        line(a, 9, 23, 9, 15, T[1]); leaf(a, 9, 21, 1, 6, T); leaf(a, 8, 21, -1, 6, T)
+        for q in (0, math.pi):
+            for u in np.arange(0, 1, .03): an = u * 4.6 + q; ell(a, 9 + math.cos(an) * u * 7, 9 + math.sin(an) * u * 5, 1.5 - u * .7, 1.3 - u * .5, L if u < .4 else M if u < .75 else D)
+        ell(a, 9, 9, 1.9, 1.7, W); [dot(x, y, W) for x, y in ((3, 4), (15, 13), (14, 3), (4, 14))]
+    elif kind == 'dragon':
+        line(a, 9, 23, 9, 16, T[1]); leaf(a, 9, 23, 1, 6, T); leaf(a, 8, 23, -1, 6, T); [line(a, int(9 + math.cos(an) * 4), int(11 + math.sin(an) * 4), int(9 + math.cos(an) * 7.4), int(10 + math.sin(an) * 8), M if k % 2 else D) for k, an in enumerate((-3.1, -2.6, -2.1, -1.57, -1., -.5, 0))]; ell(a, 9, 12, 5, 5.2, M, L); ell(a, 9, 13, 2.2, 3, H_, W); rect(a, 9, 11, 10, 16, K); dot(5, 3, H_); dot(13, 3, H_)
+    else:
+        leaf(a, 9, 23, 1, 8, T); leaf(a, 8, 23, -1, 8, T); R7 = ['#ff7c8c', '#ffb868', '#fff08c', '#8cf0a0', '#80dcff', '#a098ff', '#f09cff']; [ell(a, 9 + math.cos(-math.pi + k * math.pi / 6) * 5.4, 14 + math.sin(-math.pi + k * math.pi / 6) * 6.4, 2.2, 3.1, hx(R7[k])) for k in range(7)]; [ell(a, 9 + math.cos(-math.pi + .25 + k * math.pi / 5.4) * 3, 14 + math.sin(-math.pi + .25 + k * math.pi / 5.4) * 4, 1.8, 2.6, M if k % 2 else W) for k in range(5)]; ell(a, 9, 12, 2, 2.4, H_, W); ell(a, 9, 4, 1.8, 1.8, W); dot(5, 4, hx('#ffe890')); dot(13, 4, hx('#ffe890')); dot(9, 1, hx('#ffe890'))
+
 def herbs():
     LE = [hx('#1f5a3c'), hx('#37894a'), hx('#66b85a'), hx('#b4e27a')]; cells = []
     def line(a, x0, y0, x1, y1, c):
@@ -563,7 +636,16 @@ def herbs():
                     for k in range(7): an = -math.pi + k * math.pi / 6; ell(a, 9 + math.cos(an) * 4.4, 11 + math.sin(an) * 5, 2., 2.8, hx('#4636a8') if k % 2 else hx('#6a5ce0'))
                     ell(a, 9, 10, 2.4, 3, hx('#7ae8ff'), hx('#ffffff'))
             cells.append(rim(a))
-    img(np.concatenate([np.concatenate(cells[i * 4:i * 4 + 4], 1) for i in range(len(HERBS))], 0)).save(f'{OUT}/herbs.png', optimize=True); META['herbs'] = HERBS
+    for hid, lf, cs, kind in MIX:
+        T = [hx(v) for v in LF[lf]]; C = [hx(v) for v in cs.split()]
+        for st in range(4):
+            a = blank(18, 26)
+            if st == 0: [ell(a, x, y, 1.7, 1.4, C[1]) for x, y in ((5, 21), (9, 19), (12, 22))]; a[18, 9] = (*C[2], 255)
+            elif st == 1: line(a, 9, 22, 9, 18, T[1]); leaf(a, 9, 18, 1, 4, T); leaf(a, 8, 18, -1, 4, T); a[16, 9] = (*C[1], 255)
+            elif st == 2: line(a, 9, 23, 9, 13, T[1]); leaf(a, 9, 20, 1, 6, T); leaf(a, 8, 20, -1, 6, T); leaf(a, 9, 15, 1, 5, T); leaf(a, 8, 15, -1, 5, T); ell(a, 9, 10.5, 2.3, 2.8, C[1], C[2])
+            else: bloom(a, kind, T, C, ell, line, leaf)
+            a[0] = a[-1] = 0; a[:, 0] = a[:, -1] = 0; cells.append(rim(a))
+    ALL = HERBS + [m[0] for m in MIX]; img(np.concatenate([np.concatenate(cells[i * 4:i * 4 + 4], 1) for i in range(len(ALL))], 0)).save(f'{OUT}/herbs.png', optimize=True); META['herbs'] = ALL
 
 # ---------- items: 20 x 20 icons, one default picture for each kind
 def items():
@@ -764,9 +846,25 @@ def world():
             q = (x - 1) // 8 % 2; b = 22 + (3 if (x - 1) % 8 in (2, 3, 4, 5) else 1)
             for y in range(5, b): a[y, x] = (*(tuple(min(255, int(v * (1.14 if y < 10 else 1 if y < b - 3 else .8))) for v in hx(c1)) if q else (hx('#fffaf0') if y < 10 else hx('#f6e4c8') if y < b - 3 else hx('#d4b88c'))), 255)
         rect(a, 2, 3, 64, 5, hx('#98523a')); P[nm] = rim(a)
+    # the World Tree, from a seedling to the one that touches the sky. Leaves of jade and gold, and lights in them
+    JADE = [hx(v) for v in ('#10404a', '#17606a', '#258a80', '#4cba94', '#94e4a8', '#e0ffd0')]; gold = ['#ffe27a', '#fff8d0', '#ffb04a']
+    def fruit(a, n, seed, top, bot):
+        R = rng(seed); ys, xs = np.nonzero(a[..., 3] > 0); ok = [(x, y) for x, y in zip(xs, ys) if top < y < bot]
+        for k in range(n): x, y = ok[int(R.integers(0, len(ok)))]; d = np.hypot(np.mgrid[0:a.shape[0], 0:a.shape[1]][1] - x, np.mgrid[0:a.shape[0], 0:a.shape[1]][0] - y); a[(d < 2.9) & (a[..., 3] > 0)] = (*hx('#c8862a'), 255); a[d < 2.1] = (*hx(gold[k % 3]), 255); a[y - 1, x - 1] = (255, 255, 255, 255)
+    a = blank(28, 30); yy, xx = np.mgrid[0:30, 0:28] + .5; e = ((xx - 14) / 10) ** 2 + ((yy - 25) / 3.4) ** 2; a[e < 1] = (*hx('#7a4f34'), 255); a[(e < .7) & (yy < 25)] = (*hx('#a8754c'), 255); rect(a, 13, 12, 15, 25, JADE[3]); rect(a, 13, 12, 14, 25, JADE[4]); [a.__setitem__((((xx - 14 - q * 4.6) / 4.6) ** 2 + ((yy - 10 + q * 1) / 2.8) ** 2) < 1, (*c, 255)) for q, c in ((-1, JADE[4]), (1, JADE[3]))]; a[8:10, 8:11] = (*JADE[5], 255); rect(a, 13, 5, 15, 9, hx('#ffe27a')); rect(a, 13, 4, 14, 6, (255, 255, 255)); P['wt0'] = rim(a)
+    a = blank(54, 66); bole(a, [(27, 63), (26, 48), (28, 34)], 3.4, 2); paste(a, foliage(54, 66, [(27, 22, 19, 15), (16, 30, 11, 9), (38, 30, 11, 9)], JADE, 501), 0, 0); fruit(a, 4, 1, 12, 40); P['wt1'] = rim(a)
+    a = blank(104, 112); bole(a, [(50, 109), (54, 84), (50, 58)], 8, 5); bole(a, [(53, 76), (70, 60)], 3.6, 2); bole(a, [(52, 72), (34, 56)], 3.6, 2); bole(a, [(44, 110), (36, 110)], 3, 1); bole(a, [(56, 110), (68, 110)], 3, 1); paste(a, foliage(104, 112, [(52, 32, 32, 24), (28, 50, 24, 17), (76, 50, 24, 17), (52, 52, 30, 14)], JADE, 502), 0, 0); fruit(a, 10, 2, 14, 64); P['wt2'] = rim(a)
+    def great(w, h, seed, scale, n, house):
+        a = blank(w, h); cx = w // 2; k = scale; bole(a, [(cx - 4 * k, h - 3), (cx + 5 * k, h - 34 * k), (cx - 2 * k, h - 74 * k)], 15 * k, 9 * k); [bole(a, [(cx + q * 8 * k, h - 10 * k), (cx + q * 26 * k, h - 4), (cx + q * 36 * k, h - 3)], 5 * k, 2) for q in (-1, 1)]; [bole(a, [(cx, h - 52 * k), (cx + q * 24 * k, h - 74 * k), (cx + q * 42 * k, h - 84 * k)], 6 * k, 3) for q in (-1, 1)]; ty = h - 62 * k
+        crown = [(cx, ty - 62 * k, 44 * k, 30 * k), (cx - 38 * k, ty - 36 * k, 34 * k, 24 * k), (cx + 38 * k, ty - 36 * k, 34 * k, 24 * k), (cx, ty - 28 * k, 46 * k, 22 * k), (cx - 54 * k, ty - 12 * k, 20 * k, 13 * k), (cx + 54 * k, ty - 12 * k, 20 * k, 13 * k)]; paste(a, foliage(w, h, crown, JADE, seed, (3.6, 5.6), .8), 0, 0); fruit(a, n, seed, 20, int(ty)); a[a[..., 3] > 0, 3] = 255; a = rim(a)
+        if house:
+            x, y = cx - 24, int(h - 66 * k); rect(a, x - 6, y + 24, x + 54, y + 28, WOOD); rect(a, x - 6, y + 24, x + 54, y + 25, hx('#f0c090')); rect(a, x - 6, y + 28, x + 54, y + 30, WD); rect(a, x, y, x + 48, y + 24, WALL); rect(a, x, y, x + 48, y + 4, SH); [post(a, q, y, y + 24) for q in (x - 1, x + 20, x + 45)]; window(a, x + 5, y + 7, 13, 12); rect(a, x + 27, y + 5, x + 41, y + 24, WD); rect(a, x + 28, y + 6, x + 40, y + 24, hx('#c98f5c')); rect(a, x + 29, y + 8, x + 39, y + 16, hx('#ffe59a')); roof(a, x + 24, y - 22, 16, 32, 7, RED, 4); lamp(a, x - 2, y + 30); lamp(a, x + 50, y + 30)
+            for j in range(y + 30, h - 6, 5): rect(a, cx + 11, j, cx + 21, j + 1, hx('#d8a878')); rect(a, cx + 11, j, cx + 12, j + 5, WD); rect(a, cx + 20, j, cx + 21, j + 5, WD)
+        return a
+    P['wt3'] = great(164, 168, 503, 1., 16, False); P['wt4'] = great(210, 214, 504, 1.28, 24, True); P['wt5'] = great(250, 252, 505, 1.52, 46, True)
     pack('world', P, 512)
 
-MOUNTS = ['kiem', 'may', 'holo', 'sen', 'hac', 'but', 'rong']
+MOUNTS = ['kiem', 'may', 'holo', 'sen', 'hac', 'but', 'rong', 'kimdiep']
 def mounts():
     """What one rides over the clouds: for each a side view (60 x 28, heading right) and an end view (36 x 28)."""
     S_ = blank(96, 28 * len(MOUNTS)); pal = lambda *c: [hx(v) for v in c]
@@ -786,6 +884,10 @@ def mounts():
             rect(a, 50, 6, 54, 13, hx('#ff9cc0')); rect(a, 51, 5, 53, 8, hx('#ffe2ec'))
         elif k == 'hac':
             W_ = pal('#8ca4c0', '#c8d8e8', '#f4f8ff', '#ffffff'); im = Image.new('RGBA', (60, 28)); d = ImageDraw.Draw(im); d.polygon([(6, 20), (24, 12), (44, 12), (36, 20), (20, 23)], fill=(*W_[2], 255)); d.polygon([(24, 12), (30, 3), (38, 12)], fill=(*W_[1], 255)); d.polygon([(20, 14), (10, 5), (30, 13)], fill=(*W_[3], 255)); d.polygon([(42, 13), (54, 5), (47, 16)], fill=(*W_[2], 255)); d.polygon([(52, 6), (58, 9), (53, 9)], fill=(*hx('#e8483c'), 255)); d.line([(20, 23), (36, 20), (44, 12)], fill=(*W_[0], 255)); a = np.array(im); im = Image.new('RGBA', (36, 28)); d = ImageDraw.Draw(im); d.polygon([(2, 9), (18, 15), (34, 9), (18, 22)], fill=(*W_[2], 255)); d.polygon([(2, 9), (18, 15), (18, 22)], fill=(*W_[3], 255)); d.polygon([(15, 12), (18, 3), (21, 12)], fill=(*W_[1], 255)); b = np.array(im)
+        elif k == 'kimdiep':
+            G_ = pal('#a8641c', '#e8a42c', '#ffd85c', '#fff8c8')
+            for t, x_, y_, rx, cx in ((a, xa, ya, 26, 29), (b, xb, yb, 15, 18)): d = np.abs(x_ - cx) / rx; top = 11 - 4 * d ** 3; bot = 20 - 8 * d ** 2.2; m = (d < 1) & (y_ > top) & (y_ < bot); t[m] = (*G_[1], 255); t[m & (y_ < top + 3)] = (*G_[2], 255); t[m & (y_ < top + 1.2)] = (*G_[3], 255); t[m & (y_ > bot - 2.4)] = (*G_[0], 255); t[m & (np.abs(y_ - top - 4.5) < .6)] = (*G_[3], 255); t[m & ((x_ + y_).astype(int) % 7 == 0) & (y_ > top + 4)] = (*G_[2], 255)
+            rect(a, 1, 6, 5, 9, G_[2]); rect(a, 1, 3, 3, 7, G_[3])
         elif k == 'but':
             rect(a, 4, 12, 38, 17, hx('#a8663f')); rect(a, 4, 12, 38, 14, hx('#e0ac78')); rect(a, 2, 11, 6, 18, hx('#f2c860')); rect(a, 36, 10, 41, 19, hx('#2f6a80')); d = ((xa - 47) / 9) ** 2 + ((ya - 14.5) / (5.6 - (xa - 40) * .2)) ** 2; m = (d < 1) & (xa > 40); a[m] = (*hx('#f4ead8'), 255); a[m & (xa > 47)] = (*hx('#3a3050'), 255); a[m & (xa > 47) & (ya < 13)] = (*hx('#6a5c88'), 255); rect(b, 15, 2, 21, 22, hx('#a8663f')); rect(b, 15, 2, 17, 22, hx('#e0ac78')); rect(b, 13, 20, 23, 26, hx('#3a3050'))
         else:

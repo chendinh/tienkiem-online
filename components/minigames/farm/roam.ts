@@ -2,9 +2,9 @@
 // lands (in squares of 16 x 16 tiles, kept while they are near), carries the hero over the clouds, and looks after people, treasures, wild creatures and lights.
 import * as F from '@/lib/farm';
 import { SPECIES } from '@/lib/content';
-import { buildWorld, findsToday, idx, inside, ISLES, MOUNTS, NPCS, WORLD, TILE, type Npc, type World } from '@/lib/world';
+import { buildWorld, findsToday, GREAT, idx, inside, ISLES, MOUNTS, NPCS, WORLD, TILE, type Npc, type World } from '@/lib/world';
 import { canvas, SCENE, type Ctx } from './art';
-import { clamp, rnd, T, type FarmGame, type Pal } from './game';
+import { clamp, DIRV, rnd, T, type FarmGame, type Pal } from './game';
 
 const ISLET = ['xuan', 'ha', 'thu', 'thanhvan', 'ha', 'xuan', 'hannguyet', 'thu'], CH = 16, FAR = 1e9;
 type Flyer = { x: number; y: number; vx: number; who: number; on: number; p: number };
@@ -13,7 +13,7 @@ export type Near = { kind: string; label: string; icon: string; run: () => void 
 
 export class Roam {
   w: World = buildWorld(); z = 0; up = false; h = 0; vx = 0; vy = 0; rush = 0; air = 'xuan'; gloom = 0; note = ''; private spd = 0; private squares = new Map<string, Square>(); private orb = new Map<number, number>(); private run = 0; private runT = 0; private trail = 0; private lying: [number, number][] = []; private lieKey = '';
-  wilds: Pal[] = []; private wildZ = -1; flyers: Flyer[] = []; private kun = { x: -FAR, y: 0, v: 24, on: 14 }; private tune = ''; private tuneT = 0; private ring = 0; private wisps = Array.from({ length: 7 }, (_, i) => ({ x: F.hash(i, 1), y: F.hash(i, 2), s: .6 + F.hash(i, 3) * .7 }));
+  private folk: { x: number; y: number; dir: 'd' | 'u' | 'l' | 'r'; who: string; an: number; t: number; go: boolean; hi: number }[] = []; wilds: Pal[] = []; private wildZ = -1; flyers: Flyer[] = []; private kun = { x: -FAR, y: 0, v: 24, on: 14 }; private tune = ''; private tuneT = 0; private ring = 0; private wisps = Array.from({ length: 7 }, (_, i) => ({ x: F.hash(i, 1), y: F.hash(i, 2), s: .6 + F.hash(i, 3) * .7 }));
   constructor(private G: FarmGame) {}
   lookOf(z: number) { return z >= 10 ? z === 255 ? this.G.look : ISLET[(z - 10) % ISLET.length] : ISLES[z]?.look || this.G.look; }
   get away() { return this.z !== 0 || this.up; }
@@ -25,6 +25,8 @@ export class Roam {
   /** The pictures of every land, fetched after the farm is already on the screen. */
   load() { const A = this.G.art; A.load('sea', 'world', 'mounts', 'folk', `edge_${this.G.look}`).then(() => { this.wipe(); this.G.still(); }); for (const k of new Set([...ISLES.map((i) => i.look).filter(Boolean), ...ISLET])) A.load(`ground_${k}`, `things_${k}`, `edge_${k}`).then(() => this.wipe()); }
   repaint(x: number, y: number) { const q = this.squares.get(`${Math.floor(x / CH)},${Math.floor(y / CH)}`); if (q) this.tile(q.c.getContext('2d')!, x, y, (x - Math.floor(x / CH) * CH) * T, (y - Math.floor(y / CH) * CH) * T); }
+  /** A tile and its neighbours again, after the soil changed. */
+  soil(x: number, y: number) { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) this.repaint(x + i, y + j); }
   private square(cx: number, cy: number) {
     const k = `${cx},${cy}`; let q = this.squares.get(k); if (!q) { const [c, g] = canvas(CH * T, CH * T); q = { c, t: 0 }; for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) this.tile(g, cx * CH + x, cy * CH + y, x * T, y * T); this.squares.set(k, q); if (this.squares.size > 60) { const old = [...this.squares].sort((a, b) => a[1].t - b[1].t)[0]; this.squares.delete(old[0]); } }
     q.t = this.G.t; return q.c;
@@ -84,11 +86,16 @@ export class Roam {
     // lights along the way: each is a note higher, and a push
     this.runT -= dt; if (this.runT < 0) this.run = 0; if (this.up) this.w.orbs.forEach(([x, y], i) => { if (Math.abs(x - p.x) < 24 && Math.abs(y - p.y + 8) < 24 && t - (this.orb.get(i) ?? -99) > 40) { this.orb.set(i, t); G.snd.pick(Math.min(14, this.run)); this.run++; this.runT = 4; this.rush = 1.3; for (let k = 0; k < 10; k++) G.bit(x, y - 10, ['#fff6c0', '#ffe27a', '#ffffff'][k % 3], 1 + k % 2, 70, 0); if (this.run % 10 === 0) { const g = 20 + st.lv * 4; st.gold += g; G.num(`+${g}`, p.x, p.y - 56, '#ffe27a'); G.after(); } } });
     // wild creatures keep to themselves
-    if (this.wildZ !== this.z) { this.wildZ = this.z; this.wilds = []; if (this.z > 0 && q) { const all = SPECIES.filter((s) => s.el.some((e) => q.els.includes(e))), day = st.day; for (let i = 0; i < 6; i++) { const s = all[Math.floor(F.hash(day, this.z, i) * all.length)]; for (let k = 0; k < 20; k++) { const x = (q.cx + (F.hash(i, k, day) - .5) * q.rx * 1.5) * T, y = (q.cy + (F.hash(k, i, day + 5) - .5) * q.ry * 1.5) * T; if (!G.free(x, y, 8) || G.at(Math.floor(x / T), Math.floor(y / T)) !== 0) continue; this.wilds.push({ ...G.pal({ id: 0, sp: s.id, lv: 1, xp: 0, love: 0, pet: 1 }, x, y) }); break; } } } }
+    if (this.wildZ !== this.z) { this.wildZ = this.z; this.wilds = []; this.people(); if (this.z > 0 && q) { const all = SPECIES.filter((s) => s.el.some((e) => q.els.includes(e))), day = st.day; for (let i = 0; i < 6; i++) { const s = all[Math.floor(F.hash(day, this.z, i) * all.length)]; for (let k = 0; k < 20; k++) { const x = (q.cx + (F.hash(i, k, day) - .5) * q.rx * 1.5) * T, y = (q.cy + (F.hash(k, i, day + 5) - .5) * q.ry * 1.5) * T; if (!G.free(x, y, 8) || G.at(Math.floor(x / T), Math.floor(y / T)) !== 0) continue; this.wilds.push({ ...G.pal({ id: 0, sp: s.id, lv: 1, xp: 0, love: 0, pet: 1 }, x, y) }); break; } } } }
     for (const b of this.wilds) {
       b.an += dt; b.t -= dt; b.hop = Math.max(0, b.hop - dt); const d = Math.hypot(b.x - p.x, b.y - p.y);
       if (d < 30 && !b.b.mut && b.hop <= 0 && b.t < 20 && !(b as Pal & { met?: number }).met) { (b as Pal & { met?: number }).met = 1; b.hop = .9; b.left = p.x < b.x; b.go = false; b.t = 2; G.loft('tim', b.x, b.y - 40); G.snd.heart(); if (!st.seen[b.b.sp]) { st.seen[b.b.sp] = 1; G.on.say(`Gặp ${F.spOf(b.b.sp).name} ngoài hoang dã`); } F.mark(st, 'meet'); G.after(); }
       if (b.go) { const dx = b.tx - b.x, dy = b.ty - b.y, L = Math.hypot(dx, dy), s = Math.min(L, 20 * dt); if (L < 2 || b.t <= 0 || !G.go(b, dx / L * s, dy / L * s, 6)) { b.go = false; b.t = rnd(5, 1.5); } else if (Math.abs(dx) > 1) b.left = dx < 0; } else if (b.t <= 0) { const x = b.x + rnd(70, -70), y = b.y + rnd(50, -50); if (G.at(Math.floor(x / T), Math.floor(y / T)) === 0) { b.tx = x; b.ty = y; b.go = true; b.t = 6; } else b.t = 1; }
+    }
+    for (const f of this.folk) {
+      f.t -= dt; f.hi = Math.max(0, f.hi - dt); const d = Math.hypot(f.x - p.x, f.y - p.y); if (d < 20 && f.hi <= 0 && f.t < 30) { f.hi = 1.5; f.t = 40; f.go = false; } if (f.hi > 0) continue; if (f.t > 30) { f.t = 3; f.go = true; }
+      if (!f.go) { if (f.t <= 0) { f.go = true; f.t = rnd(6, 2.5); f.dir = (['d', 'u', 'l', 'r', 'l', 'r'] as const)[Math.floor(rnd(6))]; } continue; }
+      const [dx, dy] = DIRV[f.dir], road = [1, 5, 8].includes(G.at(Math.floor((f.x + dx * 12) / T), Math.floor((f.y + dy * 10) / T))); if (!road || !G.go(f, dx * 33 * dt, dy * 33 * dt)) { f.dir = (['d', 'u', 'l', 'r'] as const)[Math.floor(rnd(4))]; if (Math.random() < .2) { f.go = false; f.t = rnd(3, 1); } } else { f.an += dt * 7; if (f.t <= 0) { f.go = false; f.t = rnd(3, .8); } }
     }
     // others on their way, and the great fish
     const K = this.kun; K.on -= dt; if (K.x > -FAR) { K.x += K.v * dt; if (Math.abs(K.x - p.x) > G.vw / 2 + 520) { K.x = -FAR; K.on = rnd(70, 35); } } else if (K.on < 0) { const r = Math.random() < .5 ? 1 : -1; K.v = 26 * r; K.x = p.x - r * (G.vw / 2 + 150); K.y = p.y + rnd(150, -150); if (this.up) G.snd.whale(); }
@@ -96,10 +103,16 @@ export class Roam {
     for (const f of this.flyers) f.x += f.vx * dt; this.flyers = this.flyers.filter((f) => Math.abs(f.x - p.x) < G.vw / 2 + 140);
   }
 
+  /** People of the towns on their daily way. They wave when one comes close. */
+  private people() {
+    const G = this.G, q = ISLES[this.z], n = { tran: 9, son: 6, dao: 2 }[q?.id || ''] || 0; this.folk = []; for (let i = 0; i < n * 30 && this.folk.length < n; i++) { const x = q.cx + Math.floor((F.hash(i, 5, G.st.day) - .5) * q.rx * 1.7), y = q.cy + Math.floor((F.hash(i, 6, G.st.day) - .5) * q.ry * 1.7); if (![1, 5].includes(G.at(x, y)) || !G.free(x * T + 8, y * T + 10)) continue; const who = `hero_${i % 2 ? 'f' : 'm'}${Math.floor(F.hash(i, 7) * 4)}`; if (who === G.who) continue; G.art.load(who); this.folk.push({ x: x * T + 8, y: y * T + 10, dir: 'd', who, an: 0, t: rnd(3), go: false, hi: 0 }); }
+  }
   // ---------- what is within reach
   near(): Near | null {
     const G = this.G, p = G.p, st = G.st, d = (x: number, y: number) => Math.hypot(p.x - x * T - 8, p.y - y * T - 12); if (this.up) return null;
-    for (const q of this.w.npcs) if (d(q.x, q.y) < 27) return { kind: 'talk', label: 'Trò chuyện', icon: `folk:${q.npc.look}`, run: () => { F.mark(st, 'talk'); p.dir = Math.abs(q.x * T + 8 - p.x) > 8 ? q.x * T + 8 < p.x ? 'l' : 'r' : 'u'; G.snd.pluck(8, .4); G.snd.pluck(10, .3, .1); G.on.talk(q.npc.id); G.after(); } };
+    const who = G.garden.guest, gp = G.garden.guestAt(), here = this.w.npcs.map((q) => ({ npc: q.npc, x: q.x, y: q.y })); if (who && this.z === 0) here.push({ npc: who, x: (gp.x - 8) / T, y: (gp.y - 12) / T });
+    for (const q of here) if (d(q.x, q.y) < 27) return { kind: 'talk', label: 'Trò chuyện', icon: `folk:${q.npc.look}`, run: () => { F.mark(st, 'talk'); p.dir = Math.abs(q.x * T + 8 - p.x) > 8 ? q.x * T + 8 < p.x ? 'l' : 'r' : 'u'; G.snd.pluck(8, .4); G.snd.pluck(10, .3, .1); G.on.talk(q.npc.id); G.after(); } };
+    if (this.z === 0 && G.garden.near(p)) return { kind: 'tree', label: F.treeHungry(st) ? 'Dâng cây' : 'Xem cây', icon: 'world:wt1', run: () => G.on.panel('tree') };
     for (let i = 0; i < this.w.boxes.length; i++) { const q = this.w.boxes[i]; if (d(q.x, q.y) < 27 && !F.today(st).box.includes(i)) return { kind: 'box', label: 'Mở rương', icon: 'world:box', run: () => this.open(i) }; }
     for (const q of this.w.steles) if (d(q.x, q.y) < 27) return { kind: 'lore', label: 'Đọc bia', icon: 'world:stele', run: () => { const r = F.learnStone(st, q.title); G.snd.pluck(5, .4); G.snd.pluck(7, .3, .14); G.snd.pluck(12, .3, .28); G.on.lore({ title: q.title, text: q.text, ...r }); G.after(); } };
     for (const o of this.w.things) { if (o.z !== this.z || o.s !== 'w' || Math.abs(o.x - p.x) > 50 || Math.abs(o.y - p.y) > 44) continue; if (o.k === 'bell' && p.y > o.y - 4) return { kind: 'bell', label: 'Thỉnh chuông', icon: 'world:bell', run: () => { G.on.sound('gong'); G.shake = 2; G.fx('shock_ring', 'Dương', o.x, o.y - 40, .2, 2.6, 1.3); G.fx('shock_ring', 'Dương', o.x, o.y - 40, .2, 1.7, 1); } }; if (o.k === 'stall4' && p.y > o.y) return { kind: 'chest', label: 'Bán đồ', icon: 'build:chest', run: () => G.on.panel('chest') }; if (o.k.startsWith('stall') && p.y > o.y) return { kind: 'shop', label: 'Chợ', icon: 'vang', run: () => G.on.panel('shop') }; if (o.k === 'court' && p.y > o.y - 4) return { kind: 'mirror', label: 'Soi gương', icon: 'nha', run: () => { G.on.say('Gương hiện ra mái nhà tranh của bạn'); G.swap(() => { G.toFarm(); G.push(); }); } }; }
@@ -112,7 +125,7 @@ export class Roam {
   /** Someone or something the finger pointed at. */
   pointed(x: number, y: number): [number, number] | null {
     const hit = (X: number, Y: number, w: number, h: number) => Math.abs(x - X * T - 8) < w && y < Y * T + 20 && y > Y * T + 16 - h;
-    for (const q of this.w.npcs) if (hit(q.x, q.y, 14, 44)) return [q.x * T + 8, q.y * T + 27]; for (const q of [...this.w.boxes, ...this.w.steles]) if (hit(q.x, q.y, 16, 40)) return [q.x * T + 8, q.y * T + 27]; return null;
+    if (Math.abs(x - GREAT.x * T - 8) < 40 && y < GREAT.y * T + 16 && y > GREAT.y * T - 60) return [GREAT.x * T + 8, GREAT.y * T + 30]; for (const q of this.w.npcs) if (hit(q.x, q.y, 14, 44)) return [q.x * T + 8, q.y * T + 27]; for (const q of [...this.w.boxes, ...this.w.steles]) if (hit(q.x, q.y, 16, 40)) return [q.x * T + 8, q.y * T + 27]; return null;
   }
 
   // ---------- drawing what stands and flies
@@ -121,6 +134,7 @@ export class Roam {
     for (const q of this.w.npcs) { const X = q.x * T + 8, Y = q.y * T + 13; if (see(X, Y, 50)) list.push({ y: Y, f: () => { const near = Math.hypot(p.x - X, p.y - Y) < 46, glad = late.fav.includes(q.npc.id) && near, side = near && Math.abs(p.x - X) > 20 && Math.abs(p.y - Y) < 14; G.shade(X, Y, 8); A.hero(g, 'folk', glad ? 4 + Math.floor(t * 4) % 2 : side ? 6 : Math.floor(t * 2 + q.npc.look) % 4, q.npc.look, X, Y, side && p.x < X); if (!late.fav.includes(q.npc.id)) { const f = F.favor(st, q.npc), by = Y - 52 + Math.round(Math.sin(t * 2.4 + X) * 1.4); g.fillStyle = '#22162e'; g.fillRect(X - 11, by - 11, 22, 20); g.fillRect(X - 2, by + 9, 4, 3); g.fillStyle = f.ready ? '#ffe9a0' : '#f8ebcb'; g.fillRect(X - 10, by - 10, 20, 18); g.fillRect(X - 1, by + 7, 2, 3); A.item(g, f.id, X, by, 0, .85); } } }); }
     this.w.boxes.forEach((q, i) => { const X = q.x * T + 8, Y = q.y * T + 15; if (!see(X, Y, 30)) return; const open = late.box.includes(i); list.push({ y: Y, f: () => { G.shade(X, Y - 1, 12); this.pic(g, open ? 'box_open' : 'box', X, Y); if (!open && Math.random() < .04) G.bit(X + rnd(10, -10), Y - 16, '#fff6c0', 1, 8, -16); } }); });
     if (this.z > 0) for (const [x, y] of this.lying) { const X = x * T + 8, Y = y * T + 12; if (see(X, Y, 20)) list.push({ y: Y, f: () => { const b = Math.round(Math.sin(t * 2.6 + x) * 2); G.shade(X, Y, 5); g.fillStyle = `rgba(255,246,190,${.2 + .1 * Math.sin(t * 3 + y)})`; G.oval(X, Y - 9 - b, 10, 9); A.item(g, `k:${ISLES[this.z].find}`, X, Y - 9 - b); if (Math.random() < .03) G.bit(X + rnd(7, -7), Y - 12, '#ffffff', 1, 5, -14); } }); }
+    for (const f of this.folk) if (see(f.x, f.y, 50)) list.push({ y: f.y, f: () => { G.shade(f.x, f.y, 8); const row = f.dir === 'd' ? 0 : f.dir === 'u' ? 1 : 2; if (f.hi > 0) A.hero(g, f.who, 6 + Math.floor(t * 5) % 2, 3, f.x, f.y); else A.hero(g, f.who, f.go ? 4 + Math.floor(f.an) % 6 : Math.floor(t * 2.4 + f.x) % 4, row, f.x, f.y, f.dir === 'l'); } });
     for (const b of this.wilds) if (see(b.x, b.y, 60)) list.push({ y: b.y, f: () => G.drawPal(b) });
   }
   pic(g: Ctx, k: string, x: number, y: number) { const r = SCENE.world[k], im = this.G.art.get('world'); if (r && im) g.drawImage(im, r[0], r[1], r[2], r[3], Math.round(x - r[2] / 2), Math.round(y - r[3]), r[2], r[3]); }
